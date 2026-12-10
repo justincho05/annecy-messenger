@@ -187,6 +187,30 @@ def create_channel(db_path, wid, uid, name, visibility):
                 "my_role": "manager" if visibility == "private" else None}
 
 
+def set_channel_alias(db_path, wid, cid, uid, name):
+    if not isinstance(name, str) or len(name.strip()) > 80 or any(ord(c) < 32 for c in name):
+        raise invalid("채널 이름은 줄바꿈 없이 80자 이내로 입력하세요.")
+    name = name.strip()
+    with write(db_path) as conn:
+        require_active_member(conn, wid, uid)
+        require_access(conn, wid, cid, uid)
+        channel = conn.execute(
+            "SELECT kind,name FROM conversations WHERE workspace_id=? AND id=?", (wid, cid)
+        ).fetchone()
+        if channel["kind"] == "direct":
+            raise not_found()
+        if not name or name == channel["name"]:
+            conn.execute("DELETE FROM channel_aliases WHERE conversation_id=? AND user_id=?", (cid, uid))
+            name = ""
+        else:
+            conn.execute("""
+                INSERT INTO channel_aliases(conversation_id,user_id,name) VALUES(?,?,?)
+                ON CONFLICT(conversation_id,user_id) DO UPDATE SET name=excluded.name
+            """, (cid, uid, name))
+        return {"id": cid, "name": name or channel["name"],
+                "original_name": channel["name"], "personal_name": name}
+
+
 def require_channel_manager(conn, wid, cid, uid, *, removal=False):
     require_access(conn, wid, cid, uid)
     channel = conn.execute("""
@@ -405,8 +429,9 @@ def search_messages(db_path, wid, uid, query):
         require_active_member(conn, wid, uid)
         rows = conn.execute("""
             WITH permitted AS (
-                SELECT c.id AS conversation_id,c.kind,coalesce(c.name,peer.display_name) AS conversation_name
+                SELECT c.id AS conversation_id,c.kind,coalesce(alias.name,c.name,peer.display_name) AS conversation_name
                 FROM conversation_access a JOIN conversations c ON c.id=a.conversation_id
+                LEFT JOIN channel_aliases alias ON alias.conversation_id=c.id AND alias.user_id=a.user_id
                 LEFT JOIN users peer ON c.kind='direct' AND peer.id=CASE
                     WHEN c.dm_user_low_id=a.user_id THEN c.dm_user_high_id ELSE c.dm_user_low_id END
                 WHERE a.workspace_id=:wid AND a.user_id=:uid AND (:room IS NULL OR c.id=:room)
@@ -553,10 +578,11 @@ def marked_messages(db, wid, uid, cid=None):
             owner = cid
         rows = conn.execute(f"""
             SELECT m.id, m.conversation_id, m.body, m.created_at, u.display_name AS sender,
-                   c.kind, coalesce(c.name, peer.display_name) AS conversation_name
+                   c.kind, coalesce(alias.name, c.name, peer.display_name) AS conversation_name
             FROM {source} JOIN visible_messages m ON m.id=mark.message_id
             JOIN conversation_access a ON a.conversation_id=m.conversation_id
             JOIN conversations c ON c.id=m.conversation_id
+            LEFT JOIN channel_aliases alias ON alias.conversation_id=c.id AND alias.user_id=a.user_id
             JOIN users u ON u.id=m.sender_id
             LEFT JOIN users peer ON c.kind='direct' AND peer.id=CASE
                 WHEN c.dm_user_low_id=a.user_id THEN c.dm_user_high_id ELSE c.dm_user_low_id END
@@ -586,13 +612,14 @@ def pending_invitations(conn, wid, uid):
 
 def accessible_conversations(conn, wid, uid):
     rows = conn.execute("""
-        SELECT c.id, c.kind, c.name,c.created_by, EXISTS(SELECT 1 FROM channel_visibility_editors e WHERE e.conversation_id=c.id AND e.user_id=a.user_id) AS editor, m.role, peer.id AS peer_id, peer.display_name,
+        SELECT c.id, c.kind, c.name,alias.name AS personal_name,c.created_by, EXISTS(SELECT 1 FROM channel_visibility_editors e WHERE e.conversation_id=c.id AND e.user_id=a.user_id) AS editor, m.role, peer.id AS peer_id, peer.display_name,
                COALESCE(r.last_read_id, 0) AS last_read_id,
                (SELECT count(*) FROM conversation_access ca WHERE ca.conversation_id=c.id) AS member_count,
                (SELECT count(*) FROM messages AS msg WHERE msg.conversation_id=c.id
                  AND msg.id>COALESCE(r.last_read_id, 0) AND msg.sender_id<>a.user_id) AS unread_count
         FROM conversation_access AS a
         JOIN conversations AS c ON c.workspace_id=a.workspace_id AND c.id=a.conversation_id
+        LEFT JOIN channel_aliases AS alias ON alias.conversation_id=c.id AND alias.user_id=a.user_id
         LEFT JOIN private_channel_members AS m
           ON m.conversation_id=c.id AND m.user_id=a.user_id
         LEFT JOIN conversation_reads AS r ON r.conversation_id=c.id AND r.user_id=a.user_id
@@ -608,7 +635,9 @@ def accessible_conversations(conn, wid, uid):
         if row["kind"] == "direct":
             item["peer"] = {"id": row["peer_id"], "display_name": row["display_name"]}
         else:
-            item.update(name=row["name"], can_change_visibility=bool(row["editor"] or row["created_by"]==uid), my_role=row["role"],
+            item.update(name=row["personal_name"] or row["name"], original_name=row["name"],
+                        personal_name=row["personal_name"] or "",
+                        can_change_visibility=bool(row["editor"] or row["created_by"]==uid), my_role=row["role"],
                         visibility="private" if row["kind"] == "private_channel" else "public")
         items.append(item)
     return items
@@ -941,6 +970,9 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
         if type(value) is not int or not 1 <= value <= MAX_ID:
             raise invalid("메시지 ID를 확인하세요.")
         return 200, mark_read(db_path, *ids, uid, value)
+    if ids := resource_ids("channels/" + ID + "/my-name", path):
+        name = fields(raw_body, "name")["name"]
+        return 200, set_channel_alias(db_path, *ids, uid, name)
     if ids := resource_ids("channels/"+ID+"/visibility",path):
         wid,cid=ids
         visibility=fields(raw_body,"visibility")["visibility"]

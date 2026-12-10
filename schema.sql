@@ -47,6 +47,13 @@ CREATE TABLE conversations (
 CREATE UNIQUE INDEX one_dm_per_pair
 ON conversations(workspace_id, dm_user_low_id, dm_user_high_id) WHERE kind = 'direct';
 
+CREATE TABLE channel_aliases (
+    conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 80),
+    PRIMARY KEY (conversation_id, user_id)
+);
+
 CREATE TABLE private_channel_members (
     workspace_id INTEGER NOT NULL,
     conversation_id INTEGER NOT NULL,

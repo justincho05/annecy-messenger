@@ -31,6 +31,11 @@ def initialize():
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='workspaces'").fetchone():
             conn.executescript((ROOT / "schema.sql").read_text())
         conn.executescript("""
+            CREATE TABLE IF NOT EXISTS channel_aliases(
+                conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 80),
+                PRIMARY KEY(conversation_id,user_id));
             CREATE TABLE IF NOT EXISTS content_changes(
                 kind TEXT NOT NULL, item_id INTEGER NOT NULL, body TEXT, PRIMARY KEY(kind,item_id));
             CREATE TABLE IF NOT EXISTS hidden_content(
