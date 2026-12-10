@@ -28,7 +28,7 @@ Python 표준 라이브러리 앱이므로 pip/npm 설치 단계는 없다. Pyth
 | --- | --- |
 | `python -X utf8 scripts/check_pr_guards.py` | 기존 DB SQL 변경·삭제, 새 SQL 번호, 비밀 파일, 알려진 인증키 형태 |
 | `python -X utf8 -m unittest discover -s tests -v` | 메시지·권한·백업·DB 변경 등 |
-| `node scripts/check-javascript.mjs` | HTML 내부 및 features.js의 JavaScript 문법 |
+| `node scripts/check-javascript.mjs` | HTML 내부 및 features.js·ui-icons.js의 JavaScript 문법 |
 | `git diff --check` | 공백 오류 |
 
 CI는 PR과 main push에서 실행한다. 테스트 서버와 같은 Python 3.9와 Docker용 3.12에서 검사한다. 안전 검사는 보조 장치이며 모든 종류의 비밀정보를 탐지하지는 못한다.
