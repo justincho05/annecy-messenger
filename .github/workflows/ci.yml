@@ -16,7 +16,8 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Python 3.9 matches the existing test server; it has no Ubuntu 26.04 build.
+    runs-on: ubuntu-22.04
     timeout-minutes: 15
     env:
       PYTHONUTF8: '1'
