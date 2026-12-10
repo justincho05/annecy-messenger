@@ -26,9 +26,9 @@
  #generalToasts .notice>button:first-child{text-align:left;flex:1;min-width:0}#generalToasts small{display:block;color:#52677e;overflow-wrap:anywhere}
  `;document.head.append(style);
  const noticeHolder=make('div');noticeHolder.id='generalToasts';noticeHolder.setAttribute('aria-live','polite');document.body.append(noticeHolder);
- function navButton(text){const b=make('button');b.className='featureNav';b.type='button';b.textContent=text;$('.workspaceNav').insertBefore(b,$('#openSearch'));return b}
+ function navButton(text){const b=make('button');b.className='featureNav';b.type='button';setControlIcon(b,text==='알림 설정'?'settings':'note',text,true);$('.workspaceNav').insertBefore(b,$('#openSearch'));return b}
  function dialog(title){const d=make('dialog');d.className='featureDialog';const h=make('h2');h.textContent=title;h.id='feature-dialog-'+document.querySelectorAll('dialog').length;d.setAttribute('aria-labelledby',h.id);d.append(h);document.body.append(d);return d}
- function button(text,run){const b=make('button');b.type='button';b.textContent=text;b.onclick=run;return b}
+ function button(text,run){const b=make('button');b.type='button';if(text==='닫기'||text==='×')setControlIcon(b,'close','닫기');else b.textContent=text;b.onclick=run;return b}
  function label(text,input){const l=make('label');l.append(text,input);return l}
  function select(items){const s=make('select');for(const [value,text] of items)s.add(new Option(text,value));return s}
  const modes=[['all','모든 새 메시지'],['mentions','나를 부른 메시지만'],['off','알림 끄기']];
@@ -61,6 +61,7 @@
  const selfButton=navButton('나와의 대화');selfButton.onclick=async()=>{selfButton.disabled=true;const account=loginName;try{const r=await api(base+'/personal-conversation','POST',{});if(account!==loginName)return;await reloadLists();selectRoom(r.id)}catch(e){$('#status').textContent=e.message}finally{selfButton.disabled=false}};
  const toolbar=make('div');toolbar.className='featureTools';$('.top').after(toolbar);
  const mediaButton=button('사진·파일 모아보기',()=>openMediaList()),channelNotice=button('이 대화 알림',()=>openChannelNotifications()),peopleButton=button('접속 상태',()=>{renderPeople();peopleDialog.showModal()});toolbar.append(mediaButton,channelNotice,peopleButton);
+ setControlIcon(mediaButton,'image','사진·파일 모아보기');setControlIcon(channelNotice,'bell','이 대화 알림 설정');setControlIcon(peopleButton,'users','접속 상태');
  const liveSummary=make('p'),typingSummary=make('p');liveSummary.id='liveSummary';typingSummary.id='typingSummary';typingSummary.setAttribute('aria-live','polite');toolbar.append(liveSummary);compose.before(typingSummary);
  const peopleDialog=dialog('참여자 접속 상태'),peopleList=make('div');peopleDialog.append(peopleList,button('닫기',()=>peopleDialog.close()));
  function renderPeople(){peopleList.replaceChildren();for(const p of roomLive?.members||[]){const row=make('div'),name=make('span'),state=make('span');row.className='presenceRow';name.textContent=p.display_name+(p.id===roomLive.me?' (나)':'');state.dataset.state=p.presence;state.textContent={online:'● 온라인',away:'자리 비움',offline:'오프라인'}[p.presence];row.append(name,state);peopleList.append(row)}}
