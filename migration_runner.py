@@ -66,7 +66,9 @@ def apply_migrations(conn, directory):
                 for statement in statements(source.decode("utf-8")):
                     conn.execute(statement)
             finally:
-                conn.set_authorizer(None)
+                # Passing None to disable the authorizer is only supported in 3.11+.
+                # An allow callback also restores normal operations on the test server's 3.9.
+                conn.set_authorizer(lambda *_args: sqlite3.SQLITE_OK)
             conn.execute("INSERT INTO schema_migrations(name,digest) VALUES(?,?)", (path.name, digest))
             conn.commit()
             highest = path.name
