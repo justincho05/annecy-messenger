@@ -1,0 +1,4 @@
+{$MESSENGER_DOMAIN} {
+    reverse_proxy messenger:8766
+    header Referrer-Policy same-origin
+}

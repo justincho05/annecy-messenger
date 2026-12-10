@@ -219,6 +219,8 @@ def is_workspace_admin(conn, wid, uid):
 
 def require_channel_manager(conn, wid, cid, uid, *, removal=False):
     require_access(conn, wid, cid, uid)
+    if conn.execute("SELECT 1 FROM personal_conversations WHERE conversation_id=?", (cid,)).fetchone():
+        raise ApiError(422, "PERSONAL_CONVERSATION", "나와의 대화에는 다른 사람을 초대하거나 멤버를 변경할 수 없습니다.")
     channel = conn.execute("""
         SELECT c.kind, m.role FROM conversations AS c
         LEFT JOIN private_channel_members AS m
@@ -619,7 +621,9 @@ def pending_invitations(conn, wid, uid):
 def accessible_conversations(conn, wid, uid):
     admin=is_workspace_admin(conn,wid,uid)
     rows = conn.execute("""
-        SELECT c.id, c.kind, c.name,alias.name AS personal_name,c.created_by, EXISTS(SELECT 1 FROM channel_visibility_editors e WHERE e.conversation_id=c.id AND e.user_id=a.user_id) AS editor, m.role, peer.id AS peer_id, peer.display_name,
+        SELECT c.id, c.kind, c.name,alias.name AS personal_name,c.created_by,
+               EXISTS(SELECT 1 FROM personal_conversations p WHERE p.conversation_id=c.id) AS is_personal,
+               EXISTS(SELECT 1 FROM channel_visibility_editors e WHERE e.conversation_id=c.id AND e.user_id=a.user_id) AS editor, m.role, peer.id AS peer_id, peer.display_name,
                COALESCE(r.last_read_id, 0) AS last_read_id,
                (SELECT count(*) FROM conversation_access ca WHERE ca.conversation_id=c.id) AS member_count,
                (SELECT count(*) FROM messages AS msg WHERE msg.conversation_id=c.id
@@ -637,7 +641,7 @@ def accessible_conversations(conn, wid, uid):
     """, (wid, uid))
     items = []
     for row in rows:
-        item = {"id": row["id"], "kind": row["kind"], "last_read_id": row["last_read_id"],
+        item = {"id": row["id"], "kind": row["kind"], "is_personal": bool(row["is_personal"]), "last_read_id": row["last_read_id"],
                 "member_count": row["member_count"], "unread_count": row["unread_count"]}
         if row["kind"] == "direct":
             item["peer"] = {"id": row["peer_id"], "display_name": row["display_name"]}
@@ -824,6 +828,10 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
     path, _, query = target.partition("?")
     message_path = "conversations/" + ID + "/messages/" + ID
     if method == "GET":
+        from messenger_features import handle_get
+        feature = handle_get(db_path, path, query, uid)
+        if feature is not None:
+            return feature
         if ids := resource_ids("my-profile/details",path):
             with transaction(db_path,writing=False) as conn:
                 require_active_member(conn,ids[0],uid)
@@ -891,6 +899,10 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
         return 200, list_messages(db_path, *ids, uid, **page_options(query))
     if not csrf_header or not hmac.compare_digest(csrf_header.encode(), session.csrf_token.encode()):
         raise ApiError(403, "CSRF_CHECK_FAILED", "요청을 확인할 수 없습니다.")
+    from messenger_features import handle_post
+    feature = handle_post(db_path, path, uid, raw_body)
+    if feature is not None:
+        return feature
     if ids := resource_ids("notes/"+ID+"/read",path):
         return 200,read_note(db_path,*ids,uid)
     if ids := resource_ids("notes",path):
@@ -987,6 +999,8 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
         kind=visibility+"_channel"
         with write(db_path) as conn:
             require_access(conn,wid,cid,uid)
+            if conn.execute("SELECT 1 FROM personal_conversations WHERE conversation_id=?", (cid,)).fetchone():
+                raise ApiError(422,"PERSONAL_CONVERSATION","나와의 대화는 공개 범위를 변경할 수 없습니다.")
             row=conn.execute("SELECT kind,created_by FROM conversations WHERE workspace_id=? AND id=?",ids).fetchone()
             editor=conn.execute("SELECT 1 FROM channel_visibility_editors WHERE conversation_id=? AND user_id=?",(cid,uid)).fetchone()
             if row["kind"]=="direct" or (row["created_by"]!=uid and not editor and not is_workspace_admin(conn,wid,uid)):

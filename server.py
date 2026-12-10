@@ -12,6 +12,7 @@ from contextlib import closing
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from maintenance import ServerMaintenance
 
 from messenger_api import is_workspace_admin, send_note, ApiError, require_access, transaction, visible_content, insert_message, find_message, Session, route_get, route_post, write
 
@@ -24,6 +25,15 @@ os.umask(0o077)
 class MessengerHTTPServer(ThreadingHTTPServer):
     # Allow simultaneous sends and sidebar polling to queue before accept().
     request_queue_size = 128
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.maintenance = ServerMaintenance(DB)
+
+    def server_close(self):
+        if hasattr(self, "maintenance"):
+            self.maintenance.stop()
+        super().server_close()
 
 
 def initialize():
@@ -131,6 +141,7 @@ def initialize():
             if column not in columns:
                 conn.execute(f"ALTER TABLE employee_profiles ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
         conn.commit()
+        conn.executescript((ROOT / "feature_schema.sql").read_text(encoding="utf-8"))
 
 
 def digest(password, salt):
@@ -156,17 +167,19 @@ def file_type(data):
 
 
 class Chat(BaseHTTPRequestHandler):
-    def reply(self, status, data, cookie=None):
+    def reply(self, status, data, cookie=None, content_type=None):
         html = isinstance(data, bytes)
         body = data if html else json.dumps(data).encode()
         if getattr(self,"file_trace",None):
             print("upload-result",*self.file_trace,"status",status,"message",data.get("id") if isinstance(data,dict) else "-",flush=True)
         self.send_response(status)
-        self.send_header("Content-Type", "text/html; charset=utf-8" if html else "application/json")
+        self.send_header("Content-Type", content_type or ("text/html; charset=utf-8" if html else "application/json"))
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         if cookie is not None:
-            self.send_header("Set-Cookie", f"chat={cookie}; HttpOnly; SameSite=Strict; Path=/")
+            secure = "; Secure" if os.environ.get("CHAT_SECURE_COOKIE") == "1" else ""
+            self.send_header("Set-Cookie", f"chat={cookie}; HttpOnly; SameSite=Strict; Path=/{secure}")
         self.end_headers()
         self.wfile.write(body)
 
@@ -367,6 +380,10 @@ class Chat(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path,_,query=self.path.partition("?")
+        if path == "/app-version":
+            return self.reply(200, self.server.maintenance.version())
+        if path == "/features.js":
+            return self.reply(200, (ROOT/"features.js").read_bytes(), content_type="text/javascript; charset=utf-8")
         note_file=re.fullmatch(r"/api/workspaces/1/note-files/([1-9][0-9]{0,17})",path)
         if note_file:return self.download_note_file(int(note_file[1]))
         member=re.fullmatch(r"/api/workspaces/1/conversations/([1-9][0-9]{0,17})/files/([1-9][0-9]{0,17})/([0-9]{1,9})",path)
@@ -377,7 +394,8 @@ class Chat(BaseHTTPRequestHandler):
         if path == "/":
             page=secrets.token_hex(4)
             print("page GET /",page,flush=True)
-            return self.reply(200,(ROOT/"index.html").read_bytes().replace(b"TRACE_PAGE_ID",page.encode()))
+            return self.reply(200,(ROOT/"index.html").read_bytes().replace(b"TRACE_PAGE_ID",page.encode())
+                              .replace(b"APP_VERSION",self.server.maintenance.version()["available"].encode()))
         session, name = self.identity()
         if self.path == "/session":
             if not session:
@@ -389,7 +407,7 @@ class Chat(BaseHTTPRequestHandler):
                 """, (session.user_id,)).fetchall()
                 login=conn.execute("SELECT login_id FROM users WHERE id=?",(session.user_id,)).fetchone()[0]
                 admin=is_workspace_admin(conn,1,session.user_id)
-            return self.reply(200, dict(workspace_admin=admin,me=name, login=login, csrf=session.csrf_token, peers=peers))
+            return self.reply(200, dict(id=session.user_id,workspace_admin=admin,me=name, login=login, csrf=session.csrf_token, peers=peers))
         self.reply(*route_get(DB, self.path, session))
 
     def do_POST(self):
@@ -460,6 +478,6 @@ class Chat(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     initialize()
-    server = MessengerHTTPServer(("0.0.0.0", int(os.environ.get("PORT", "8766"))), Chat)
+    server = MessengerHTTPServer((os.environ.get("HOST", "0.0.0.0"), int(os.environ.get("PORT", "8766"))), Chat)
     print(f"가입 초대 코드 {INVITE} | 포트 {server.server_port}", flush=True)
     server.serve_forever()
