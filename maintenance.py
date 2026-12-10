@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parent
 VERSION_FILES = ("server.py", "messenger_api.py", "messenger_features.py", "maintenance.py",
-                 "schema.sql", "feature_schema.sql", "index.html", "features.js")
+                 "schema.sql", "feature_schema.sql", "index.html", "features.js", "migration_runner.py")
 
 
 def app_version(root=ROOT):
@@ -20,6 +20,9 @@ def app_version(root=ROOT):
         if path.exists():
             digest.update(name.encode())
             digest.update(path.read_bytes())
+    for path in sorted((root / "migrations").glob("*.sql")):
+        digest.update(path.relative_to(root).as_posix().encode())
+        digest.update(path.read_bytes())
     return digest.hexdigest()[:12]
 
 

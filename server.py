@@ -13,6 +13,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from maintenance import ServerMaintenance
+from migration_runner import apply_migrations
 
 from messenger_api import is_workspace_admin, send_note, ApiError, require_access, transaction, visible_content, insert_message, find_message, Session, route_get, route_post, write
 
@@ -142,6 +143,7 @@ def initialize():
                 conn.execute(f"ALTER TABLE employee_profiles ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
         conn.commit()
         conn.executescript((ROOT / "feature_schema.sql").read_text(encoding="utf-8"))
+        apply_migrations(conn, ROOT / "migrations")
 
 
 def digest(password, salt):
