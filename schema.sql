@@ -152,12 +152,24 @@ BEGIN
     VALUES (NEW.workspace_id, NEW.id, NEW.created_by, 'manager');
 END;
 
+CREATE TABLE workspace_admins (
+    workspace_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    PRIMARY KEY(workspace_id,user_id),
+    FOREIGN KEY(workspace_id,user_id) REFERENCES workspace_members(workspace_id,user_id) ON DELETE CASCADE
+);
+
 CREATE TRIGGER check_invitation BEFORE INSERT ON channel_invitations
 WHEN NEW.status <> 'pending'
-  OR NOT EXISTS (SELECT 1 FROM private_channel_members AS m JOIN workspace_members AS w
+  OR (NOT EXISTS (SELECT 1 FROM private_channel_members AS m JOIN workspace_members AS w
                  ON w.workspace_id = m.workspace_id AND w.user_id = m.user_id
                  WHERE m.conversation_id = NEW.conversation_id AND m.user_id = NEW.inviter_id
                    AND m.role = 'manager' AND w.status = 'active')
+      AND NOT EXISTS (SELECT 1 FROM workspace_admins a JOIN conversation_access ca
+                      ON ca.workspace_id=a.workspace_id AND ca.user_id=a.user_id
+                      JOIN conversations c ON c.id=ca.conversation_id
+                      WHERE a.workspace_id=NEW.workspace_id AND a.user_id=NEW.inviter_id
+                        AND c.id=NEW.conversation_id AND c.kind='private_channel'))
   OR NOT EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id = NEW.workspace_id
                  AND user_id = NEW.invitee_id AND status = 'active')
   OR EXISTS (SELECT 1 FROM private_channel_members WHERE conversation_id = NEW.conversation_id

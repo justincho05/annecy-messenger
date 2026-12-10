@@ -211,6 +211,12 @@ def set_channel_alias(db_path, wid, cid, uid, name):
                 "original_name": channel["name"], "personal_name": name}
 
 
+def is_workspace_admin(conn, wid, uid):
+    return conn.execute("""SELECT 1 FROM workspace_admins a JOIN workspace_members m
+        USING(workspace_id,user_id) WHERE workspace_id=? AND user_id=? AND m.status='active'""",
+        (wid,uid)).fetchone() is not None
+
+
 def require_channel_manager(conn, wid, cid, uid, *, removal=False):
     require_access(conn, wid, cid, uid)
     channel = conn.execute("""
@@ -225,7 +231,7 @@ def require_channel_manager(conn, wid, cid, uid, *, removal=False):
         if removal:
             raise ApiError(422, "REMOVAL_NOT_SUPPORTED", "비공개 채널에서만 멤버를 제외할 수 있습니다.")
         raise ApiError(422, "INVITATION_NOT_SUPPORTED", "공개 채널에는 초대가 필요하지 않습니다.")
-    if channel["role"] != "manager":
+    if channel["role"] != "manager" and not is_workspace_admin(conn,wid,uid):
         raise ApiError(403, "CHANNEL_MANAGER_REQUIRED", "채널 관리자 권한이 필요합니다.")
 
 
@@ -611,6 +617,7 @@ def pending_invitations(conn, wid, uid):
 
 
 def accessible_conversations(conn, wid, uid):
+    admin=is_workspace_admin(conn,wid,uid)
     rows = conn.execute("""
         SELECT c.id, c.kind, c.name,alias.name AS personal_name,c.created_by, EXISTS(SELECT 1 FROM channel_visibility_editors e WHERE e.conversation_id=c.id AND e.user_id=a.user_id) AS editor, m.role, peer.id AS peer_id, peer.display_name,
                COALESCE(r.last_read_id, 0) AS last_read_id,
@@ -637,7 +644,7 @@ def accessible_conversations(conn, wid, uid):
         else:
             item.update(name=row["personal_name"] or row["name"], original_name=row["name"],
                         personal_name=row["personal_name"] or "",
-                        can_change_visibility=bool(row["editor"] or row["created_by"]==uid), my_role=row["role"],
+                        can_change_visibility=bool(admin or row["editor"] or row["created_by"]==uid), my_role="manager" if admin and row["kind"]=="private_channel" else row["role"],
                         visibility="private" if row["kind"] == "private_channel" else "public")
         items.append(item)
     return items
@@ -982,7 +989,7 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
             require_access(conn,wid,cid,uid)
             row=conn.execute("SELECT kind,created_by FROM conversations WHERE workspace_id=? AND id=?",ids).fetchone()
             editor=conn.execute("SELECT 1 FROM channel_visibility_editors WHERE conversation_id=? AND user_id=?",(cid,uid)).fetchone()
-            if row["kind"]=="direct" or (row["created_by"]!=uid and not editor):
+            if row["kind"]=="direct" or (row["created_by"]!=uid and not editor and not is_workspace_admin(conn,wid,uid)):
                 raise ApiError(403,"CHANNEL_OWNER_REQUIRED","채널 개설자와 지정된 담당자만 공개 범위를 변경할 수 있습니다.")
             if row["kind"]!=kind:
                 conn.execute("UPDATE conversations SET kind=? WHERE workspace_id=? AND id=?",(kind,wid,cid))

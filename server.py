@@ -13,7 +13,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from messenger_api import send_note, ApiError, require_access, transaction, visible_content, insert_message, find_message, Session, route_get, route_post, write
+from messenger_api import is_workspace_admin, send_note, ApiError, require_access, transaction, visible_content, insert_message, find_message, Session, route_get, route_post, write
 
 ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get("CHAT_DB", ROOT / "workspace.sqlite3"))
@@ -122,6 +122,10 @@ def initialize():
             schema=(ROOT/"schema.sql").read_text()
             access=schema[schema.index("CREATE TABLE channel_visibility_editors"):schema.index("CREATE TRIGGER check_conversation_creator")]
             conn.executescript("BEGIN IMMEDIATE; DROP VIEW conversation_access;"+access+"COMMIT;")
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='workspace_admins'").fetchone():
+            schema=(ROOT/"schema.sql").read_text()
+            migration=schema[schema.index("CREATE TABLE workspace_admins"):schema.index("CREATE TRIGGER resolve_invitation_once")]
+            conn.executescript("BEGIN IMMEDIATE; DROP TRIGGER IF EXISTS check_invitation;"+migration+"COMMIT;")
         columns={r[1] for r in conn.execute("PRAGMA table_info(employee_profiles)")}
         for column in ("department","portrait"):
             if column not in columns:
@@ -384,7 +388,8 @@ class Chat(BaseHTTPRequestHandler):
                     WHERE w.workspace_id=1 AND w.status='active' AND u.id<>? ORDER BY u.display_name
                 """, (session.user_id,)).fetchall()
                 login=conn.execute("SELECT login_id FROM users WHERE id=?",(session.user_id,)).fetchone()[0]
-            return self.reply(200, dict(me=name, login=login, csrf=session.csrf_token, peers=peers))
+                admin=is_workspace_admin(conn,1,session.user_id)
+            return self.reply(200, dict(workspace_admin=admin,me=name, login=login, csrf=session.csrf_token, peers=peers))
         self.reply(*route_get(DB, self.path, session))
 
     def do_POST(self):
