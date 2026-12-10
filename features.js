@@ -6,7 +6,9 @@
  .featureNav:hover{background:#ffffff12}.featureTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;padding:8px clamp(18px,4vw,60px);border-bottom:1px solid #dbe4ef}
  .featureTools button{padding:5px 10px;border-radius:6px;background:#eaf2fc;color:#174d88;font-size:13px}
  #liveSummary,#typingSummary{font-size:13px;color:#52677e;margin:5px 0;min-height:1.5em}
- .readReceipt{display:block;color:#52677e;font-size:12px;margin-top:5px}
+ .messageMeta{display:flex;flex:none;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px}
+ .readReceipt{display:block;color:#a66d00;font-size:12px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}
+ .readReceipt[hidden]{display:none}.attachmentBatch .messageMeta{align-items:flex-end;margin-top:3px}
  .featureDialog{width:min(560px,94vw);max-height:86dvh;overflow:auto}.featureDialog h2{margin-top:0}
  .featureDialog p,.featureDialog small{overflow-wrap:anywhere}.featureDialog form{padding:0}
  .featureDialog button{padding:6px 10px;border-radius:6px}.featureDialog .controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
@@ -67,10 +69,15 @@
    liveSummary.textContent=room?.is_personal?'나만 볼 수 있는 메모와 파일 보관함입니다.':'현재 접속 '+data.members.filter(p=>p.presence==='online').length+'명 · 전체 '+data.members.length+'명';
    typingSummary.textContent=typing.length?typing.slice(0,2).map(p=>p.display_name).join(', ')+(typing.length>2?' 외 '+(typing.length-2)+'명':'')+'님이 입력 중…':'';
    for(const article of $('#messages').querySelectorAll('article[data-sender-id]')){
-     if(Number(article.dataset.senderId)!==data.me||!others.length)continue;
-     const id=Number(article.id.slice(8)),readers=others.filter(p=>p.last_read_id>=id);let mark=article.querySelector('.readReceipt');
-     if(!mark){mark=make('small');mark.className='readReceipt';article.querySelector('div').append(mark)}
-     mark.textContent=readers.length?'읽음 '+readers.length+'/'+others.length:'아직 읽지 않음';mark.title=readers.length?readers.map(p=>p.display_name).join(', ')+'님이 읽었습니다.':''
+     const id=Number(article.id.slice(8)),sender=Number(article.dataset.senderId),unread=data.members.filter(p=>p.id!==sender&&p.last_read_id<id).length;let mark=article.querySelector('.readReceipt');
+     if(!mark){
+       const meta=make('span'),line=article.querySelector('.bubbleLine');meta.className='messageMeta';
+       mark=make('small');mark.className='readReceipt';meta.append(mark);
+       if(line){const time=line.querySelector('time');time.before(meta);meta.append(time)}
+       else article.querySelector('div').append(meta);
+     }
+     mark.hidden=!unread;mark.textContent=unread?String(unread):'';
+     mark.title='아직 읽지 않은 사람 '+unread+'명';mark.setAttribute('aria-label',mark.title)
    }
    if(peopleDialog.open)renderPeople()
  }
