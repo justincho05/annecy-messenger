@@ -1,0 +1,2 @@
+# Keep immutable DB migration content identical across Windows and server checkouts.
+migrations/*.sql text eol=lf

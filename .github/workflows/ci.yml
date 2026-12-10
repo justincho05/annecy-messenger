@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # Python 3.9 matches the existing test server; it has no Ubuntu 26.04 build.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+      CHAT_BACKUP_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.9'
+      - name: PR safety checks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python -X utf8 scripts/check_pr_guards.py --base "$BASE_SHA"
+      - name: Python 3.9 tests (test server)
+        run: python -X utf8 -m unittest discover -s tests -v
+      - name: JavaScript syntax
+        run: node scripts/check-javascript.mjs
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Python 3.12 tests (Docker)
+        run: python -X utf8 -m unittest discover -s tests -v
+      - name: Whitespace check
+        run: git diff --check HEAD^ HEAD
