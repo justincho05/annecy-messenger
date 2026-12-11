@@ -9,8 +9,16 @@
     #messages .aiOriginalToggle{font-size:12px;color:#175bae;padding:5px;min-height:32px;text-decoration:underline}
     .aiOriginal{white-space:pre-wrap;border-left:2px solid #b7cde7;padding:6px 10px;line-height:1.5}
     .aiOriginal[hidden]{display:none}.aiServiceState{font-size:12px;color:#52677e}.aiServiceState:empty{display:none}
-    .aiDialog select{display:block;width:100%;padding:10px;margin:8px 0 16px}
     .aiDialog label{display:block;margin:12px 0}.aiDialog label input{margin-right:8px}
+    .aiDialog .aiLanguages{border:0;padding:0;margin:12px 0;min-width:0}
+    .aiLanguages legend{font-weight:700;margin-bottom:8px}
+    .aiDialog .aiLanguageOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:min(260px,32dvh);overflow:auto;padding:3px}
+    .aiDialog .aiLanguageChoice{display:flex;align-items:center;gap:8px;margin:0;padding:10px;border:1px solid #c4d4e7;border-radius:8px;background:white;cursor:pointer;font-size:14px;min-height:48px}
+    .aiLanguageChoice:has(input:checked){border-color:#175bae;background:#eaf2fc;color:#174d88;font-weight:700}
+    .aiLanguageChoice:focus-within{outline:2px solid #175bae;outline-offset:1px}
+    .aiDialog .aiLanguageChoice input{width:18px;height:18px;padding:0;margin:0;flex:none;accent-color:#175bae}
+    .aiLanguageChoice span{min-width:0;overflow-wrap:anywhere}
+    .aiLanguages:disabled{opacity:.6}.aiLanguages:disabled .aiLanguageChoice{cursor:default}
     .aiDialog .aiHint{font-size:13px;color:#52677e;line-height:1.6}.aiSummaryContent{line-height:1.65}
     .aiSummaryContent h3{margin:20px 0 8px}.aiSummaryContent li{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
     .aiSummaryContent .aiCitation{display:inline-block;font-size:12px;color:#175bae;text-decoration:underline;padding:4px 6px}
@@ -26,41 +34,35 @@
   let owner = '', prefs = null, generation = 0, visit = 0, snapshot = null, prefRequest = null;
   let translating = false, cooldown = 0, timer = null, summaryBusy = false;
   const cache = new Map(), rendered = new Map();
-  const labels = {
-    ko: ['주요 내용', '결정된 내용', '해야 할 일', '확인이 필요한 내용', '원문 보기', '원문 닫기', '요약할 안 읽은 메시지가 없습니다.'],
-    en: ['Highlights', 'Decisions', 'Action items', 'Open questions', 'Show original', 'Hide original', 'No unread messages to summarize.'],
-    vi: ['Nội dung chính', 'Quyết định', 'Việc cần làm', 'Câu hỏi còn mở', 'Xem bản gốc', 'Ẩn bản gốc', 'Không có tin nhắn chưa đọc.'],
-    ru: ['Главное', 'Решения', 'Задачи', 'Открытые вопросы', 'Показать оригинал', 'Скрыть оригинал', 'Нет непрочитанных сообщений.'],
-    fr: ['Points clés', 'Décisions', 'Actions à mener', 'Questions ouvertes', 'Voir l’original', 'Masquer l’original', 'Aucun message non lu à résumer.'],
-    pl: ['Najważniejsze informacje', 'Decyzje', 'Zadania', 'Otwarte pytania', 'Pokaż oryginał', 'Ukryj oryginał', 'Brak nieprzeczytanych wiadomości.'],
-  };
-  const words = lang => labels[lang] || labels.en;
-  const settings = dialog('언어 설정 / Language', 'ai-settings'), form = make('form'), language = make('select'), auto = make('input');
-  language.id = 'ai-language'; auto.id = 'ai-auto'; auto.type = 'checkbox';
-  const languageLabel = make('label'); languageLabel.htmlFor = language.id; languageLabel.textContent = '내 언어 / My language';
-  const autoLabel = make('label'); autoLabel.append(auto, '자동 번역 / Automatically translate');
+  const words = () => [uiText("주요 내용"), uiText("결정된 내용"), uiText("해야 할 일"), uiText("확인이 필요한 내용"), uiText("원문 보기"), uiText("원문 닫기"), uiText("요약할 안 읽은 메시지가 없습니다.")];
+  const settings = dialog(uiText("언어 설정"), 'ai-settings'), form = make('form'), language = make('fieldset'), auto = make('input');
+  language.className = 'aiLanguages'; auto.id = 'ai-auto'; auto.type = 'checkbox';
+  const languageLabel = make('legend'); languageLabel.textContent = uiText("내 언어");
+  const languageOptions = make('div'); languageOptions.className = 'aiLanguageOptions';
+  language.append(languageLabel, languageOptions);
+  const autoLabel = make('label'); autoLabel.append(auto, uiText("자동 번역"));
   const settingsStatus = paragraph(''); settingsStatus.setAttribute('role', 'status');
   const controls = make('div'); controls.className = 'controls';
-  const save = make('button'); save.type = 'submit'; save.textContent = '저장 / Save';
-  controls.append(save, button('닫기 / Close', () => settings.close()));
-  form.append(languageLabel, language, autoLabel,
-    paragraph('나에게 보이는 언어만 바뀝니다. 원래 메시지는 바뀌지 않아요.\nOnly your view changes. Original messages stay unchanged.', 'aiHint'),
-    paragraph('자동 번역을 켜거나 요약을 누르면 해당 메시지의 텍스트가 OpenAI로 전송됩니다. 첨부파일 내용은 보내지 않습니다.\nTranslation and summaries send the relevant message text to OpenAI, without attachment contents.', 'aiHint'),
+  const save = make('button'); save.type = 'submit'; save.textContent = uiText("저장");
+  controls.append(save, button(uiText("닫기"), () => settings.close()));
+  form.append(language, paragraph(uiText("원하는 언어를 눌러 선택한 뒤 저장하세요. 메뉴와 안내도 선택한 언어로 바뀝니다. 아래로 내리면 더 많은 언어가 있어요."), 'aiHint'), autoLabel,
+    paragraph(uiText("나에게 보이는 언어만 바뀝니다. 원래 메시지는 바뀌지 않아요."), 'aiHint'),
+    paragraph(uiText("자동 번역을 켜거나 요약을 누르면 해당 메시지의 텍스트가 OpenAI로 전송됩니다. 첨부파일 내용은 보내지 않습니다."), 'aiHint'),
     settingsStatus, controls); settings.append(form);
-  const nav = button('언어 / Language', openSettings); nav.className = 'featureNav'; setControlIcon(nav, 'language', '언어 / Language', true);
+  const nav = button(uiText("언어 / Language"), openSettings); nav.className = 'featureNav'; setControlIcon(nav, 'language', uiText("언어 / Language"), true);
   $('.workspaceNav').insertBefore(nav, $('#openSearch'));
-  const summaryButton = button('안 읽은 대화 요약', openSummary); setControlIcon(summaryButton, 'sparkle', '안 읽은 대화 요약', true);
+  const summaryButton = button(uiText("안 읽은 대화 요약"), openSummary); setControlIcon(summaryButton, 'sparkle', uiText("안 읽은 대화 요약"), true);
   const serviceState = make('span'); serviceState.className = 'aiServiceState'; serviceState.setAttribute('role', 'status');
-  const retry = button('번역 다시 시도', () => { cooldown = 0; serviceState.textContent = ''; retry.hidden = true; schedule(); }); retry.hidden = true;
+  const retry = button(uiText("번역 다시 시도"), () => { cooldown = 0; serviceState.textContent = ''; retry.hidden = true; schedule(); }); retry.hidden = true;
   $('.featureTools').append(summaryButton, serviceState, retry);
-  const summaryDialog = dialog('안 읽은 대화 요약', 'ai-summary');
+  const summaryDialog = dialog(uiText("안 읽은 대화 요약"), 'ai-summary');
   const summaryStatus = paragraph(''); summaryStatus.setAttribute('role', 'status');
   const summaryContent = make('div'); summaryContent.className = 'aiSummaryContent';
   const summaryControls = make('div'); summaryControls.className = 'controls';
-  const summarizeButton = button('요약하기', () => runSummary(snapshot?.token, false));
-  const nextButton = button('다음 메시지 요약', () => {}); nextButton.hidden = true;
-  summaryControls.append(summarizeButton, nextButton, button('닫기', () => summaryDialog.close()));
-  summaryDialog.append(paragraph('이 대화방에 들어올 때 안 읽었던 채팅 메시지를 요약합니다. 답글과 첨부파일 내용은 제외됩니다. 요약할 메시지와 작성자 이름·시각이 OpenAI에 전송됩니다. 요약은 나에게만 보이며, 원문으로 내용을 확인해 주세요.', 'aiHint'), summaryStatus, summaryContent, summaryControls);
+  const summarizeButton = button(uiText("요약하기"), () => runSummary(snapshot?.token, false));
+  const nextButton = button(uiText("다음 메시지 요약"), () => {}); nextButton.hidden = true;
+  summaryControls.append(summarizeButton, nextButton, button(uiText("닫기"), () => summaryDialog.close()));
+  summaryDialog.append(paragraph(uiText("이 대화방에 들어올 때 안 읽었던 채팅 메시지를 요약합니다. 답글과 첨부파일 내용은 제외됩니다. 요약할 메시지와 작성자 이름·시각이 OpenAI에 전송됩니다. 요약은 나에게만 보이며, 원문으로 내용을 확인해 주세요."), 'aiHint'), summaryStatus, summaryContent, summaryControls);
 
   function restore() {
     for (const [p, item] of rendered) { p.classList.remove('aiSourceHidden'); item.node.remove(); }
@@ -83,29 +85,49 @@
     const gen = generation;
     const request = api(base + '/ai/preferences').then(value => {
       if (gen !== generation) return null;
-      prefs = value; serviceState.textContent = value.auto_translate && !value.available ? value.reason : '';
+      prefs = value; serviceState.textContent = value.auto_translate && !value.available ? uiText(value.reason) : '';
       updateSummary(); schedule(); return value;
     }).finally(() => { if (prefRequest === request) prefRequest = null; });
     prefRequest = request; return request;
   }
   async function openSettings() {
-    settings.showModal(); settingsStatus.textContent = '불러오는 중…'; save.disabled = true;
+    settings.showModal(); settingsStatus.textContent = uiText("불러오는 중…"); save.disabled = true; language.disabled = true; auto.disabled = true;
+    let ready = false;
     try {
       const value = await loadPrefs(true); if (!value) return;
-      language.replaceChildren(...Object.entries(value.languages).map(([code, name]) => new Option(name, code)));
-      language.value = value.language; auto.checked = value.auto_translate;
-      settingsStatus.textContent = value.available ? '' : value.reason;
-    } catch (e) { settingsStatus.textContent = e.message; } finally { save.disabled = !prefs; }
+      languageOptions.replaceChildren(...Object.entries(value.languages).map(([code, name]) => {
+        const choice = make('label'), radio = make('input'), text = make('span');
+        choice.className = 'aiLanguageChoice'; radio.type = 'radio'; radio.name = 'ai-language'; radio.value = code;
+        radio.checked = code === value.language; text.textContent = name.split(' · ')[0]; radio.setAttribute('aria-label', text.textContent); choice.append(radio, text); return choice;
+      }));
+      auto.checked = value.auto_translate; ready = true;
+      settingsStatus.textContent = value.available ? '' : uiText(value.reason);
+    } catch (e) { settingsStatus.textContent = e.message; }
+    finally { save.disabled = !ready; language.disabled = !ready; auto.disabled = !ready; }
   }
   form.onsubmit = async event => {
-    event.preventDefault(); save.disabled = true; const gen = generation;
+    event.preventDefault(); const selected = language.querySelector('input:checked'); if (!selected || save.disabled) return;
+    if (selected.value !== uiLanguage && fileBatch) { settingsStatus.textContent = uiText("언어를 바꾸기 전에 진행 중인 파일 전송을 완료해 주세요."); return; }
+    if (selected.value !== uiLanguage && current !== null && field.value) {
+      try {
+        localStorage.setItem(draftPrefix() + current, field.value);
+        if (localStorage.getItem(draftPrefix() + current) !== field.value) throw Error();
+      } catch { settingsStatus.textContent = uiText("작성 중인 메시지를 저장할 수 없습니다. 메시지를 보낸 뒤 언어를 바꿔 주세요."); return; }
+    }
+    save.disabled = true; language.disabled = true; auto.disabled = true; const gen = generation;
     try {
-      const value = await api(base + '/ai/preferences', 'POST', { language: language.value, auto_translate: auto.checked });
+      const value = await api(base + '/ai/preferences', 'POST', { language: selected.value, auto_translate: auto.checked });
       if (gen !== generation) return;
+      if (value.language !== uiLanguage) {
+        if (current !== null) saveDraft(current, field.value);
+        try { sessionStorage.setItem('sai:language-room:' + loginName, String(current)); } catch {}
+        location.reload(); return;
+      }
       generation++; prefs = value; cache.clear(); restore(); cooldown = 0; retry.hidden = true;
-      serviceState.textContent = value.auto_translate && !value.available ? value.reason : '';
+      serviceState.textContent = value.auto_translate && !value.available ? uiText(value.reason) : '';
       summaryDialog.close(); summaryBusy = false; settings.close(); updateSummary(); schedule();
-    } catch (e) { if (gen === generation) settingsStatus.textContent = e.message; } finally { save.disabled = false; }
+    } catch (e) { if (gen === generation) settingsStatus.textContent = e.message; }
+    finally { save.disabled = false; language.disabled = false; auto.disabled = false; }
   };
   function leaveRoom() {
     visit++; snapshot = null; restore(); summaryDialog.close(); summaryContent.replaceChildren();
@@ -113,7 +135,7 @@
   }
   function updateSummary() {
     summaryButton.disabled = !user || current === null;
-    summaryButton.setAttribute('aria-label', '안 읽은 대화 요약' + (snapshot ? ' · ' + snapshot.count + '개' : ''));
+    summaryButton.setAttribute('aria-label', uiText("안 읽은 대화 요약{0}", snapshot ? uiText(" · {0}개", snapshot.count) : ''));
   }
   function page(data, cid) {
     if (!ensureAccount() || cid !== current) return;
@@ -182,17 +204,17 @@
   }
   async function openSummary() {
     summaryDialog.showModal(); summaryContent.replaceChildren(); nextButton.hidden = true;
-    summaryStatus.textContent = '설정을 확인하는 중…'; summarizeButton.disabled = true;
+    summaryStatus.textContent = uiText("설정을 확인하는 중…"); summarizeButton.disabled = true;
     try {
       const value = await loadPrefs(true); if (!value || !summaryDialog.open) return;
-      summaryStatus.textContent = !snapshot ? '대화를 불러오는 중입니다. 잠시 후 다시 열어 주세요.' : !snapshot.count ? words(value.language)[6] : !value.available ? value.reason : '안 읽었던 메시지 ' + snapshot.count + '개 · 내 언어로 요약합니다.';
+      summaryStatus.textContent = !snapshot ? uiText("대화를 불러오는 중입니다. 잠시 후 다시 열어 주세요.") : !snapshot.count ? words(value.language)[6] : !value.available ? uiText(value.reason) : uiText("안 읽었던 메시지 {0}개 · 내 언어로 요약합니다.", snapshot.count);
       summarizeButton.disabled = !snapshot?.count || !value.available || summaryBusy;
     } catch (e) { summaryStatus.textContent = e.message; }
   }
   async function runSummary(token, append) {
     if (!token || summaryBusy) return;
     const gen = generation, roomVisit = visit, cid = current; summaryBusy = true;
-    summarizeButton.disabled = true; nextButton.disabled = true; summaryStatus.textContent = '대화를 요약하는 중…';
+    summarizeButton.disabled = true; nextButton.disabled = true; summaryStatus.textContent = uiText("대화를 요약하는 중…");
     try {
       const result = await api(base + '/conversations/' + cid + '/ai/unread-summary', 'POST', { snapshot: token });
       if (gen !== generation || roomVisit !== visit || cid !== current) return;
@@ -211,14 +233,14 @@
               if (target) { target.classList.add('searchTarget'); target.scrollIntoView({ block: 'center' }); }
               else selectRoom(cid, id);
             });
-            cite.className = 'aiCitation'; cite.setAttribute('aria-label', '근거 메시지 ' + id + ' 보기'); li.append(cite);
+            cite.className = 'aiCitation'; cite.setAttribute('aria-label', uiText("근거 메시지 {0} 보기", id)); li.append(cite);
           }
           ul.append(li);
         }
         section.append(h, ul); summaryContent.append(section);
       });
-      summaryStatus.textContent = !result.count ? heading[6] : result.count + '개 메시지를 요약했습니다.' + (result.partial ? ' 남은 ' + (result.total - result.count) + '개는 이어서 요약할 수 있습니다.' : '');
-      if (result.count && !Object.values(result.sections).some(entries => entries.length)) summaryStatus.textContent += ' 정리할 결정이나 할 일이 없습니다.';
+      summaryStatus.textContent = !result.count ? heading[6] : uiText("{0}개 메시지를 요약했습니다.{1}", result.count, result.partial ? uiText(" 남은 {0}개는 이어서 요약할 수 있습니다.", result.total - result.count) : '');
+      if (result.count && !Object.values(result.sections).some(entries => entries.length)) summaryStatus.textContent += uiText(" 정리할 결정이나 할 일이 없습니다.");
       nextButton.hidden = !result.next_snapshot; nextButton.onclick = () => runSummary(result.next_snapshot, true);
     } catch (e) { if (gen === generation && roomVisit === visit) summaryStatus.textContent = e.message; }
     finally {

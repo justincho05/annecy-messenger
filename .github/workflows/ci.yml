@@ -43,7 +43,9 @@ jobs:
           python -m pip install -r requirements-ai.txt
           python -X utf8 -m unittest discover -s tests -v
       - name: JavaScript syntax
-        run: node scripts/check-javascript.mjs
+        run: |
+          node scripts/check-javascript.mjs
+          node scripts/test-ui-language.mjs
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
