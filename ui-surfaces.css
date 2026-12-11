@@ -208,6 +208,52 @@ html.noteWindow dialog.saiDialog{position:relative;inset:auto;width:100%;height:
 #teamDirectory .directoryStatus,#teamDirectory .directoryHint,#teamDirectory .directoryEmpty{font-size:11px;line-height:1.6;color:#7c8ea7;margin:6px 2px;overflow-wrap:anywhere}
 #teamDirectory .directoryStatus:empty{display:none}.directoryHint{flex:none}
 
+.messageLink,.aiSearchCitation{color:#285fbe;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.messageLink:hover,.aiSearchCitation:hover{color:#174789}
+#copyNotice{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:5000;padding:9px 15px;border-radius:9px;background:#263b55;color:#fff;font-size:12px;box-shadow:0 5px 18px #19335525;max-width:calc(100vw - 32px);text-align:center;pointer-events:none}
+#copyNotice[hidden],#messages .copyMessage[hidden]{display:none}
+#aiSearchDialog.saiDialog{position:fixed;inset:82px 20px auto auto;margin:0;width:min(400px,calc(100vw - 24px));height:min(540px,calc(100dvh - 100px));max-height:calc(100dvh - 100px);z-index:30;box-shadow:0 15px 50px #19335538}
+#aiSearchDialog .surfaceHeader{min-height:50px;padding:8px 12px;gap:6px;cursor:grab;touch-action:none;user-select:none}
+#aiSearchDialog.isDragging,#aiSearchDialog.isDragging .surfaceHeader{cursor:grabbing;transition:none;transform:none}
+#aiSearchDialog .surfaceHeader button{cursor:pointer;min-width:30px;width:30px;height:30px;min-height:30px;padding:6px;border:0;background:transparent}
+#aiSearchDialog .surfaceHeader button:hover{background:#edf3fc}
+#aiSearchDialog .surfaceHeader button .saiIcon{width:17px;height:17px}
+#aiSearchDialog.saiDialog.aiSearchCollapsed{width:min(252px,calc(100vw - 24px));height:50px;max-height:50px}
+#aiSearchDialog.aiSearchCollapsed .surfaceHeader{border-bottom:0}
+#aiSearchDialog .surfaceBody[hidden]{display:none}
+#aiSearchDialog .aiSearchActivity{width:7px;height:7px;border-radius:50%;background:#3979d7;flex:none;margin:0 5px}
+#aiSearchDialog .aiSearchActivity.busy{background:#a5b7cf}
+#aiSearchDialog .aiSearchActivity[hidden]{display:none}
+#aiSearchDialog .surfaceHeader h2{font-size:15px}
+#aiSearchDialog .surfaceBody{display:flex;flex-direction:column;overflow:hidden;padding:0;min-height:0}
+#aiSearchDialog .aiSearchTools{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid #edf1f7;flex:none}
+#aiSearchDialog .aiSearchTools>button{padding:4px 7px;min-height:28px;font-size:11px;border:0;background:#eff4fc;flex:none}
+#aiSearchDialog .aiSearchTools .saiIcon{width:14px;height:14px}
+#aiSearchDialog details{font-size:11px;color:#76869d;min-width:0;text-align:end}
+#aiSearchDialog summary{cursor:pointer;padding:5px}
+#aiSearchDialog details p{font-size:11px;line-height:1.5;text-align:start;margin:4px 0 0}
+#aiSearchMessages{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px;scrollbar-width:thin}
+#aiSearchDialog .aiSearchEmpty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#7790b2}
+#aiSearchDialog .aiSearchEmpty>.saiIcon{width:28px;height:28px}
+#aiSearchDialog .aiSearchEmpty strong{font-size:15px;font-weight:650;color:#526d94}
+#aiSearchDialog .aiSearchEmpty p{font-size:12px;margin:0}
+#aiSearchDialog .aiSearchMessage{margin:0 0 16px;min-width:0}
+#aiSearchDialog .aiSearchMessage>small{font-size:10px;color:#8492a6;display:block;margin:0 0 4px}
+#aiSearchDialog .aiSearchMessage>p{font-size:13px;line-height:1.7;color:#344860;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+#aiSearchDialog .aiSearchMessage.user{margin-left:28px;text-align:end}
+#aiSearchDialog .aiSearchMessage.user>p{display:inline-block;text-align:start;background:#eaf1fd;border-radius:11px 11px 3px 11px;padding:8px 11px}
+#aiSearchDialog .aiSearchCitation{font-size:11px;font-weight:550}
+#aiSearchDialog .aiSearchMessage strong{font-weight:650}#aiSearchDialog .aiSearchMessage code{font-size:12px;background:#eef2f8;border-radius:4px;padding:1px 4px}
+#aiSearchDialog #aiSearchStatus{font-size:11px;line-height:1.5;color:#72829a;margin:0;padding:4px 14px;flex:none}
+#aiSearchStatus:empty{display:none}
+#aiSearchDialog #aiSearchForm{display:flex;align-items:flex-end;gap:6px;flex:none;margin:6px 12px 0;padding:5px;border:1px solid #ccd9ed;border-radius:11px;background:#f8faff}
+#aiSearchDialog #aiSearchInput{flex:1;min-width:0;resize:none;border:0;background:transparent;box-shadow:none;outline:0;min-height:46px;max-height:90px;font-size:13px;padding:5px 6px;line-height:1.5}
+#aiSearchDialog #aiSearchForm:focus-within{outline:2px solid #c9daf8;outline-offset:1px}
+#aiSearchDialog #aiSearchForm>button{width:32px;height:32px;min-width:32px;min-height:32px;padding:7px;border-radius:8px;margin:0}
+#aiSearchDialog #aiSearchForm .saiIcon{width:16px;height:16px}
+#aiSearchDialog #aiSearchForm+small{padding:5px 14px 9px;color:#92a0b3;font-size:10px;flex:none}
+@media(max-width:680px){#aiSearchDialog.saiDialog{inset:68px 12px auto auto;height:min(500px,calc(100dvh - 84px));max-height:calc(100dvh - 84px)}}
+
 /* Replies stay attached to their parent without repeating its quoted bubble. */
 #messengerShell #messages .inlineReply{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;margin:7px 0 7px 4px;padding:4px 0 4px 10px;border-left:2px solid #cfddf0;min-width:0;max-width:65ch}
 #messengerShell #messages .inlineReply>strong{grid-column:1;grid-row:1;font-size:11px;font-weight:650;line-height:20px;color:#63758f}
@@ -245,6 +291,8 @@ html.noteWindow dialog.saiDialog{position:relative;inset:auto;width:100%;height:
    These easing values are our web implementation, not Apple system constants. */
 :root{--motion-enter:220ms;--motion-press:110ms;--motion-ease:cubic-bezier(.2,.8,.2,1)}
 @media(prefers-reduced-motion:no-preference){
+  #aiSearchDialog:not(.aiSearchCollapsed) .surfaceBody{animation:aiSearchReveal 150ms ease-out}
+  @keyframes aiSearchReveal{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
   #workspaceMasthead button,#messengerShell button,dialog.saiDialog button,#aiToolsMenu button,#roomActionsMenu button{transition:scale var(--motion-press) var(--motion-ease),background-color 140ms ease,box-shadow 160ms ease;transform-origin:center}
   #workspaceMasthead button:active:not(:disabled),#messengerShell button:active:not(:disabled),dialog.saiDialog button:active:not(:disabled),#aiToolsMenu button:active:not(:disabled),#roomActionsMenu button:active:not(:disabled){scale:.96}
   #workspaceMasthead #aiLauncher:active{scale:.92}
