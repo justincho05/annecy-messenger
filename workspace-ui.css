@@ -13,7 +13,7 @@ body:has(#messengerShell:not([hidden])) #workspaceMasthead{display:flex}
 #workspaceMasthead .workspaceTabs .saiIcon{width:16px;height:16px}
 #workspaceMasthead .workspaceActions .saiControl{color:#566378;width:34px;height:34px;min-width:34px}
 #workspaceMasthead button:hover{background:#edf3fc}
-#messengerShell{max-width:1600px;height:calc(100dvh - 116px);min-height:0;margin:auto;padding:16px;gap:16px;grid-template-columns:clamp(184px,18vw,224px) minmax(0,1fr) clamp(204px,21vw,264px);background:linear-gradient(145deg,#eaf0f9,#d2dff0);border:1px solid #ffffffcc;border-radius:30px;box-shadow:0 24px 70px #3c4e6924,0 2px 5px #ffffff inset;overflow:hidden}
+#messengerShell{max-width:1600px;height:calc(100dvh - 116px);min-height:0;margin:auto;padding:16px;gap:16px;grid-template-columns:clamp(184px,20vw,224px) minmax(0,1fr);background:linear-gradient(145deg,#eaf0f9,#d2dff0);border:1px solid #ffffffcc;border-radius:30px;box-shadow:0 24px 70px #3c4e6924,0 2px 5px #ffffff inset;overflow:hidden}
 #messengerShell>aside{padding:0;overflow:hidden;background:transparent;color:#50617a;border-radius:18px}
 #messengerShell .workspaceNav{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;padding:4px 7px 14px;scrollbar-width:thin;scrollbar-color:#becde0 transparent}
 #messengerShell .workspaceNav .saiControl{color:#52647e;min-height:40px;padding:9px 12px;gap:10px;font-size:13px;border-radius:12px;white-space:normal}
@@ -77,27 +77,6 @@ body:has(#messengerShell:not([hidden])) #workspaceMasthead{display:flex}
 #conversationWelcome p{font-size:12px;color:#6b7e98;max-width:300px;line-height:1.7}
 .welcomeMark{display:grid;place-items:center;width:44px;height:44px;background:linear-gradient(145deg,#c0d9ff,#7da4de);border-radius:14px;color:white;box-shadow:0 10px 26px #5a8ac52b}
 .welcomeMark .saiIcon{width:26px;height:26px}
-#workspaceTools{min-height:0;min-width:0;overflow:auto;padding:17px 13px;border-radius:23px;background:#f5f8fddd;border:1px solid #ffffffbc;scrollbar-width:thin;scrollbar-color:#d5dfec transparent;outline:none}
-.workspaceToolsHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 5px 14px}
-.workspaceToolsHeading h2{margin:0;color:#526178;font-size:15px;font-weight:550;letter-spacing:-.25px}
-#workspaceTools .toolsClose{display:none}
-#workspaceTools .featureTools{display:grid;gap:12px;padding:0;border:0;background:transparent}
-.workspaceToolCard{padding:15px 13px;background:#ffffffef;border:1px solid #eaf0f7;border-radius:17px;box-shadow:0 5px 13px #506b9110;min-width:0}
-#workspaceTools .workspaceToolCard>button.saiControl{justify-content:flex-start;width:100%;padding:0;color:#40536e;background:transparent;text-align:start;font-size:12px;line-height:1.5;gap:9px;border-radius:8px;white-space:normal}
-#workspaceTools .workspaceToolCard>button.saiControl .saiIcon{width:30px;height:30px;padding:6px;border-radius:10px;background:#ecf2ff;color:#7196d6;flex:none}
-#workspaceTools .summaryTool>button.saiControl .saiIcon{color:#8a83cd;background:#f0edff}
-#workspaceTools .workspaceToolHint{font-size:11px;line-height:1.7;color:#687b95;margin:10px 0 0;overflow-wrap:anywhere}
-.workspaceLanguageState{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:10px;color:#7390b4}
-.workspaceLanguageState>span{border-radius:8px;background:#f0f5fc;padding:4px 7px}
-.workspaceLanguageState .translationState:empty{display:none}
-.workspaceLanguageState [data-enabled=true]{color:#6b9b8a;background:#edf7f1}
-.workspaceToolCard h3{font-size:12px;font-weight:600;color:#6b7b92;margin:0 0 12px}
-.workspaceRoomActions{display:flex;align-items:center;gap:9px}
-#workspaceTools .workspaceRoomActions .saiControl{width:36px;height:36px;background:#f3f6fc;color:#8b9fbb;border-radius:12px}
-#workspaceTools #liveSummary{font-size:10px;color:#6e809a;line-height:1.6;margin:12px 0 0;min-height:0}
-#workspaceTools .aiServiceState{display:block;font-size:10px;line-height:1.6;margin-top:8px}
-#workspaceTools #retryAITranslation{font-size:11px;margin-top:8px;color:#7090bf;background:#eff4fc}
-#toolsShade{display:none;width:auto;height:auto;min-width:0;min-height:0;padding:0;margin:0;border-radius:0}
 dialog{border-color:#e5ecf6;border-radius:22px;background:#fff;box-shadow:0 26px 90px #344d7350;color:#334b6c;padding:22px}
 dialog::backdrop{background:#53678438;backdrop-filter:blur(6px)}
 dialog h2{font-size:20px;font-weight:600;letter-spacing:-.5px}dialog input,dialog select{border:1px solid #dae4f2;border-radius:9px;background:#f8faff;color:#405b80}
@@ -114,3 +93,27 @@ html.noteWindow body{padding:0;background:#f7faff}
 #messengerShell #messages article{gap:7px}#messengerShell #messages .av{width:28px;height:28px}#conversationWelcome h2{font-size:20px}#messengerShell.toolsOpen #workspaceTools{inset-block-start:70px}.workspaceToolsHeading h2{font-size:16px}}
 
 @media(max-width:480px){#workspaceMasthead .workspaceTabs .saiIcon{display:block;width:18px;height:18px}#workspaceMasthead .workspaceTabs .saiControl{width:36px;height:36px;padding:9px}#workspaceMasthead .workspaceTabs .saiLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+
+/* Annecy Talk: a single circular entry for the two AI features. */
+#workspaceMasthead header strong{font-size:23px;font-weight:720;letter-spacing:-.6px}
+#workspaceMasthead header small{font-size:11px}
+#workspaceMasthead #aiLauncher{position:relative;width:44px;height:44px;min-width:44px;margin:0 4px 0 0;padding:11px;border:1px solid #ffffffd9;border-radius:50%;color:white;background:linear-gradient(145deg,#97baff,#697fde 62%,#827ad7);box-shadow:0 3px 10px #546ab72b,inset 0 1px 1px #ffffff80}
+#workspaceMasthead #aiLauncher:hover,#workspaceMasthead #aiLauncher[aria-expanded=true]{background:linear-gradient(145deg,#83adfa,#5d73d0 62%,#776bcf);box-shadow:0 5px 16px #546ab740,inset 0 1px 1px #ffffff80}
+#workspaceMasthead #aiLauncher .saiIcon{width:21px;height:21px}
+#aiToolsMenu{position:fixed;inset:auto;margin:0;width:300px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 100px);overflow-y:auto;padding:8px;border:1px solid #e4e9f1;border-radius:18px;background:#fffffff5;backdrop-filter:blur(18px);box-shadow:0 16px 50px #20365626;color:#263b55;transform-origin:top right}
+#aiToolsMenu h2{font-size:12px;font-weight:650;color:#718099;margin:8px 10px 6px}
+#aiToolsMenu .aiMenuItem{padding:10px;border-radius:11px}
+#aiToolsMenu .aiMenuItem+.aiMenuItem{border-top:1px solid #e8edf5}
+#aiToolsMenu .aiMenuItem>.saiControl{display:flex;justify-content:flex-start;width:100%;gap:9px;padding:0;min-height:32px;color:#344967;background:transparent;font-size:14px;font-weight:650;text-align:start}
+#aiToolsMenu .aiMenuItem>.saiControl:hover{color:#356bd8}
+#aiToolsMenu .aiMenuItem>.saiControl .saiIcon{width:20px;height:20px;color:#7184ce}
+#aiToolsMenu .aiToolHint,#aiToolsMenu .aiMenuState,#aiToolsMenu .aiServiceState{font-size:12px;line-height:1.5;margin:5px 0 0 29px;color:#718099}
+#aiToolsMenu .aiMenuState{font-size:11px;color:#557ba4}
+#aiToolsMenu .aiServiceState:empty,#aiToolsMenu .aiMenuState:empty{display:none}
+#aiToolsMenu #retryAITranslation{font-size:12px;min-height:30px;margin:8px 0 0 29px;width:auto;color:#356bd8}
+#messengerShell>.featureTools[hidden],#messengerShell .featureTools[hidden]{display:none}
+@media(max-width:680px){#workspaceMasthead header strong{font-size:20px;letter-spacing:-.5px}#workspaceMasthead #aiLauncher{width:40px;height:40px;min-width:40px;padding:9px;margin:0 2px}#aiToolsMenu{max-height:calc(100dvh - 84px)}}
+@media(hover:hover) and (pointer:fine){
+  #messengerShell #messages .messageActions,#messengerShell #messages .manageButton,#messengerShell #messages .reactionStrip>button:not([data-emoji]){opacity:0;transition:opacity 120ms ease}
+  #messengerShell #messages article:hover .messageActions,#messengerShell #messages article:hover .manageButton,#messengerShell #messages article:hover .reactionStrip>button,#messengerShell #messages article:focus-within .messageActions,#messengerShell #messages article:focus-within .manageButton,#messengerShell #messages article:focus-within .reactionStrip>button{opacity:1}
+}
