@@ -221,7 +221,7 @@ html.noteWindow dialog.saiDialog{position:relative;inset:auto;width:100%;height:
 #aiSearchDialog.saiDialog.aiSearchCollapsed{width:min(252px,calc(100vw - 24px));height:50px;max-height:50px}
 #aiSearchDialog.aiSearchCollapsed .surfaceHeader{border-bottom:0}
 #aiSearchDialog .surfaceBody[hidden]{display:none}
-#aiSearchDialog .aiSearchActivity{width:7px;height:7px;border-radius:50%;background:#3979d7;flex:none;margin:0 5px}
+#aiSearchDialog .aiSearchActivity{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3979d7;flex:none;margin:0 5px}
 #aiSearchDialog .aiSearchActivity.busy{background:#a5b7cf}
 #aiSearchDialog .aiSearchActivity[hidden]{display:none}
 #aiSearchDialog .surfaceHeader h2{font-size:15px}
