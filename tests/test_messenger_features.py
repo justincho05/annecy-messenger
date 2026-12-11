@@ -102,7 +102,8 @@ class MessengerFeaturesTest(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertEqual(result['company'],'주식회사 아네시')
         self.assertEqual(result['me'],2)
-        self.assertIn(('대표이사','실장','베트남지사(IZEZE)'),result['departments'])
+        self.assertIn(('대표이사','실장','베트남지사'),result['departments'])
+        self.assertNotIn(('대표이사','실장','베트남지사(IZEZE)'),result['departments'])
         self.assertEqual({p['id'] for p in result['items']},{1,2})
         for person in result['items']:
             self.assertEqual(set(person),{'id','display_name','department','job','presence'})
