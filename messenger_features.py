@@ -1,4 +1,5 @@
 """Optional messenger features; access checks use the same rules as chat messages."""
+import os
 import re
 import time
 from urllib.parse import parse_qsl
@@ -123,7 +124,41 @@ def handle_get(db, path, query, uid):
     return None
 
 
+def ask_bot(db, wid, uid, turns):
+    with api.transaction(db, writing=False) as conn:
+        api.require_active_member(conn, wid, uid)
+        language = chat_translation.preference(conn, uid)
+    if not isinstance(turns, list) or not 1 <= len(turns) <= 9 or len(turns) % 2 == 0:
+        raise api.invalid("질문 형식을 확인하세요.")
+    for index, turn in enumerate(turns):
+        role = "user" if index % 2 == 0 else "assistant"
+        if (not isinstance(turn, dict) or set(turn) != {"role", "content"} or turn["role"] != role
+                or not isinstance(turn["content"], str) or not 1 <= len(turn["content"].strip()) <= 4000
+                or len(turn["content"]) > 4000):
+            raise api.invalid("질문은 1~4,000자로 입력해 주세요.")
+    if not os.environ.get("OPENAI_API_KEY"):
+        return {"mode": "demo", "answer": "테스트 응답입니다. GPT를 연결하면 이곳에서 질문에 답할 수 있어요."}
+    try:
+        from openai import OpenAI
+        with OpenAI(timeout=60, max_retries=0) as client:
+            response = client.responses.create(
+                model=os.environ.get("OPENAI_BOT_MODEL") or os.environ.get("OPENAI_SUMMARY_MODEL","gpt-4.1-mini"),
+                instructions=f"You are Annecy AI, a workplace assistant. Reply in {language} unless asked otherwise. "
+                             "You only see this private bot chat and cannot read rooms or perform actions.",
+                input=turns, store=False, max_output_tokens=900)
+        answer = response.output_text.strip()
+        if not answer:
+            raise ValueError()
+    except Exception:
+        raise api.ApiError(503, "BOT_UNAVAILABLE", "GPT 응답을 받지 못했습니다. 다시 시도해 주세요.") from None
+    with api.transaction(db, writing=False) as conn:
+        api.require_active_member(conn, wid, uid)
+    return {"mode": "gpt", "answer": answer}
+
+
 def handle_post(db, path, uid, raw):
+    if ids := api.resource_ids("ai-bot", path):
+        return 200, ask_bot(db, *ids, uid, api.fields(raw,"turns")["turns"])
     if ids := api.resource_ids("notes/"+api.ID+"/translation",path):
         return 200, chat_translation.render_content(db, chat_translation.note_content, (*ids, uid))
     if ids := api.resource_ids("display-language",path):

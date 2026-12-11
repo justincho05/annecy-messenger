@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import messenger_api as api
 import server
@@ -49,6 +49,19 @@ class ChatLanguageTest(unittest.TestCase):
                 self.assertEqual(self.post(uid, path, {})[0], 404)
             translate.assert_not_called()
             self.assertEqual(self.post(2, path, {}), (200, {"original":"안녕하세요","translated":"Bonjour","language":"fr"}))
+
+    def test_private_bot_demo_and_gpt(self):
+        turns = [{"role":"user", "content":"안녕하세요"}]
+        with patch.dict("os.environ", {"OPENAI_API_KEY":""}):
+            self.assertEqual(self.post(1, "ai-bot", {"turns":turns})[1]["mode"], "demo")
+            self.assertEqual(self.post(1, "ai-bot", {"turns":[{"role":"system","content":"x"}]})[0], 422)
+        sdk = MagicMock()
+        create = sdk.OpenAI.return_value.__enter__.return_value.responses.create
+        create.return_value.output_text = "반갑습니다."
+        with patch.dict("sys.modules", {"openai":sdk}), patch.dict("os.environ", {"OPENAI_API_KEY":"mock"}):
+            self.assertEqual(self.post(1, "ai-bot", {"turns":turns}), (200, {"mode":"gpt","answer":"반갑습니다."}))
+        self.assertEqual(create.call_args.kwargs["input"], turns)
+        self.assertFalse(create.call_args.kwargs["store"])
 
     def test_weather_note_in_french(self):
         from chat_translation import translate
