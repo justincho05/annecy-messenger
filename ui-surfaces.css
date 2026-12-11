@@ -157,6 +157,53 @@ html.noteWindow dialog.saiDialog{position:relative;inset:auto;width:100%;height:
 #roomActionsMenu #renameChannel{border-top:1px solid #e8edf4;border-radius:0 0 7px 7px;margin-top:3px;padding-top:11px}
 #roomActionsMenu #liveSummary{font-size:11px;color:#718099;padding:8px 10px 3px;margin:4px 0 0;border-top:1px solid #e8edf4}
 
+/* Notification shortcuts and the company directory share the sidebar space. */
+#messengerShell .roomTitleGroup{display:flex;align-items:center;gap:5px;flex:1;min-width:0}
+#messengerShell .roomTitleGroup #title{flex:0 1 auto;min-width:0}
+#messengerShell .top #toggleRoomNotifications{width:30px;height:30px;min-width:30px;min-height:30px;padding:6px;position:relative;color:#5277af}
+#messengerShell .top #toggleRoomNotifications.notificationMuted{color:#8390a4}
+.notificationMuted{position:relative}.notificationMuted>.saiIcon{opacity:.75}
+#toggleRoomNotifications.notificationMuted::after,.roomNotificationButton.notificationMuted::after{content:'';position:absolute;width:21px;height:1.8px;background:currentColor;transform:rotate(45deg);top:50%;left:50%;margin-left:-10.5px;pointer-events:none;border-radius:1px}
+#messengerShell .roomNotificationButton{display:inline-flex;position:relative;flex:none;align-items:center;justify-content:center;width:26px;min-width:26px;height:30px;min-height:30px;padding:5px;color:#6888b2;background:none}
+#messengerShell .roomNotificationButton.notificationMuted{color:#94a1b5}
+#messengerShell .roomNotificationButton .saiIcon{width:16px;height:16px}
+#messengerShell .roomNotificationButton.notificationMuted::after{width:17px;margin-left:-8.5px}
+#messengerShell .channelRow .row{gap:5px;padding-inline:6px;min-width:0}
+#messengerShell .rowTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#messengerShell .channelRow .unread{flex:none;font-size:10px;min-width:16px;padding:0 4px}
+#messengerShell .channelRow .favoriteStar{width:24px;min-width:24px;padding:3px}
+#notificationMaster{display:flex;align-items:center;gap:5px;margin:0 12px;padding:9px 0;border-top:1px solid #dfe6f0;flex:none}
+#notificationMaster #toggleAllNotifications{display:flex;gap:8px;flex:1;min-width:0;min-height:34px;padding:6px 3px;background:transparent;color:#526780;font-size:12px;justify-content:flex-start}
+#notificationMaster .saiIcon{width:17px;height:17px}
+#notificationMaster #openNotificationSettings{width:30px;min-width:30px;height:30px;min-height:30px;padding:6px;color:#70829b;background:transparent}
+.notificationSwitch{width:27px;height:16px;border-radius:12px;background:#aeb9c9;margin-inline-start:auto;position:relative;flex:none}
+.notificationSwitch::after{content:'';position:absolute;left:2px;top:2px;width:12px;height:12px;background:white;border-radius:50%;box-shadow:0 1px 3px #18355525}
+[aria-checked=true]>.notificationSwitch{background:#3b78dc}[aria-checked=true]>.notificationSwitch::after{left:13px}
+#sidebarTabs{display:flex;flex:none;gap:3px;padding:4px;margin:10px 12px 4px;background:#dfe8f4;border-radius:10px}
+#sidebarTabs>.saiControl{flex:1;min-width:0;min-height:34px;padding:6px;gap:6px;background:none;color:#6c7e97;font-size:13px}
+#sidebarTabs>.saiControl .saiIcon{width:17px;height:17px}
+#sidebarTabs>[aria-selected=true]{background:white;color:#3563a8;box-shadow:0 2px 7px #243e6610;font-weight:650}
+#messengerShell #chatNavigation[hidden],#messengerShell #teamDirectory[hidden]{display:none!important}
+#teamDirectory{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;padding:9px 12px 0;color:#364e6c}
+#teamDirectory #employeeSearch{flex:none;min-width:0;width:100%;box-sizing:border-box;padding:8px 10px;min-height:35px;border:1px solid #d6e0ee;border-radius:8px;background:#ffffffa8;font-size:12px;margin-bottom:10px}
+#departmentTree{flex:1 1 54%;min-height:90px;overflow:auto;scrollbar-width:thin;padding:0 2px 5px}
+#departmentTree ul{list-style:none;margin:0;padding:0 0 0 10px;border-inline-start:1px solid #cfdbeb}
+#departmentTree .departmentRoot{padding:0;border:0}
+.departmentRow{display:flex;align-items:center;gap:1px;min-width:0;min-height:27px}
+#departmentTree .departmentExpand,.departmentSpacer{display:inline-flex;align-items:center;justify-content:center;flex:none;width:17px;min-width:17px;height:26px;padding:0;background:none;color:#74849b}
+.departmentExpand .saiIcon{width:13px;height:13px}.departmentExpand[aria-expanded=true] .saiIcon{transform:rotate(90deg)}
+#departmentTree .departmentName{display:flex;align-items:center;gap:4px;flex:1;min-width:0;padding:4px 5px;min-height:27px;text-align:start;border-radius:6px;background:none;color:#4d6380;font-size:12px;font-weight:450}
+.departmentName>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.departmentCount{font-size:10px;color:#7a8ca6;flex:none}
+#departmentTree .departmentName[aria-pressed=true]{background:#dce9fc;color:#285fae;font-weight:650}.departmentName:hover{background:#e8f0fa!important}
+#teamDirectory #selectedDepartment{flex:none;margin:7px 0 4px;padding:10px 3px 0;border-top:1px solid #d5e0ee;font-size:12px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
+#teamEmployees{flex:1 1 38%;min-height:70px;overflow:auto;scrollbar-width:thin}
+#teamEmployees .employeeRow{display:flex;align-items:center;gap:8px;min-height:49px;padding:7px 4px;width:100%;background:none;text-align:start;border-radius:8px;color:#344d6c}
+#teamEmployees .employeeRow:hover{background:#e4edfa}.employeeRow>span:nth-child(2){flex:1;min-width:0;display:grid;gap:2px}.employeeRow strong{font-size:12px;font-weight:600;overflow-wrap:anywhere}.employeeRow small{font-size:10px;color:#8290a7;overflow-wrap:anywhere}
+.employeeRow>.saiIcon{width:16px;height:16px;color:#8499b4;flex:none}.employeeInitial{position:relative;width:28px;height:28px;border-radius:10px;flex:none;display:grid;place-items:center;background:#e0e9f6;color:#6b85aa;font-size:12px;font-weight:600}
+.employeePresence{position:absolute;bottom:-1px;right:-1px;width:7px;height:7px;border:2px solid #edf3fb;border-radius:50%;background:#aeb9ca}.employeePresence[data-presence=online]{background:#39a983}.employeePresence[data-presence=away]{background:#e7ac50}
+#teamDirectory .directoryStatus,#teamDirectory .directoryHint,#teamDirectory .directoryEmpty{font-size:11px;line-height:1.6;color:#7c8ea7;margin:6px 2px;overflow-wrap:anywhere}
+#teamDirectory .directoryStatus:empty{display:none}.directoryHint{flex:none}
+
 /* Replies stay attached to their parent without repeating its quoted bubble. */
 #messengerShell #messages .inlineReply{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;margin:7px 0 7px 4px;padding:4px 0 4px 10px;border-left:2px solid #cfddf0;min-width:0;max-width:65ch}
 #messengerShell #messages .inlineReply>strong{grid-column:1;grid-row:1;font-size:11px;font-weight:650;line-height:20px;color:#63758f}

@@ -253,6 +253,7 @@ function clearRoom(id){
 }
 function gate(){
  window.messengerAI?.reset();
+ window.messengerDirectory?.reset();window.messengerNotifications?.reset();
  resetFiles();closeChannelMenu();
  $('#connectionStatus').hidden=true;
  lastMentionIds=null;$('#mentionToast').replaceChildren();
@@ -392,7 +393,8 @@ function render(invitations){
  for(const r of rooms){
    const b=make('button');
    b.className='row'+(r.id===current?' active':'');
-   b.textContent=title(r);
+   b.dataset.roomId=r.id;
+   const rowTitle=make('span');rowTitle.className='rowTitle';rowTitle.textContent=title(r);b.append(rowTitle);b.title=title(r);
    if(r.unread_count>0){
      const badge=make('span');
      badge.className='unread';badge.textContent=r.unread_count;
@@ -405,7 +407,7 @@ function render(invitations){
    }
    b.onclick=()=>selectRoom(r.id);
    if(r.is_personal)continue;
-   if(r.kind==='direct'){$('#dms').append(b);continue}
+   if(r.kind==='direct'){const row=make('div');row.className='channelRow directRow';row.append(b);$('#dms').append(row);continue}
    const favorite=sidebarPrefs.favorites.includes(r.id),row=make('div'),star=make('button');
    row.className='channelRow';row.oncontextmenu=e=>openChannelMenu(e,r);star.className='favoriteStar';star.type='button';star.textContent=favorite?'★':'☆';
    star.title=uiText("{0} 즐겨찾기", r.name);star.setAttribute('aria-label',star.title);star.setAttribute('aria-pressed',String(favorite));
@@ -443,7 +445,7 @@ function render(invitations){
  }
  $('#memberCount').hidden=!r;
  if(r)setControlIcon($('#memberCount'),'users',uiText("참여자 {0}명", r.member_count),uiText("{0}명", r.member_count));
- $('#openPins').hidden=!r;$('#removePeer').hidden=$('#invitePeer').hidden=(r?.kind!=='private_channel'||r.my_role!=='manager'||r.is_personal);field.placeholder=r?uiText("{0}에 메시지 보내기", title(r)):'';field.disabled=!r;updateSend()
+ $('#openPins').hidden=!r;$('#removePeer').hidden=$('#invitePeer').hidden=(r?.kind!=='private_channel'||r.my_role!=='manager'||r.is_personal);field.placeholder=r?uiText("{0}에 메시지 보내기", title(r)):'';field.disabled=!r;updateSend();window.messengerNotifications?.render();window.messengerDirectory?.refresh()
 }
 async function reloadLists(){version++;loading=false;await refresh()}
 async function refresh(){
@@ -862,8 +864,8 @@ function showProfile(p){
  preview();
  for(const [key,title,limit] of fields){
    if(!p.is_self){const row=make('div'),dt=make('dt'),dd=make('dd');row.className='profileField';row.dataset.field=key;dt.textContent=title;dd.textContent=p[key]||uiText("미등록");row.append(dt,dd);details.append(row);continue}
-   const label=make('label'),input=make('input');label.dataset.field=key;label.textContent=title;input.name=key;input.maxLength=limit;input.value=p[key]||'';
-   input.required=key==='display_name';input.type=key==='email'?'email':key==='phone'?'tel':'text';input.style.minWidth='0';label.append(input);details.append(label)
+   const label=make('label'),input=(key==='department'&&window.messengerDirectory?.departmentSelect(p[key]||''))||make('input');label.dataset.field=key;label.textContent=title;input.name=key;input.maxLength=limit;input.value=p[key]||'';
+   input.required=key==='display_name';if(input.tagName==='INPUT')input.type=key==='email'?'email':key==='phone'?'tel':'text';input.style.minWidth='0';label.append(input);details.append(label)
  }
  if(!p.is_self){content.append(profileActions(p));return}
  form.id='profileForm';
@@ -885,7 +887,7 @@ function showProfile(p){
  form.onsubmit=async e=>{
    e.preventDefault();if(save.disabled)return;const data=Object.fromEntries(new FormData(form));data.display_name=data.display_name.trim();data.portrait=photo;
    const owner=loginName;save.disabled=picker.disabled=true;
-   try{await api(base+'/my-profile/details','POST',data);if(loginName===owner&&user){const avatarEntry=roomPortraits.get(p.id);if(avatarEntry){avatarEntry.photo=photo;for(const button of avatarEntry.buttons)paintAvatar(button,photo)}user=data.display_name;$('#me').textContent=user;tagRoomKey='';if(form.isConnected){p.display_name=data.display_name;identityName.textContent=data.display_name;identityRole.textContent=[data.department,data.job].filter(Boolean).join(' · ');identityRole.hidden=!identityRole.textContent;preview();note.textContent=uiText("직원 정보를 저장했습니다.")}}}
+   try{await api(base+'/my-profile/details','POST',data);if(loginName===owner&&user){const avatarEntry=roomPortraits.get(p.id);if(avatarEntry){avatarEntry.photo=photo;for(const button of avatarEntry.buttons)paintAvatar(button,photo)}user=data.display_name;$('#me').textContent=user;tagRoomKey='';window.messengerDirectory?.refresh(true);if(form.isConnected){p.display_name=data.display_name;identityName.textContent=data.display_name;identityRole.textContent=[data.department,data.job].filter(Boolean).join(' · ');identityRole.hidden=!identityRole.textContent;preview();note.textContent=uiText("직원 정보를 저장했습니다.")}}}
    catch(err){if(form.isConnected)note.textContent=err.message}finally{save.disabled=picker.disabled=false}
  };
 }
@@ -1183,9 +1185,10 @@ async function receiveNotes(latest){
    added.push(...page.items.filter(n=>n.id>latestReceived && n.id<=latest && n.unread));
    before=page.next && page.next>latestReceived?page.next:null
  }while(before);
- latestReceived=latest;incomingQueue.push(...added.reverse());showIncoming()
+ latestReceived=latest;if(window.messengerNotifications&&!window.messengerNotifications.enabled())return;incomingQueue.push(...added.reverse());showIncoming()
 }
 function showIncoming(){
+ if(window.messengerNotifications&&!window.messengerNotifications.enabled()){incomingQueue.length=0;if(incoming.open)incoming.close();return}
  if(incoming.open||!incomingQueue.length||!user)return;
  const n=incomingQueue.shift();
  const chip=name=>{const el=make('span');el.className='notePerson';el.textContent=name;return el};
@@ -1351,4 +1354,4 @@ compose.onsubmit=e=>{e.preventDefault();submitMessage(field.value)};
 field.oninput=()=>{saveDraft(current,field.value);updateSend()};field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();compose.requestSubmit()}};
 $('.menu').onclick=()=>$('main').classList.add('open');$('.shade').onclick=()=>$('main').classList.remove('open');
 if(location.protocol==='file:')location.replace('http://localhost:8766/');else document.addEventListener('DOMContentLoaded',()=>{start().catch(e=>{if(e.status!==401)$('#error').textContent=e.message});if(!isMailWindow&&!composeWindow)setInterval(refresh,1000)},{once:true});
-</script><script src="/features.js"></script><script src="/ai-features.js"></script><script src="/workspace-ui.js"></script><script src="/ui-surfaces.js"></script></html>
+</script><script src="/features.js"></script><script src="/ai-features.js"></script><script src="/workspace-ui.js"></script><script src="/team-directory.js"></script><script src="/ui-surfaces.js"></script></html>

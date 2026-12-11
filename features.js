@@ -33,6 +33,8 @@
  function select(items){const s=make('select');for(const [value,text] of items)s.add(new Option(text,value));return s}
  const modes=[['all',uiText("모든 새 메시지")],['mentions',uiText("멘션만")],['off',uiText("알림 끄기")]];
  let owner='',generation=0,prefs=null,notificationCursor=null,roomLive=null,lastRoom=null,lastHeartbeat=0,lastInput=0,lastVersion=0,working=false;
+ let preferenceRevision=0,preferenceBusy=false;
+ const desktopNotices=new Set();
  const client=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
  let audio=null;
  function prepareSound(){try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{})}catch{}}
@@ -42,7 +44,7 @@
    const account=owner,card=make('div'),go=button(text,()=>{card.remove();if(owner===account)open()}),detail=make('small');
    card.className='notice';detail.textContent=body;go.append(detail);card.append(go,button('×',()=>card.remove()));noticeHolder.append(card);
    while(noticeHolder.childElementCount>3)noticeHolder.firstElementChild.remove();setTimeout(()=>card.remove(),10000);beep();
-   if(document.hidden&&'Notification'in window&&Notification.permission==='granted')try{const n=new Notification(text,{body,tag:key});n.onclick=()=>{window.focus();if(owner===account)open();n.close()};setTimeout(()=>n.close(),10000)}catch{}
+   if(document.hidden&&'Notification'in window&&Notification.permission==='granted')try{const n=new Notification(text,{body,tag:key});desktopNotices.add(n);n.onclick=()=>{window.focus();if(owner===account)open();n.close();desktopNotices.delete(n)};setTimeout(()=>{n.close();desktopNotices.delete(n)},10000)}catch{}
  }
  window.messengerMention=(item,room)=>{
    // New top-level messages are covered by the notification feed, avoiding duplicate alerts.
@@ -56,8 +58,8 @@
  const hint=make('small');hint.textContent=uiText("메신저를 열어 둔 동안 알림을 받을 수 있습니다. 방해 금지는 모든 채널 알림을 잠시 끕니다.");
  const settingControls=make('div');settingControls.className='controls';const saveSettings=make('button');saveSettings.type='submit';saveSettings.textContent=uiText("저장");settingControls.append(saveSettings,button(uiText("닫기"),()=>settings.close()));
  settingsForm.append(label(uiText("기본 알림"),mode),label(uiText("알림 소리"),sound),label(uiText("방해 금지"),quiet),quietState,permission,permissionState,hint,settingControls,settingsStatus);settings.append(settingsForm);
- const notificationSettingsButton=navButton(uiText("알림 설정"));notificationSettingsButton.id="openNotificationSettings";notificationSettingsButton.onclick=async()=>{settingsStatus.textContent=uiText("불러오는 중…");settings.showModal();try{const account=loginName,value=await api(base+'/notification-preferences');if(account!==loginName)return;prefs=value;mode.value=prefs.mode;sound.checked=prefs.sound;quiet.value='keep';quietState.textContent=prefs.quiet_until>Date.now()/1000?uiText("{0}까지 방해 금지", new Date(prefs.quiet_until*1000).toLocaleString(uiLocale)):uiText("방해 금지가 꺼져 있습니다.");renderPermission();settingsStatus.textContent=''}catch(e){settingsStatus.textContent=e.message}};
- settingsForm.onsubmit=async e=>{e.preventDefault();saveSettings.disabled=true;try{if(sound.checked)prepareSound();const account=loginName,value=await api(base+'/notification-preferences','POST',{mode:mode.value,sound:sound.checked,quiet_until:quiet.value==='keep'?(prefs?.quiet_until||0):Number(quiet.value)?Math.floor(Date.now()/1000)+Number(quiet.value):0});if(account!==loginName)return;prefs=value;settings.close();$('#status').textContent=uiText("알림 설정을 저장했습니다.")}catch(err){settingsStatus.textContent=err.message}finally{saveSettings.disabled=false}};
+ const notificationSettingsButton=navButton(uiText("알림 설정"));notificationSettingsButton.id="openNotificationSettings";notificationSettingsButton.onclick=async()=>{settingsStatus.textContent=uiText("불러오는 중…");settings.showModal();try{const account=loginName,revision=preferenceRevision,value=await api(base+'/notification-preferences');if(account!==loginName||revision!==preferenceRevision)return;acceptPreferences(value);mode.value=prefs.mode;sound.checked=prefs.sound;quiet.value='keep';quietState.textContent=prefs.quiet_until>Date.now()/1000?uiText("{0}까지 방해 금지", new Date(prefs.quiet_until*1000).toLocaleString(uiLocale)):uiText("방해 금지가 꺼져 있습니다.");renderPermission();settingsStatus.textContent=''}catch(e){settingsStatus.textContent=e.message}};
+ settingsForm.onsubmit=async e=>{e.preventDefault();if(preferenceBusy)return;try{if(sound.checked)prepareSound();const value=await writePreferences('/notification-preferences',{mode:mode.value,sound:sound.checked,quiet_until:quiet.value==='keep'?(prefs?.quiet_until||0):Number(quiet.value)?Math.floor(Date.now()/1000)+Number(quiet.value):0});if(!value)return;settings.close();$('#status').textContent=uiText("알림 설정을 저장했습니다.")}catch(err){settingsStatus.textContent=err.message}};
  const selfButton=navButton(uiText("나와의 대화"));selfButton.onclick=async()=>{selfButton.disabled=true;const account=loginName;try{const r=await api(base+'/personal-conversation','POST',{});if(account!==loginName)return;await reloadLists();selectRoom(r.id)}catch(e){$('#status').textContent=e.message}finally{selfButton.disabled=false}};
  const toolbar=make('div');toolbar.className='featureTools';$('.top').after(toolbar);
  const mediaButton=button(uiText("사진 및 파일"),()=>openMediaList()),channelNotice=button(uiText("이 대화 알림"),()=>openChannelNotifications()),peopleButton=button(uiText("멤버 상태"),()=>{renderPeople();peopleDialog.showModal()});toolbar.append(mediaButton,channelNotice,peopleButton);
@@ -84,7 +86,7 @@
    if(peopleDialog.open)renderPeople()
  }
  const channelDialog=dialog(uiText("이 대화 알림")),channelMode=select([['inherit',uiText("기본 알림 설정 따르기")],...modes]),channelStatus=make('p');let notifyRoom=null;channelDialog.id='conversationNotifications';
- const channelSave=button(uiText("저장"),async()=>{if(!notifyRoom)return;channelSave.disabled=true;const account=loginName;try{const p=await api(base+'/conversations/'+notifyRoom+'/notifications','POST',{mode:channelMode.value});if(account!==loginName)return;prefs=p;channelDialog.close();$('#status').textContent=uiText("이 대화의 알림 설정을 저장했습니다.")}catch(e){channelStatus.textContent=e.message}finally{channelSave.disabled=false}});
+ const channelSave=button(uiText("저장"),async()=>{if(!notifyRoom||preferenceBusy)return;try{const p=await writePreferences('/conversations/'+notifyRoom+'/notifications',{mode:channelMode.value});if(!p)return;channelDialog.close();$('#status').textContent=uiText("이 대화의 알림 설정을 저장했습니다.")}catch(e){channelStatus.textContent=e.message}});
   const channelControls=make('div');channelControls.className='controls';channelControls.append(channelSave,button(uiText("닫기"),()=>channelDialog.close()));
   channelDialog.append(label(uiText("알림 받기"),channelMode),channelStatus,channelControls);
  async function openChannelNotifications(){notifyRoom=current;channelStatus.textContent='';channelMode.value=prefs?.channels[String(current)]||'inherit';channelDialog.showModal()}
@@ -107,16 +109,65 @@
  field.addEventListener('input',()=>{lastInput=Date.now();if(Date.now()-lastHeartbeat>2000)heartbeat()});
  compose.addEventListener('submit',()=>{lastInput=0;heartbeat()});
  document.addEventListener('visibilitychange',()=>{heartbeat();checkVersion()});window.addEventListener('focus',()=>{heartbeat();tick()});window.addEventListener('blur',()=>heartbeat());
- function reset(){generation++;owner=loginName;notificationCursor=null;prefs=null;lastRoom=null;roomLive=null;lastHeartbeat=0;noticeHolder.replaceChildren();liveSummary.textContent=typingSummary.textContent='';for(const d of [settings,peopleDialog,channelDialog,mediaDialog])d.close()}
+ const notificationBar=make('div'),master=button('',toggleAll),roomBell=button('',()=>toggleRoom(current)),roomHeading=make('div');
+ notificationBar.id='notificationMaster';master.id='toggleAllNotifications';master.setAttribute('role','switch');
+ setControlIcon(notificationSettingsButton,'settings',uiText("알림 설정"));notificationBar.append(master,notificationSettingsButton);$('aside .self').before(notificationBar);
+ roomBell.id='toggleRoomNotifications';roomHeading.className='roomTitleGroup';$('#title').before(roomHeading);roomHeading.append($('#title'),roomBell);
+ function enabled(){return Boolean(prefs&&prefs.mode!=='off'&&prefs.quiet_until<=Date.now()/1000)}
+ function remembered(key,value){const storage='sai:notification-resume:'+base+':'+loginName+':'+key;try{if(value!==undefined)localStorage.setItem(storage,value);return localStorage.getItem(storage)}catch{return null}}
+ function acceptPreferences(value){
+   prefs=value;if(prefs.mode!=='off')remembered('global',prefs.mode);
+   if(!enabled()){noticeHolder.replaceChildren();for(const n of desktopNotices)n.close();desktopNotices.clear();incomingQueue.length=0;if(incoming.open)incoming.close()}
+   renderNotificationControls();
+ }
+ async function writePreferences(path,data){
+   if(preferenceBusy)return null;
+   const account=loginName,gen=generation;preferenceBusy=true;preferenceRevision++;renderNotificationControls();
+   try{const value=await api(base+path,'POST',data);if(account!==loginName||gen!==generation)return null;acceptPreferences(value);return value}
+   finally{if(account===loginName&&gen===generation){preferenceBusy=false;preferenceRevision++;renderNotificationControls()}}
+ }
+ async function toggleAll(){
+   if(!prefs||preferenceBusy)return;
+   const resume=!enabled(),previous=remembered('global'),next=resume?(prefs.mode==='off'?(previous==='mentions'?'mentions':'all'):prefs.mode):'off';
+   try{const value=await writePreferences('/notification-preferences',{mode:next,sound:prefs.sound,quiet_until:resume?0:prefs.quiet_until});if(value)$('#status').textContent=resume?uiText("전체 알림을 켰습니다. 방별 설정은 유지됩니다."):uiText("전체 알림을 껐습니다. 메시지는 계속 받을 수 있습니다.")}
+   catch(e){$('#status').textContent=e.message}
+ }
+ async function toggleRoom(cid){
+   if(!prefs||!cid||preferenceBusy||!enabled()||!rooms.some(r=>r.id===cid&&!r.is_personal))return;
+   const previous=prefs.channels[String(cid)]||'inherit',muted=previous==='off';
+   if(!muted)remembered('room-'+cid,previous);
+   const saved=remembered('room-'+cid),next=muted?(['all','mentions','inherit'].includes(saved)?saved:'inherit'):'off';
+   try{const value=await writePreferences('/conversations/'+cid+'/notifications',{mode:next});if(value)$('#status').textContent=muted?uiText("이 대화의 알림을 켰습니다."):uiText("이 대화의 알림을 껐습니다.")}
+   catch(e){$('#status').textContent=e.message}
+ }
+ function renderNotificationControls(){
+   const on=enabled(),room=rooms.find(r=>r.id===current),roomMode=prefs?.channels[String(current)]||prefs?.mode,roomOn=on&&roomMode!=='off';
+   const masterLabel=on?uiText("전체 알림 끄기"):uiText("전체 알림 켜기");
+   setControlIcon(master,'bell',masterLabel,uiText("전체 알림"));master.classList.toggle('notificationMuted',!on);master.setAttribute('aria-checked',String(on));master.disabled=!user||!prefs||preferenceBusy;
+   const state=make('span');state.className='notificationSwitch';state.setAttribute('aria-hidden','true');master.append(state);
+   setControlIcon(roomBell,'bell',!on?uiText("전체 알림을 켜면 방별 알림을 변경할 수 있습니다."):roomOn?uiText("{0} 알림 끄기",room?title(room):''):uiText("{0} 알림 켜기",room?title(room):''));
+   roomBell.classList.toggle('notificationMuted',!roomOn);roomBell.setAttribute('aria-pressed',String(roomOn));roomBell.hidden=!room||room.is_personal;roomBell.disabled=!prefs||preferenceBusy||!on;
+   roomBell.dataset.mode=roomMode||'all';saveSettings.disabled=channelSave.disabled=notificationSettingsButton.disabled=preferenceBusy;
+   for(const row of document.querySelectorAll('.row[data-room-id]')){
+     const cid=Number(row.dataset.roomId),entry=rooms.find(r=>r.id===cid);if(!entry||entry.is_personal)continue;
+     let control=row.parentElement.querySelector('.roomNotificationButton');
+     if(!control){control=button('',()=>toggleRoom(cid));control.className='roomNotificationButton';control.dataset.roomId=cid;row.after(control)}
+     const active=on&&(prefs?.channels[String(cid)]||prefs?.mode)!=='off';
+     setControlIcon(control,'bell',!on?uiText("전체 알림을 켜면 방별 알림을 변경할 수 있습니다."):active?uiText("{0} 알림 끄기",title(entry)):uiText("{0} 알림 켜기",title(entry)));
+     control.setAttribute('aria-pressed',String(active));control.classList.toggle('notificationMuted',!active);control.disabled=!prefs||preferenceBusy||!on;
+   }
+ }
+ function reset(){generation++;preferenceRevision++;preferenceBusy=false;owner=loginName;notificationCursor=null;prefs=null;lastRoom=null;roomLive=null;lastHeartbeat=0;noticeHolder.replaceChildren();for(const n of desktopNotices)n.close();desktopNotices.clear();liveSummary.textContent=typingSummary.textContent='';for(const d of [settings,peopleDialog,channelDialog,mediaDialog])d.close();renderNotificationControls()}
+ window.messengerNotifications={enabled,render:renderNotificationControls,reset};
  async function tick(){
    if(working)return;if(!user){if(owner){reset();owner=''}return}if(owner!==loginName)reset();working=true;const gen=generation,account=loginName,cid=current;
    toolbar.hidden=!user;mediaButton.disabled=channelNotice.disabled=peopleButton.disabled=!cid;
    if(lastRoom!==cid){lastRoom=cid;roomLive=null;liveSummary.textContent=typingSummary.textContent='';lastHeartbeat=0;lastInput=0;if(peopleDialog.open)peopleDialog.close()}
    if(Date.now()-lastHeartbeat>10000)heartbeat();if(Date.now()-lastVersion>30000){lastVersion=Date.now();checkVersion()}
    try{
-     const feed=await api(base+'/notifications'+(notificationCursor===null?'':'?after='+notificationCursor));if(gen!==generation||account!==loginName)return;
-     notificationCursor=feed.cursor;prefs=feed.preferences;
-     for(const n of feed.items){if(current===n.conversation_id&&!document.hidden&&document.hasFocus())continue;const key='sai:notice:'+base+':'+account;try{if(Number(localStorage.getItem(key))>=n.id)continue;localStorage.setItem(key,String(n.id))}catch{}
+     const revision=preferenceRevision,feed=await api(base+'/notifications'+(notificationCursor===null?'':'?after='+notificationCursor));if(gen!==generation||account!==loginName)return;
+     notificationCursor=feed.cursor;if(revision===preferenceRevision&&!preferenceBusy)acceptPreferences(feed.preferences);
+     for(const n of feed.items){if(!allowed(n.conversation_id,Boolean(n.mentioned))||(current===n.conversation_id&&!document.hidden&&document.hasFocus()))continue;const key='sai:notice:'+base+':'+account;try{if(Number(localStorage.getItem(key))>=n.id)continue;localStorage.setItem(key,String(n.id))}catch{}
        showNotice(n.sender+' · '+n.room_name,n.body,'message-'+n.id,()=>selectRoom(n.conversation_id,n.id))}
      if(cid){const live=await api(base+'/conversations/'+cid+'/live');if(gen===generation&&account===loginName&&cid===current)renderLive(live)}
    }catch(e){if(e.status===404)checkVersion()}finally{working=false}
