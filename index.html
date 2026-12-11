@@ -1198,7 +1198,7 @@ function showIncoming(){
  const files=$('#incomingFiles');files.replaceChildren();noteAttachments(files,n);
  const error=$('#incomingError');error.textContent='';
  $('#incomingReply').onclick=()=>{
-   incoming.close();openNoteComposer(n.sender_id);
+   incoming.close();openNoteComposer(n.sender_id,true);
  };
  incoming.showModal();const owner=user;
  api(base+'/notes/'+n.id+'/read','POST',{}).then(()=>{if(user===owner){noteReadVersion++;refresh()}}).catch(()=>{})
@@ -1213,11 +1213,14 @@ function noteCard(note){
  const date=new Date(note.created_at.replace(' ','T')+'Z');time.dateTime=date.toISOString();time.textContent=date.toLocaleString(uiLocale);
  text.textContent=note.body;noteAttachments(text,note);card.append(who,time);
  if(noteBox==='sent'){card.append(text);return card}
- const open=make('button');
+ const open=make('button'),actions=make('div'),reply=make('button');
+ actions.className='noteReplyActions';actions.hidden=true;reply.type='button';
+ setControlIcon(reply,'reply',uiText("답장하기"),true);
+ reply.onclick=()=>openNoteComposer(note.sender_id,true);actions.append(reply);
  const label=()=>{open.textContent=(note.unread?uiText("안 읽음 · "):'')+(text.hidden?uiText("쪽지 열기"):uiText("접기"));open.setAttribute('aria-expanded',String(!text.hidden))};
- text.hidden=true;label();card.append(open,text);
+ text.hidden=true;label();card.append(open,text,actions);
  open.onclick=async()=>{
-   if(!text.hidden){text.hidden=true;label();return}
+   if(!text.hidden){text.hidden=true;actions.hidden=true;label();return}
    if(note.unread){
      const owner=user;open.disabled=true;
      try{
@@ -1227,12 +1230,13 @@ function noteCard(note){
      }catch(err){if(owner===user)noteStatus.textContent=err.message;return}
      finally{open.disabled=false}
    }
-   text.hidden=false;label()
+   text.hidden=false;actions.hidden=false;label()
  };
  return card
 }
-async function showNoteBox(box,more=false,recipient=null){
- const token=++noteVersion;noteBox=box;noteStatus.textContent='';$('#notesTitle').textContent=box==='compose'?uiText("쪽지 쓰기"):uiText("쪽지함");
+async function showNoteBox(box,more=false,recipient=null,reply=false){
+ const token=++noteVersion;noteBox=box;noteStatus.textContent='';$('#notesTitle').textContent=box==='compose'?(reply?uiText("쪽지 답장"):uiText("쪽지 쓰기")):uiText("쪽지함");
+ $('#sendNote').textContent=reply?uiText("답장 보내기"):uiText("보내기");
  const older=$('#olderNotes'),list=$('#notesList');older.disabled=true;
  if(!more){noteCursor=null;list.replaceChildren();older.hidden=true}
  noteForm.hidden=box!=='compose';
@@ -1261,10 +1265,10 @@ const composeWindow=Boolean(replyTarget)||/^#note-compose(?:\/\d+)?$/.test(locat
 const isMailWindow=/^#notes(?:\/\d+)?$/.test(location.hash);
 const replyWindows=new Set();
 let mailWindow=null;
-function openNoteComposer(id=null){
+function openNoteComposer(id=null,reply=false){
  if(directory.open)directory.close();
  noteOwner=user;if(!notesDialog.open)notesDialog.showModal();
- showNoteBox('compose',false,id).then(()=>noteForm.elements.body.focus())
+ showNoteBox('compose',false,id,reply).then(()=>{if(notesDialog.open&&noteBox==='compose')noteForm.elements.body.focus()})
 }
 function openMailbox(){
  noteOwner=user;if(!notesDialog.open)notesDialog.showModal();

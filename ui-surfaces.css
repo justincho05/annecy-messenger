@@ -112,6 +112,10 @@ dialog.saiDialog.sidePanel::backdrop{background:#172b4a24;backdrop-filter:none}
 #notesDialog.saiDialog nav [data-box=compose]{margin-inline-start:auto;color:#356bd8}
 #notesDialog.saiDialog .noteCard{padding:18px 0}#notesDialog.saiDialog .noteCard>strong{font-size:14px;font-weight:650}
 #notesDialog.saiDialog .noteCard p{font-size:14px;color:#344860}#notesDialog.saiDialog .noteCard time{font-size:12px}
+#notesDialog .noteReplyActions{display:flex;justify-content:flex-end;margin-top:10px}
+#notesDialog .noteReplyActions[hidden]{display:none}
+#notesDialog .noteReplyActions .saiControl{min-height:32px;padding:6px 12px;gap:6px;background:#e8f0fc;color:#3563a8;font-size:12px;font-weight:600}
+#notesDialog .noteReplyActions .saiIcon{width:16px;height:16px}
 #notesDialog.saiDialog #noteCompose fieldset{border:0;margin:0 0 18px;padding:0}#notesDialog.saiDialog legend{font-size:13px;font-weight:650;margin-bottom:8px}
 #notesDialog.saiDialog #notePeople{display:flex;flex-wrap:wrap;gap:8px;max-height:160px;overflow:auto;padding:2px}
 #notesDialog.saiDialog #notePeople label{font-size:13px;margin:0;padding:8px 10px;border:1px solid #dde5f0;border-radius:8px;font-weight:400}
