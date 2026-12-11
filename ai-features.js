@@ -50,10 +50,13 @@
     paragraph(uiText("자동 번역을 켜거나 요약을 누르면 해당 메시지의 텍스트가 OpenAI로 전송됩니다. 첨부파일 내용은 보내지 않습니다."), 'aiHint'),
     settingsStatus, controls); settings.append(form);
   const nav = button(uiText("언어 / Language"), openSettings); nav.className = 'featureNav'; setControlIcon(nav, 'language', uiText("언어 / Language"), true);
+  nav.id = 'openLanguageSettings';
   $('.workspaceNav').insertBefore(nav, $('#openSearch'));
   const summaryButton = button(uiText("안 읽은 대화 요약"), openSummary); setControlIcon(summaryButton, 'sparkle', uiText("안 읽은 대화 요약"), true);
+  summaryButton.id = 'summarizeUnread';
   const serviceState = make('span'); serviceState.className = 'aiServiceState'; serviceState.setAttribute('role', 'status');
   const retry = button(uiText("번역 다시 시도"), () => { cooldown = 0; serviceState.textContent = ''; retry.hidden = true; schedule(); }); retry.hidden = true;
+  retry.id = 'retryAITranslation';
   $('.featureTools').append(summaryButton, serviceState, retry);
   const summaryDialog = dialog(uiText("안 읽은 대화 요약"), 'ai-summary');
   const summaryStatus = paragraph(''); summaryStatus.setAttribute('role', 'status');
@@ -86,6 +89,7 @@
     const request = api(base + '/ai/preferences').then(value => {
       if (gen !== generation) return null;
       prefs = value; serviceState.textContent = value.auto_translate && !value.available ? uiText(value.reason) : '';
+      document.dispatchEvent(new CustomEvent('messenger:language-preferences', {detail:{auto_translate:value.auto_translate}}));
       updateSummary(); schedule(); return value;
     }).finally(() => { if (prefRequest === request) prefRequest = null; });
     prefRequest = request; return request;
@@ -124,6 +128,7 @@
         location.reload(); return;
       }
       generation++; prefs = value; cache.clear(); restore(); cooldown = 0; retry.hidden = true;
+      document.dispatchEvent(new CustomEvent('messenger:language-preferences', {detail:{auto_translate:value.auto_translate}}));
       serviceState.textContent = value.auto_translate && !value.available ? uiText(value.reason) : '';
       summaryDialog.close(); summaryBusy = false; settings.close(); updateSummary(); schedule();
     } catch (e) { if (gen === generation) settingsStatus.textContent = e.message; }

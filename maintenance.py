@@ -11,7 +11,8 @@ from datetime import datetime, timezone
 ROOT = Path(__file__).resolve().parent
 VERSION_FILES = ("server.py", "messenger_api.py", "messenger_features.py", "maintenance.py",
                  "schema.sql", "feature_schema.sql", "index.html", "features.js", "ui-icons.js", "migration_runner.py",
-                 "messenger_ai.py", "ai-features.js", "requirements-ai.txt", "ui_locale.py", "ui-language.js")
+                 "messenger_ai.py", "ai-features.js", "requirements-ai.txt", "ui_locale.py", "ui-language.js",
+                 "workspace-ui.css", "workspace-ui.js")
 
 
 def app_version(root=ROOT):

@@ -388,7 +388,9 @@ class Chat(BaseHTTPRequestHandler):
             from ui_locale import bootstrap
             session, _ = self.identity()
             return self.reply(200, bootstrap(DB, session), content_type="text/javascript; charset=utf-8")
-        if path in ("/features.js", "/ui-icons.js", "/ai-features.js", "/ui-language.js"):
+        if path == "/workspace-ui.css":
+            return self.reply(200, (ROOT / 'workspace-ui.css').read_bytes(), content_type="text/css; charset=utf-8")
+        if path in ("/features.js", "/ui-icons.js", "/ai-features.js", "/ui-language.js", "/workspace-ui.js"):
             return self.reply(200, (ROOT/path[1:]).read_bytes(), content_type="text/javascript; charset=utf-8")
         note_file=re.fullmatch(r"/api/workspaces/1/note-files/([1-9][0-9]{0,17})",path)
         if note_file:return self.download_note_file(int(note_file[1]))
