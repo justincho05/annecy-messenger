@@ -111,22 +111,22 @@
   const decorate=(selector,name,label,visible=false,retained=[])=>{
     const control=document.querySelector(selector);if(control)set(control,name,label,visible,retained);
   };
-  decorate('#openNotes','mail','쪽지함',true,[document.getElementById('noteBadge')]);
-  decorate('#openSearch','search','대화 검색',true);
-  decorate('#openSaved','bookmark','저장한 메시지',true);
-  decorate('#enableMentionAlerts','bell','시스템 알림 켜기',true);
-  decorate('#openPins','pin','고정 목록');
-  decorate('#renameChannel','pencil','나에게 보이는 채널 이름 변경');
-  decorate('#logout','logout','로그아웃');
-  decorate('#create','plus','채널 만들기');
-  decorate('#newdm','plus','새 다이렉트 메시지');
-  decorate('.menu','menu','대화 목록 열기');
+  decorate('#openNotes','mail',uiText("쪽지함"),true,[document.getElementById('noteBadge')]);
+  decorate('#openSearch','search',uiText("대화 검색"),true);
+  decorate('#openSaved','bookmark',uiText("저장한 메시지"),true);
+  decorate('#enableMentionAlerts','bell',uiText("시스템 알림 켜기"),true);
+  decorate('#openPins','pin',uiText("고정 목록"));
+  decorate('#renameChannel','pencil',uiText("나에게 보이는 채널 이름 변경"));
+  decorate('#logout','logout',uiText("로그아웃"));
+  decorate('#create','plus',uiText("채널 만들기"));
+  decorate('#newdm','plus',uiText("새 다이렉트 메시지"));
+  decorate('.menu','menu',uiText("대화 목록 열기"));
   // Preserve native file inputs and the unread-note badge when decorating their labels.
-  for(const [id,label] of [['chatFiles','사진·파일 첨부'],['noteFiles','쪽지 파일 첨부']]){
+  for(const [id,label] of [['chatFiles',uiText("사진·파일 첨부")],['noteFiles',uiText("쪽지 파일 첨부")]]){
     const input=document.getElementById(id);if(input){input.setAttribute('aria-label',label);set(input.closest('label'),'clip',label,false,[input])}
   }
-  decorate('footer form button','send','메시지 보내기','보내기');
+  decorate('footer form button','send',uiText("메시지 보내기"),uiText("보내기"));
   for(const id of ['closeSearch','closeVisibility','mediaClose','closeLibrary','closeThread','closeDirectory','closeManage','closeNotes','cancelNoteReply','incomingClose']){
-    decorate('#'+id,'close','닫기');
+    decorate('#'+id,'close',uiText("닫기"));
   }
 })();

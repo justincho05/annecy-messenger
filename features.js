@@ -26,12 +26,12 @@
  #generalToasts .notice>button:first-child{text-align:left;flex:1;min-width:0}#generalToasts small{display:block;color:#52677e;overflow-wrap:anywhere}
  `;document.head.append(style);
  const noticeHolder=make('div');noticeHolder.id='generalToasts';noticeHolder.setAttribute('aria-live','polite');document.body.append(noticeHolder);
- function navButton(text){const b=make('button');b.className='featureNav';b.type='button';setControlIcon(b,text==='알림 설정'?'settings':'note',text,true);$('.workspaceNav').insertBefore(b,$('#openSearch'));return b}
+ function navButton(text){const b=make('button');b.className='featureNav';b.type='button';setControlIcon(b,text===uiText("알림 설정")?'settings':'note',text,true);$('.workspaceNav').insertBefore(b,$('#openSearch'));return b}
  function dialog(title){const d=make('dialog');d.className='featureDialog';const h=make('h2');h.textContent=title;h.id='feature-dialog-'+document.querySelectorAll('dialog').length;d.setAttribute('aria-labelledby',h.id);d.append(h);document.body.append(d);return d}
- function button(text,run){const b=make('button');b.type='button';if(text==='닫기'||text==='×')setControlIcon(b,'close','닫기');else b.textContent=text;b.onclick=run;return b}
+ function button(text,run){const b=make('button');b.type='button';if(text===uiText("닫기")||text==='×')setControlIcon(b,'close',uiText("닫기"));else b.textContent=text;b.onclick=run;return b}
  function label(text,input){const l=make('label');l.append(text,input);return l}
  function select(items){const s=make('select');for(const [value,text] of items)s.add(new Option(text,value));return s}
- const modes=[['all','모든 새 메시지'],['mentions','나를 부른 메시지만'],['off','알림 끄기']];
+ const modes=[['all',uiText("모든 새 메시지")],['mentions',uiText("나를 부른 메시지만")],['off',uiText("알림 끄기")]];
  let owner='',generation=0,prefs=null,notificationCursor=null,roomLive=null,lastRoom=null,lastHeartbeat=0,lastInput=0,lastVersion=0,working=false;
  const client=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
  let audio=null;
@@ -47,28 +47,28 @@
  window.messengerMention=(item,room)=>{
    // New top-level messages are covered by the notification feed, avoiding duplicate alerts.
    if(!item.reply_id||!allowed(room.id,true))return;
-   showNotice('나를 부른 답장 · '+title(room),item.author+'님이 나를 불렀습니다.','reply-'+item.reply_id,()=>openMention(item))
+   showNotice(uiText("나를 부른 답장 · {0}", title(room)),uiText("{0}님이 나를 불렀습니다.", item.author),'reply-'+item.reply_id,()=>openMention(item))
  };
- const settings=dialog('알림 설정'),settingsForm=make('form'),mode=select(modes),sound=make('input'),quiet=select([['keep','현재 설정 유지'],['0','방해 금지 해제'],['3600','1시간 동안 끄기'],['28800','8시간 동안 끄기']]);
+ const settings=dialog(uiText("알림 설정")),settingsForm=make('form'),mode=select(modes),sound=make('input'),quiet=select([['keep',uiText("현재 설정 유지")],['0',uiText("방해 금지 해제")],['3600',uiText("1시간 동안 끄기")],['28800',uiText("8시간 동안 끄기")]]);
  sound.type='checkbox';const quietState=make('p'),permissionState=make('p'),settingsStatus=make('p');settingsStatus.setAttribute('role','status');
- const permission=button('컴퓨터 알림 켜기',async()=>{try{prepareSound();if(!('Notification'in window)||!window.isSecureContext)throw Error('컴퓨터 알림은 보안 접속(HTTPS)에서 켤 수 있어요. 화면 안 알림은 계속 사용할 수 있습니다.');await Notification.requestPermission();renderPermission()}catch(e){settingsStatus.textContent=e.message}});
- function renderPermission(){permissionState.textContent=!('Notification'in window)?'이 브라우저에서는 컴퓨터 알림을 지원하지 않습니다.':Notification.permission==='granted'?'컴퓨터 알림이 켜져 있습니다.':Notification.permission==='denied'?'브라우저의 사이트 설정에서 알림을 허용해 주세요.':'컴퓨터 알림을 켜면 다른 화면을 보고 있을 때도 알려드립니다.'}
- const hint=make('small');hint.textContent='메신저를 열어 둔 동안 알림을 받을 수 있습니다. 방해 금지는 모든 채널 알림을 잠시 끕니다.';
- const settingControls=make('div');settingControls.className='controls';const saveSettings=make('button');saveSettings.type='submit';saveSettings.textContent='저장';settingControls.append(saveSettings,button('닫기',()=>settings.close()));
- settingsForm.append(label('기본 알림',mode),label('알림 소리',sound),label('방해 금지',quiet),quietState,permission,permissionState,hint,settingControls,settingsStatus);settings.append(settingsForm);
- navButton('알림 설정').onclick=async()=>{settingsStatus.textContent='불러오는 중…';settings.showModal();try{const account=loginName,value=await api(base+'/notification-preferences');if(account!==loginName)return;prefs=value;mode.value=prefs.mode;sound.checked=prefs.sound;quiet.value='keep';quietState.textContent=prefs.quiet_until>Date.now()/1000?new Date(prefs.quiet_until*1000).toLocaleString('ko-KR')+'까지 방해 금지':'방해 금지가 꺼져 있습니다.';renderPermission();settingsStatus.textContent=''}catch(e){settingsStatus.textContent=e.message}};
- settingsForm.onsubmit=async e=>{e.preventDefault();saveSettings.disabled=true;try{if(sound.checked)prepareSound();const account=loginName,value=await api(base+'/notification-preferences','POST',{mode:mode.value,sound:sound.checked,quiet_until:quiet.value==='keep'?(prefs?.quiet_until||0):Number(quiet.value)?Math.floor(Date.now()/1000)+Number(quiet.value):0});if(account!==loginName)return;prefs=value;settings.close();$('#status').textContent='알림 설정을 저장했습니다.'}catch(err){settingsStatus.textContent=err.message}finally{saveSettings.disabled=false}};
- const selfButton=navButton('나와의 대화');selfButton.onclick=async()=>{selfButton.disabled=true;const account=loginName;try{const r=await api(base+'/personal-conversation','POST',{});if(account!==loginName)return;await reloadLists();selectRoom(r.id)}catch(e){$('#status').textContent=e.message}finally{selfButton.disabled=false}};
+ const permission=button(uiText("컴퓨터 알림 켜기"),async()=>{try{prepareSound();if(!('Notification'in window)||!window.isSecureContext)throw Error(uiText("컴퓨터 알림은 보안 접속(HTTPS)에서 켤 수 있어요. 화면 안 알림은 계속 사용할 수 있습니다."));await Notification.requestPermission();renderPermission()}catch(e){settingsStatus.textContent=e.message}});
+ function renderPermission(){permissionState.textContent=!('Notification'in window)?uiText("이 브라우저에서는 컴퓨터 알림을 지원하지 않습니다."):Notification.permission==='granted'?uiText("컴퓨터 알림이 켜져 있습니다."):Notification.permission==='denied'?uiText("브라우저의 사이트 설정에서 알림을 허용해 주세요."):uiText("컴퓨터 알림을 켜면 다른 화면을 보고 있을 때도 알려드립니다.")}
+ const hint=make('small');hint.textContent=uiText("메신저를 열어 둔 동안 알림을 받을 수 있습니다. 방해 금지는 모든 채널 알림을 잠시 끕니다.");
+ const settingControls=make('div');settingControls.className='controls';const saveSettings=make('button');saveSettings.type='submit';saveSettings.textContent=uiText("저장");settingControls.append(saveSettings,button(uiText("닫기"),()=>settings.close()));
+ settingsForm.append(label(uiText("기본 알림"),mode),label(uiText("알림 소리"),sound),label(uiText("방해 금지"),quiet),quietState,permission,permissionState,hint,settingControls,settingsStatus);settings.append(settingsForm);
+ navButton(uiText("알림 설정")).onclick=async()=>{settingsStatus.textContent=uiText("불러오는 중…");settings.showModal();try{const account=loginName,value=await api(base+'/notification-preferences');if(account!==loginName)return;prefs=value;mode.value=prefs.mode;sound.checked=prefs.sound;quiet.value='keep';quietState.textContent=prefs.quiet_until>Date.now()/1000?uiText("{0}까지 방해 금지", new Date(prefs.quiet_until*1000).toLocaleString(uiLocale)):uiText("방해 금지가 꺼져 있습니다.");renderPermission();settingsStatus.textContent=''}catch(e){settingsStatus.textContent=e.message}};
+ settingsForm.onsubmit=async e=>{e.preventDefault();saveSettings.disabled=true;try{if(sound.checked)prepareSound();const account=loginName,value=await api(base+'/notification-preferences','POST',{mode:mode.value,sound:sound.checked,quiet_until:quiet.value==='keep'?(prefs?.quiet_until||0):Number(quiet.value)?Math.floor(Date.now()/1000)+Number(quiet.value):0});if(account!==loginName)return;prefs=value;settings.close();$('#status').textContent=uiText("알림 설정을 저장했습니다.")}catch(err){settingsStatus.textContent=err.message}finally{saveSettings.disabled=false}};
+ const selfButton=navButton(uiText("나와의 대화"));selfButton.onclick=async()=>{selfButton.disabled=true;const account=loginName;try{const r=await api(base+'/personal-conversation','POST',{});if(account!==loginName)return;await reloadLists();selectRoom(r.id)}catch(e){$('#status').textContent=e.message}finally{selfButton.disabled=false}};
  const toolbar=make('div');toolbar.className='featureTools';$('.top').after(toolbar);
- const mediaButton=button('사진·파일 모아보기',()=>openMediaList()),channelNotice=button('이 대화 알림',()=>openChannelNotifications()),peopleButton=button('접속 상태',()=>{renderPeople();peopleDialog.showModal()});toolbar.append(mediaButton,channelNotice,peopleButton);
- setControlIcon(mediaButton,'image','사진·파일 모아보기');setControlIcon(channelNotice,'bell','이 대화 알림 설정');setControlIcon(peopleButton,'users','접속 상태');
+ const mediaButton=button(uiText("사진·파일 모아보기"),()=>openMediaList()),channelNotice=button(uiText("이 대화 알림"),()=>openChannelNotifications()),peopleButton=button(uiText("접속 상태"),()=>{renderPeople();peopleDialog.showModal()});toolbar.append(mediaButton,channelNotice,peopleButton);
+ setControlIcon(mediaButton,'image',uiText("사진·파일 모아보기"));setControlIcon(channelNotice,'bell',uiText("이 대화 알림 설정"));setControlIcon(peopleButton,'users',uiText("접속 상태"));
  const liveSummary=make('p'),typingSummary=make('p');liveSummary.id='liveSummary';typingSummary.id='typingSummary';typingSummary.setAttribute('aria-live','polite');toolbar.append(liveSummary);compose.before(typingSummary);
- const peopleDialog=dialog('참여자 접속 상태'),peopleList=make('div');peopleDialog.append(peopleList,button('닫기',()=>peopleDialog.close()));
- function renderPeople(){peopleList.replaceChildren();for(const p of roomLive?.members||[]){const row=make('div'),name=make('span'),state=make('span');row.className='presenceRow';name.textContent=p.display_name+(p.id===roomLive.me?' (나)':'');state.dataset.state=p.presence;state.textContent={online:'● 온라인',away:'자리 비움',offline:'오프라인'}[p.presence];row.append(name,state);peopleList.append(row)}}
+ const peopleDialog=dialog(uiText("참여자 접속 상태")),peopleList=make('div');peopleDialog.append(peopleList,button(uiText("닫기"),()=>peopleDialog.close()));
+ function renderPeople(){peopleList.replaceChildren();for(const p of roomLive?.members||[]){const row=make('div'),name=make('span'),state=make('span');row.className='presenceRow';name.textContent=p.display_name+(p.id===roomLive.me?uiText(" (나)"):'');state.dataset.state=p.presence;state.textContent={online:uiText("● 온라인"),away:uiText("자리 비움"),offline:uiText("오프라인")}[p.presence];row.append(name,state);peopleList.append(row)}}
  function renderLive(data){
    roomLive=data;const others=data.members.filter(p=>p.id!==data.me),typing=others.filter(p=>p.typing),room=rooms.find(r=>r.id===current);
-   liveSummary.textContent=room?.is_personal?'나만 볼 수 있는 메모와 파일 보관함입니다.':'현재 접속 '+data.members.filter(p=>p.presence==='online').length+'명 · 전체 '+data.members.length+'명';
-   typingSummary.textContent=typing.length?typing.slice(0,2).map(p=>p.display_name).join(', ')+(typing.length>2?' 외 '+(typing.length-2)+'명':'')+'님이 입력 중…':'';
+   liveSummary.textContent=room?.is_personal?uiText("나만 볼 수 있는 메모와 파일 보관함입니다."):uiText("현재 접속 {0}명 · 전체 {1}명", data.members.filter(p=>p.presence==='online').length, data.members.length);
+   typingSummary.textContent=typing.length?uiText("{0}{1}님이 입력 중…", typing.slice(0,2).map(p=>p.display_name).join(', '), typing.length>2?uiText(" 외 {0}명", typing.length-2):''):'';
    for(const article of $('#messages').querySelectorAll('article[data-sender-id]')){
      const id=Number(article.id.slice(8)),sender=Number(article.dataset.senderId),unread=data.members.filter(p=>p.id!==sender&&p.last_read_id<id).length;let mark=article.querySelector('.readReceipt');
      if(!mark){
@@ -78,29 +78,29 @@
        else article.querySelector('div').append(meta);
      }
      mark.hidden=!unread;mark.textContent=unread?String(unread):'';
-     mark.title='아직 읽지 않은 사람 '+unread+'명';mark.setAttribute('aria-label',mark.title)
+     mark.title=uiText("아직 읽지 않은 사람 {0}명", unread);mark.setAttribute('aria-label',mark.title)
    }
    if(peopleDialog.open)renderPeople()
  }
- const channelDialog=dialog('이 대화 알림'),channelMode=select([['inherit','기본 알림 설정 따르기'],...modes]),channelStatus=make('p');let notifyRoom=null;
- const channelSave=button('저장',async()=>{if(!notifyRoom)return;channelSave.disabled=true;const account=loginName;try{const p=await api(base+'/conversations/'+notifyRoom+'/notifications','POST',{mode:channelMode.value});if(account!==loginName)return;prefs=p;channelDialog.close();$('#status').textContent='이 대화의 알림 설정을 저장했습니다.'}catch(e){channelStatus.textContent=e.message}finally{channelSave.disabled=false}});
- channelDialog.append(label('알림 받기',channelMode),channelStatus,channelSave,button('닫기',()=>channelDialog.close()));
+ const channelDialog=dialog(uiText("이 대화 알림")),channelMode=select([['inherit',uiText("기본 알림 설정 따르기")],...modes]),channelStatus=make('p');let notifyRoom=null;
+ const channelSave=button(uiText("저장"),async()=>{if(!notifyRoom)return;channelSave.disabled=true;const account=loginName;try{const p=await api(base+'/conversations/'+notifyRoom+'/notifications','POST',{mode:channelMode.value});if(account!==loginName)return;prefs=p;channelDialog.close();$('#status').textContent=uiText("이 대화의 알림 설정을 저장했습니다.")}catch(e){channelStatus.textContent=e.message}finally{channelSave.disabled=false}});
+ channelDialog.append(label(uiText("알림 받기"),channelMode),channelStatus,channelSave,button(uiText("닫기"),()=>channelDialog.close()));
  async function openChannelNotifications(){notifyRoom=current;channelStatus.textContent='';channelMode.value=prefs?.channels[String(current)]||'inherit';channelDialog.showModal()}
- const mediaDialog=dialog('사진·파일 모아보기'),filters=make('div'),grid=make('div'),mediaStatus=make('p');filters.className='controls';grid.className='mediaGrid';mediaStatus.setAttribute('role','status');
+ const mediaDialog=dialog(uiText("사진·파일 모아보기")),filters=make('div'),grid=make('div'),mediaStatus=make('p');filters.className='controls';grid.className='mediaGrid';mediaStatus.setAttribute('role','status');
  let mediaRoom=null,mediaType='all',mediaNext=null,mediaGeneration=0;
- for(const [value,text]of [['all','전체'],['image','사진'],['file','파일']]){const b=button(text,()=>{mediaType=value;loadMedia(false)});b.dataset.kind=value;filters.append(b)}
- const mediaMore=button('더 보기',()=>loadMedia(true));mediaMore.hidden=true;mediaDialog.append(filters,mediaStatus,grid,mediaMore,button('닫기',()=>mediaDialog.close()));mediaDialog.onclose=()=>{mediaGeneration++};
+ for(const [value,text]of [['all',uiText("전체")],['image',uiText("사진")],['file',uiText("파일")]]){const b=button(text,()=>{mediaType=value;loadMedia(false)});b.dataset.kind=value;filters.append(b)}
+ const mediaMore=button(uiText("더 보기"),()=>loadMedia(true));mediaMore.hidden=true;mediaDialog.append(filters,mediaStatus,grid,mediaMore,button(uiText("닫기"),()=>mediaDialog.close()));mediaDialog.onclose=()=>{mediaGeneration++};
  function openMediaList(){mediaRoom=current;mediaType='all';mediaDialog.showModal();loadMedia(false)}
- async function loadMedia(more){const serial=++mediaGeneration,account=loginName,cid=mediaRoom;mediaMore.disabled=true;mediaStatus.textContent='불러오는 중…';if(!more){grid.replaceChildren();mediaNext=null}for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.kind===mediaType));
+ async function loadMedia(more){const serial=++mediaGeneration,account=loginName,cid=mediaRoom;mediaMore.disabled=true;mediaStatus.textContent=uiText("불러오는 중…");if(!more){grid.replaceChildren();mediaNext=null}for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.kind===mediaType));
    try{const q=new URLSearchParams({type:mediaType});if(more&&mediaNext)q.set('before',mediaNext);const page=await api(base+'/conversations/'+cid+'/media?'+q);if(serial!==mediaGeneration||account!==loginName)return;
-     for(const f of page.items){const card=make('div');card.className='mediaCard';if(f.media_type.startsWith('image/')){const img=make('img');img.loading='lazy';img.src=f.url;img.alt=f.filename;card.append(img)}const link=make('a');link.href=f.url+'?download';link.download=f.filename;link.textContent=f.filename;const meta=make('small');meta.textContent=f.sender+' · '+Math.max(1,Math.round(f.size/1024))+' KB';card.append(link,meta,button('대화에서 보기',()=>{mediaDialog.close();selectRoom(cid,f.message_id)}));grid.append(card)}
-     mediaNext=page.next;mediaMore.hidden=!mediaNext;mediaStatus.textContent=grid.childElementCount?'':'이 대화에 공유된 파일이 없습니다.'
+     for(const f of page.items){const card=make('div');card.className='mediaCard';if(f.media_type.startsWith('image/')){const img=make('img');img.loading='lazy';img.src=f.url;img.alt=f.filename;card.append(img)}const link=make('a');link.href=f.url+'?download';link.download=f.filename;link.textContent=f.filename;const meta=make('small');meta.textContent=f.sender+' · '+Math.max(1,Math.round(f.size/1024))+' KB';card.append(link,meta,button(uiText("대화에서 보기"),()=>{mediaDialog.close();selectRoom(cid,f.message_id)}));grid.append(card)}
+     mediaNext=page.next;mediaMore.hidden=!mediaNext;mediaStatus.textContent=grid.childElementCount?'':uiText("이 대화에 공유된 파일이 없습니다.")
    }catch(e){if(serial===mediaGeneration)mediaStatus.textContent=e.message}finally{if(serial===mediaGeneration)mediaMore.disabled=false}
  }
  const update=make('div'),updateText=make('span');update.id='updateBanner';update.hidden=true;update.setAttribute('role','status');
- const reload=button('새로고침',()=>{if(field.value.trim()||document.querySelector('dialog[open]')){if(!confirm('작성 중인 내용이나 열린 창을 확인해 주세요. 지금 새로고침할까요?'))return}location.reload()});update.append(updateText,reload);document.body.append(update);
+ const reload=button(uiText("새로고침"),()=>{if(field.value.trim()||document.querySelector('dialog[open]')){if(!confirm(uiText("작성 중인 내용이나 열린 창을 확인해 주세요. 지금 새로고침할까요?")))return}location.reload()});update.append(updateText,reload);document.body.append(update);
  const loadedVersion=document.querySelector('meta[name=app-version]')?.content;
- async function checkVersion(){try{const v=await api('/app-version');update.hidden=!(v.restart_required||v.running!==loadedVersion);reload.hidden=v.restart_required;updateText.textContent=v.restart_required?'새 버전이 준비됐습니다. 서버를 실행하는 담당자가 메신저를 다시 실행하면 적용됩니다.':'메신저가 업데이트됐습니다. 새로고침하면 새 기능을 사용할 수 있어요.'}catch(e){if(e.status===404){update.hidden=false;reload.hidden=true;updateText.textContent='새 화면을 사용하려면 서버를 실행하는 담당자가 메신저를 다시 실행해 주세요.'}}}
+ async function checkVersion(){try{const v=await api('/app-version');update.hidden=!(v.restart_required||v.running!==loadedVersion);reload.hidden=v.restart_required;updateText.textContent=v.restart_required?uiText("새 버전이 준비됐습니다. 서버를 실행하는 담당자가 메신저를 다시 실행하면 적용됩니다."):uiText("메신저가 업데이트됐습니다. 새로고침하면 새 기능을 사용할 수 있어요.")}catch(e){if(e.status===404){update.hidden=false;reload.hidden=true;updateText.textContent=uiText("새 화면을 사용하려면 서버를 실행하는 담당자가 메신저를 다시 실행해 주세요.")}}}
  async function heartbeat(){if(!user)return;const account=loginName;lastHeartbeat=Date.now();try{await api(base+'/presence','POST',{client_id:client,conversation_id:current,active:!document.hidden&&document.hasFocus(),typing:Date.now()-lastInput<4000&&Boolean(field.value.trim())})}catch(e){if(account===loginName&&e.status===404)lastHeartbeat=Date.now()}}
  field.addEventListener('input',()=>{lastInput=Date.now();if(Date.now()-lastHeartbeat>2000)heartbeat()});
  compose.addEventListener('submit',()=>{lastInput=0;heartbeat()});
