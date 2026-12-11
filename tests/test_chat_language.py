@@ -46,3 +46,14 @@ class ChatLanguageTest(unittest.TestCase):
             return "Old translation"
         with patch("chat_translation.translate", side_effect=change):
             self.assertEqual(self.translation(2)[0], 409)
+
+    def test_french_farewell_is_translated_as_a_complete_sentence(self):
+        from chat_translation import translate
+        with patch("chat_translation.detector") as detect, patch("chat_translation.step") as step:
+            detect.return_value.classify.return_value = ("fr", 1)
+            step.side_effect = lambda text, source, target: "Merci" if target=="en" else "감사합니다."
+            self.assertEqual(translate("Merci pour votre message. À demain !", "ko"), "감사합니다. 내일 봐요!")
+            self.assertEqual(step.call_count, 2)
+            self.assertEqual(translate("À demain\u202f!", "ko"), "내일 봐요!")
+            self.assertEqual(translate("Reportez la réunion à demain !", "ko"), "감사합니다.")
+        translate.cache_clear()
