@@ -87,9 +87,14 @@ aside nav[hidden],aside h2[hidden]{display:none}
 @media(max-width:480px){.bubbleLine{flex-wrap:wrap}}
 .attachmentBatch{width:fit-content;max-width:100%;margin:16px 0}.batchAuthor{display:flex;align-items:center;gap:9px;margin-bottom:10px}.batchFiles{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px}.attachmentBatch article{display:block;margin:0;min-width:0;max-width:100%}.attachmentBatch article>div>b,.attachmentBatch article>div>time{display:none}.attachmentBatch .attachment{max-width:100%}.batchTools summary{cursor:pointer;color:#52677e;font-size:12px}.batchTools{margin-top:8px}.batchFiles p{overflow-wrap:anywhere;max-width:22ch}
 .channelHeading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.channelHeading .hero{min-width:0;overflow-wrap:anywhere}#renameChannel{background:#eaf2fc;color:#174d88;border-radius:7px;padding:5px 10px;font-size:14px;white-space:nowrap}#channelNameDialog{width:min(440px,94vw)}#channelNameForm input{width:100%;min-width:0}#channelOriginalName{display:block;overflow-wrap:anywhere;color:#52677e}.channelNameActions{flex-wrap:wrap}#resetChannelName,#cancelChannelName{background:#eaf2fc;color:#174d88}
+#botLaunch{position:fixed;bottom:86px;right:18px;border-radius:50%;background:#173e79;color:white;width:48px;height:48px;font-size:24px;z-index:4;box-shadow:0 2px 10px #16385d38}
+#botPanel{margin:auto 14px 14px auto;width:min(390px,calc(100vw - 28px));padding:16px;color:#172c46}
+#botPanel h2{margin:0;font-size:19px}#botPanel header,#botPanel form{display:flex;align-items:center;gap:8px}#botPanel header{justify-content:space-between}
+#botLog{max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}#botLog p{background:#edf4fc;padding:8px;border-radius:8px}
+#botInput{flex:1;min-width:0}#botPanel small{display:block;color:#50647a}
 </style>
 <div id="mentionToast" aria-live="polite" aria-relevant="additions"></div><div id="gate"><h1>사이</h1><p id="intro">팀 워크스페이스에 로그인하세요.</p><form id="auth"><label>이름<input name="name" autocomplete="username" maxlength="32" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><label hidden id="inviteLabel">초대 코드<input name="invite"></label><button>로그인</button></form><button id="switch">초대 코드로 가입</button><p id="error" role="status"></p></div><main hidden><aside><header><span class="logo">ㅅ</span><div><strong>사이</strong><small>팀 워크스페이스</small></div></header><div class="workspaceNav"><a id="annecyWorks" href="https://annecyworks.com/" target="_blank" rel="noopener noreferrer">아네시 웍스 접속하기</a><button id="openNotes">쪽지함 <span class="unread" id="noteBadge" hidden></span></button><button id="enableMentionAlerts" hidden>시스템 알림 켜기</button><button id="openSearch">대화 검색</button><button id="openSaved">저장한 메시지</button><div id="mentionInbox" hidden><h2>내 멘션 <button id="readAllMentions" type="button">전부 읽기</button></h2><div id="mentionLinks"></div></div><div id="threadInbox" hidden><h2>안 읽은 스레드</h2><div id="threadLinks"></div></div><div id="threadDrafts" hidden><h2>스레드 답장 초안</h2><nav id="draftLinks" aria-label="스레드 답장 초안"></nav></div><h2>내 초대</h2><div id="invites"></div><h2 id="favTitle" hidden>즐겨찾기 채널</h2><nav id="favChannels" aria-labelledby="favTitle" hidden></nav><h2><button class="sectionToggle" aria-controls="channels" aria-expanded="true">채널</button> <button id="create" aria-label="채널 만들기">＋</button></h2><nav id="channels" aria-label="채널"></nav><h2><button class="sectionToggle" aria-controls="dms" aria-expanded="true">다이렉트 메시지</button> <button id="newdm" aria-label="DM 열기">＋</button></h2><nav id="dms" aria-label="다이렉트 메시지"></nav></div><label class="languageSetting">표시 언어 <select id="displayLanguage"><option value="ko">한국어</option><option value="fr">Français</option><option value="en">English</option></select></label><div class="self"><button id="myProfile" type="button" title="내 프로필 수정"><span class="av" style="background:#d5e8ff">나</span><b id="me"></b><small id="workspaceRole" hidden>전사 관리자</small></button><button id="logout">로그아웃</button></div></aside><button class="shade" aria-label="목록 닫기"></button>
-<section><div class="top"><button class="menu" aria-label="대화 목록 열기">☰</button><b id="title"></b><button id="memberCount" hidden></button><button id="changeVisibility" hidden></button><button id="summaryStart" hidden>AI 요약</button><button id="summaryHistory" hidden>요약 기록</button><button id="openPins" hidden>고정 목록</button><button hidden id="invitePeer">동료 초대</button><button hidden id="removePeer">멤버 제외</button></div><div id="channelPins" aria-label="채널 고정 메시지" hidden></div><div id="feed"><div class="channelHeading"><h1 class="hero"></h1><button id="renameChannel" type="button" aria-label="나에게 보이는 채널 이름 변경" hidden>이름 변경</button></div><p class="desc"></p><div id="messages"></div></div><footer><div id="outbox" aria-label="전송 확인이 필요한 메시지"></div><form><textarea aria-label="메시지 작성" maxlength="4000"></textarea><div><label class="pickFiles">📎 사진·파일<input id="chatFiles" type="file" multiple></label><small>Shift + Enter로 줄바꿈</small><button disabled>보내기</button></div></form><small id="fileNote" data-page="TRACE_PAGE_ID" role="status" hidden></small><button id="fileRetry" hidden>남은 파일 다시 보내기</button><small id="connectionStatus" role="status" hidden>서버 연결이 끊겼습니다. 다시 연결하는 중입니다.</small><small id="status" role="status"></small></footer></section></main><dialog><form id="action"><h2 id="actionTitle"></h2><label id="nameField">채널 이름<input name="channel" maxlength="80"></label><label id="visibilityField">공개 범위<select name="visibility"><option value="private">초대받은 직원만</option><option value="public">전체 직원에게 공개</option></select></label><label id="peerField">동료<select name="peer"></select></label><p id="actionError" role="status"></p><button type="button" id="cancel">취소</button> <button id="confirm">확인</button></form></dialog><dialog id="summaryDialog" aria-labelledby="summaryHeading"><h2 id="summaryHeading">AI 요약</h2>
+<section><div class="top"><button class="menu" aria-label="대화 목록 열기">☰</button><b id="title"></b><button id="memberCount" hidden></button><button id="changeVisibility" hidden></button><button id="summaryStart" hidden>AI 요약</button><button id="summaryHistory" hidden>요약 기록</button><button id="openPins" hidden>고정 목록</button><button hidden id="invitePeer">동료 초대</button><button hidden id="removePeer">멤버 제외</button></div><div id="channelPins" aria-label="채널 고정 메시지" hidden></div><div id="feed"><div class="channelHeading"><h1 class="hero"></h1><button id="renameChannel" type="button" aria-label="나에게 보이는 채널 이름 변경" hidden>이름 변경</button></div><p class="desc"></p><div id="messages"></div></div><footer><div id="outbox" aria-label="전송 확인이 필요한 메시지"></div><form><textarea aria-label="메시지 작성" maxlength="4000"></textarea><div><label class="pickFiles">📎 사진·파일<input id="chatFiles" type="file" multiple></label><small>Shift + Enter로 줄바꿈</small><button disabled>보내기</button></div></form><small id="fileNote" data-page="TRACE_PAGE_ID" role="status" hidden></small><button id="fileRetry" hidden>남은 파일 다시 보내기</button><small id="connectionStatus" role="status" hidden>서버 연결이 끊겼습니다. 다시 연결하는 중입니다.</small><small id="status" role="status"></small></footer></section><button id="botLaunch" title="아네시 AI 열기" aria-label="아네시 AI 열기">🤖</button></main><dialog><form id="action"><h2 id="actionTitle"></h2><label id="nameField">채널 이름<input name="channel" maxlength="80"></label><label id="visibilityField">공개 범위<select name="visibility"><option value="private">초대받은 직원만</option><option value="public">전체 직원에게 공개</option></select></label><label id="peerField">동료<select name="peer"></select></label><p id="actionError" role="status"></p><button type="button" id="cancel">취소</button> <button id="confirm">확인</button></form></dialog><dialog id="summaryDialog" aria-labelledby="summaryHeading"><h2 id="summaryHeading">AI 요약</h2>
 <div id="summaryOptions"><label>요약 범위 <select id="summaryMode"><option value="today">오늘</option><option value="unread">읽지 않은 대화</option><option value="dates">기간 선택</option></select></label>
 <span id="summaryDates" hidden><label>시작일 <input type="date" id="summaryFrom"></label> <label>종료일 <input type="date" id="summaryTo"></label></span>
 <p>선택한 대화 텍스트를 OpenAI로 보내 초안을 만듭니다.</p><button id="makeSummary">요약하기</button></div>
@@ -100,7 +105,7 @@ aside nav[hidden],aside h2[hidden]{display:none}
 <div id="notesList"></div><button id="olderNotes" hidden>이전 쪽지 더 보기</button>
 <form id="noteCompose" hidden><fieldset><legend>받는 직원</legend><div id="notePeople"></div></fieldset>
 <label class="noteBody"><textarea aria-label="쪽지 내용" placeholder="쪽지 내용을 입력하세요" name="body" maxlength="4000"></textarea></label><div class="noteTools"><label class="clipButton">📎 파일 첨부<input id="noteFiles" type="file" multiple></label><small>파일당 30MB · 쪽지당 총 100MB · 최대 100개</small><p id="noteFileSummary"></p><button id="sendNote">쪽지 보내기</button></div></form>
-<p id="noteStatus" role="status"></p><button id="closeNotes">닫기</button></dialog><dialog id="noteReplyWindow" aria-labelledby="noteReplyTitle"><h2 id="noteReplyTitle">쪽지 답장</h2><button id="cancelNoteReply">닫기</button></dialog><dialog id="incomingNote" aria-labelledby="incomingTitle"><h2 id="incomingTitle">받은 쪽지</h2><button id="incomingClose">닫기</button><div id="incomingMeta"><strong>보낸 사람</strong><div id="incomingFrom"></div><strong>받는 사람</strong><div id="incomingTo"></div><time id="incomingTime"></time></div><div id="incomingContent"></div><p id="incomingError" role="status"></p><div class="noteTools"><div id="incomingFiles"></div><button type="button" id="incomingReply">답장하기</button></div></dialog><script src="/ui-icons.js"></script><script>
+<p id="noteStatus" role="status"></p><button id="closeNotes">닫기</button></dialog><dialog id="noteReplyWindow" aria-labelledby="noteReplyTitle"><h2 id="noteReplyTitle">쪽지 답장</h2><button id="cancelNoteReply">닫기</button></dialog><dialog id="incomingNote" aria-labelledby="incomingTitle"><h2 id="incomingTitle">받은 쪽지</h2><button id="incomingClose">닫기</button><div id="incomingMeta"><strong>보낸 사람</strong><div id="incomingFrom"></div><strong>받는 사람</strong><div id="incomingTo"></div><time id="incomingTime"></time></div><div id="incomingContent"></div><p id="incomingError" role="status"></p><div class="noteTools"><div id="incomingFiles"></div><button type="button" id="incomingReply">답장하기</button></div></dialog><dialog id="botPanel" aria-labelledby="botHeading"><header><h2 id="botHeading">🤖 아네시 AI</h2><button id="botClose">닫기</button></header><small>나만 보는 대화 · GPT 연결 시 질문과 최근 봇 대화가 OpenAI로 전송됩니다.</small><div id="botLog" role="log"></div><p id="botStatus" role="status"></p><button id="botSummary">이 방 요약하기</button><form id="botForm"><input id="botInput" aria-label="AI에게 질문" placeholder="AI에게 질문" maxlength="4000" required><button id="botSend">보내기</button></form></dialog><script src="/ui-icons.js"></script><script>
 const $=s=>document.querySelector(s), make=t=>document.createElement(t);
 function setControlIcon(control,name,label,visible=false){
  if(window.MessengerIcons)return window.MessengerIcons.set(control,name,label,visible);
@@ -256,6 +261,7 @@ function clearRoom(id){
  $('#directory').close();$('#manageMessage').close();current=id;renderOutbox();cursor=0;lastDay='';$('#messages').replaceChildren();field.value=drafts[id]||'';
 }
 function gate(){
+ resetBot();
  resetFiles();closeChannelMenu();
  $('#connectionStatus').hidden=true;
  lastMentionIds=null;$('#mentionToast').replaceChildren();
@@ -1346,9 +1352,48 @@ function renderOutbox(){
 window.addEventListener('storage',e=>{
  if(current&&(!e.key||e.key.startsWith(outboxPrefix(current))))renderOutbox();
 });
+const botPanel=$('#botPanel'),botInput=$('#botInput'),botLog=$('#botLog');
+let botTurns=[],botVersion=0;
+function resetBot(){
+ botVersion++;botTurns=[];botPanel.close();botInput.value='';botLog.replaceChildren();
+ $('#botStatus').textContent='';$('#botSend').disabled=false
+}
+function openBot(){
+ $('#botSummary').hidden=!current;if(!botPanel.open)botPanel.showModal();botInput.focus()
+}
+function botLine(label,text){
+ const line=make('p'),name=make('strong');name.textContent=label+' · ';line.append(name,document.createTextNode(text));botLog.append(line);botLog.scrollTop=botLog.scrollHeight
+}
+async function askBot(){
+ const question=botInput.value.trim(),send=$('#botSend'),status=$('#botStatus'),version=botVersion;
+ if(!question||send.disabled)return;
+ const turn={role:'user',content:question},turns=[...botTurns.slice(-8),turn];
+ send.disabled=true;status.textContent='답변을 기다리는 중…';
+ try{
+   const data=await api(base+'/ai-bot','POST',{turns});
+   if(version!==botVersion)return;
+   botLine('나',question);botLine(data.mode==='demo'?'아네시 AI · 테스트':'아네시 AI · GPT',data.answer);
+   botTurns=[...turns,{role:'assistant',content:data.answer.slice(0,4000)}];
+   if(botInput.value.trim()===question)botInput.value='';
+   status.textContent=''
+ }catch(e){if(version===botVersion)status.textContent=e.message}
+ finally{if(version===botVersion)send.disabled=false}
+}
+$('#botLaunch').onclick=openBot;$('#botClose').onclick=()=>botPanel.close();
+botPanel.onclick=e=>{if(e.target===botPanel){const r=botPanel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)botPanel.close()}};
+$('#botSummary').onclick=()=>{botPanel.close();$('#summaryStart').click()};
+$('#botForm').onsubmit=e=>{e.preventDefault();askBot()};
 async function submitMessage(body,item){
  const id=current,author=user;
  if(sending||!id||!body.trim())return;
+ if(!item&&/^@(?:아네시AI|AI)(?:\s|$)/i.test(body.trim())){
+   openBot();if($('#botSend').disabled)return;
+   const question=body.trim().replace(/^@(?:아네시AI|AI)\s*/i,'');
+   if(question.length>4000){$('#botStatus').textContent='질문은 4,000자까지 입력할 수 있습니다.';return}
+   field.value='';saveDraft(id,'');updateSend();
+   if(/^(?:오늘\s*)?(?:대화\s*)?요약(?:해\s*줘|하기)?[.!?]?$/.test(question)){$('#botSummary').click();return}
+   botInput.value=question;if(question)askBot();return
+ }
  sending=true;updateSend();
  try{
    if(!item){
