@@ -346,6 +346,22 @@ def next_period_snapshot(state, source):
     return base64.urlsafe_b64encode(data).decode().rstrip('=') + '.' + hmac.new(SNAPSHOT_KEY, data, 'sha256').hexdigest()
 
 
+def demo_enabled():
+    return os.environ.get('CHAT_SUMMARY_DEMO') == '1' and os.environ.get('CHAT_AI_ENABLED') != '0'
+
+
+def demo_summary(sources):
+    sections = {key: [] for key in ('highlights', 'decisions', 'actions', 'open_questions')}
+    labels = {'결정': 'decisions', '담당': 'actions', '미정': 'open_questions'}
+    for source in sources:
+        label, separator, rest = source['body'].partition(':')
+        section = labels.get(label.strip(), 'highlights') if separator else 'highlights'
+        text = rest.strip() if section != 'highlights' else source['body']
+        if text and len(sections[section]) < 8:
+            sections[section].append({'text': (source['author']+' · '+text)[:2000], 'message_ids': [source['id']]})
+    return sections
+
+
 def summarize(db, wid, cid, uid, raw, period=False):
     if not period:
         after, through = read_snapshot(api.fields(raw, 'snapshot')['snapshot'], wid, cid, uid)
@@ -357,14 +373,14 @@ def summarize(db, wid, cid, uid, raw, period=False):
         read_sources = (lambda c: period_sources(c, wid, cid, uid, state)) if period else (lambda c: summary_sources(c, wid, cid, uid, after, through))
         sources, total = read_sources(conn)
         pref = preferences(conn, uid)
-        key = fingerprint(['period_summary' if period else 'summary', PROMPT_VERSION, model(), wid, cid, uid, pref['language'], sources])
+        key = fingerprint(['period_summary' if period else 'summary', PROMPT_VERSION, 'local-demo-v1' if demo_enabled() else model(), wid, cid, uid, pref['language'], sources])
         output = cache_get(conn, key)
     if not sources:
         return {'count': 0, 'total': 0, 'sections': {}, 'sources': [], 'language': pref['language'], 'partial': False, 'next_snapshot': None}
     if output is None:
         bullet = object_schema({'text': {'type': 'string'}, 'message_ids': {'type': 'array', 'items': {'type': 'integer'}}})
         schema = object_schema({name: {'type': 'array', 'items': bullet} for name in ('highlights', 'decisions', 'actions', 'open_questions')})
-        output = generate(db, uid, 'period_summary' if period else 'unread_summary',
+        output = demo_summary(sources) if demo_enabled() else generate(db, uid, 'period_summary' if period else 'unread_summary',
             'Summarize these conversation messages in '+LANGUAGES[pref['language']]+'. Return highlights, explicit decisions, '
             'explicit action items (owner and due date only if stated), and unresolved questions. '
             'Each section has at most 8 concise bullets. Every bullet must cite 1 to 10 supporting message_ids '
@@ -402,7 +418,7 @@ def handle_get(db, path, query, uid):
             raise api.invalid('조회 조건을 확인하세요.')
         with api.transaction(db, writing=False) as conn:
             api.require_active_member(conn, ids[0], uid)
-            return 200, dict(preferences(conn, uid), **availability(), languages=LANGUAGES)
+            return 200, dict(preferences(conn, uid), **availability(), summary_demo=demo_enabled(), languages=LANGUAGES)
     return None
 
 
@@ -416,7 +432,7 @@ def handle_post(db, path, uid, raw):
             conn.execute('''INSERT INTO ai_preferences VALUES(?,?,?) ON CONFLICT(user_id)
                 DO UPDATE SET language=excluded.language,auto_translate=excluded.auto_translate''',
                 (uid, data['language'], int(data['auto_translate'])))
-            return 200, dict(preferences(conn, uid), **availability(), languages=LANGUAGES)
+            return 200, dict(preferences(conn, uid), **availability(), summary_demo=demo_enabled(), languages=LANGUAGES)
     if ids := api.resource_ids('conversations/'+api.ID+'/ai/translations', path):
         return 200, translations(db, *ids, uid, raw)
     if ids := api.resource_ids('conversations/'+api.ID+'/ai/unread-summary', path):

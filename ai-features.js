@@ -242,13 +242,14 @@
   function summaryReady() {
     let valid = Boolean(snapshot?.count);
     if (range.value !== 'unread') { try { periodRequest(); valid = true; } catch { valid = false; } }
-    summarizeButton.disabled = summaryBusy || !prefs?.available || !valid;
+    summarizeButton.disabled = summaryBusy || !(prefs?.available || prefs?.summary_demo) || !valid;
     for (const input of [range, startDate, endDate]) input.disabled = summaryBusy;
   }
   function clearSummary() {
     summaryCount = 0; summaryContent.replaceChildren(); resultRange.textContent = ''; nextButton.hidden = true;
     rangeHint.textContent = range.value === 'unread' ? uiText("이 대화방에 들어올 때 안 읽었던 메시지를 요약합니다.") : uiText("{0} ~ {1} · 내 기기의 시간대 기준 · 답글 포함", startDate.value, endDate.value);
-    summaryStatus.textContent = prefs && !prefs.available ? uiText(prefs.reason) : range.value === 'unread' ? (snapshot?.count ? uiText("안 읽었던 메시지 {0}개 · 내 언어로 요약합니다.", snapshot.count) : words()[6]) : '';
+    summaryHelp.hidden = Boolean(prefs?.summary_demo);
+    summaryStatus.textContent = prefs?.summary_demo ? '로컬 테스트 요약 · API 키 없이 대화에서 항목을 추출합니다.' : prefs && !prefs.available ? uiText(prefs.reason) : range.value === 'unread' ? (snapshot?.count ? uiText("안 읽었던 메시지 {0}개 · 내 언어로 요약합니다.", snapshot.count) : words()[6]) : '';
     if (range.value !== 'unread') { try { periodRequest(); } catch (e) { summaryStatus.textContent = e.message; } }
     summaryReady();
   }
@@ -302,6 +303,7 @@
         section.append(h, ul); summaryContent.append(section);
       });
       summaryStatus.textContent = !summaryCount ? (period ? uiText("선택한 기간에 요약할 대화가 없습니다.") : heading[6]) : uiText("{0}개 메시지를 요약했습니다.{1}", summaryCount, result.partial ? uiText(" 남은 {0}개는 이어서 요약할 수 있습니다.", result.total - result.count) : '');
+      if (prefs?.summary_demo) summaryStatus.textContent = "로컬 테스트 요약 · " + summaryStatus.textContent;
       if (result.count && !Object.values(result.sections).some(entries => entries.length)) summaryStatus.textContent += uiText(" 정리할 결정이나 할 일이 없습니다.");
       nextButton.hidden = !result.next_snapshot; nextButton.onclick = () => runSummary(result.next_snapshot, true);
     } catch (e) { if (gen === generation && roomVisit === visit) summaryStatus.textContent = e.message; }
