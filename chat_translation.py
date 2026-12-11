@@ -4,6 +4,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
+from unicodedata import normalize
 
 import messenger_api as api
 
@@ -56,6 +57,17 @@ def step(text, source, target):
     return " ".join("".join(r.hypotheses[0]).replace("▁", " ").strip() for r in results)
 
 
+def translate_sentence(sentence, path):
+    # This French farewell loses its idiomatic meaning in the English pivot.
+    if path[0] == "fr" and path[-1] == "ko":
+        farewell = re.fullmatch(r"à\s+demain\s*([!.]?)", normalize("NFC", sentence).casefold())
+        if farewell:
+            return "내일 봐요" + farewell[1]
+    for before, after in zip(path, path[1:]):
+        sentence = step(sentence, before, after)
+    return sentence
+
+
 @lru_cache(maxsize=1024)
 def translate(text, target):
     sample = protected.sub(" ", text)
@@ -70,10 +82,8 @@ def translate(text, target):
         part = parts[i]
         if not any(c.isalpha() for c in part):
             continue
-        result = part.strip()
-        for before, after in zip(path,path[1:]):
-            result = " ".join(step(sentence,before,after) for sentence in
-                              re.split(r"(?<=[.!?。！？])\s+",result) if sentence)
+        sentences = re.split(r"(?<=[.!?。！？])\s+", part.strip())
+        result = " ".join(translate_sentence(sentence, path) for sentence in sentences)
         parts[i] = part[:len(part)-len(part.lstrip())] + result + part[len(part.rstrip()):]
     return "".join(parts)
 
