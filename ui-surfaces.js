@@ -1,7 +1,7 @@
 /* Consistent dialog chrome around the existing forms; no employee content is rewritten. */
 (() => {
   let serial = 0;
-  const sidePanels = new Set(['sharedMedia', 'presenceDialog', 'library', 'thread', 'directory', 'ai-summary']);
+  const sidePanels = new Set(['sharedMedia', 'presenceDialog', 'library', 'thread', 'ai-summary']);
   function enhance(dialog) {
     if (dialog.dataset.surface || dialog.classList.contains('channelMenu')) return;
     const title = dialog.querySelector('h2');
@@ -59,6 +59,9 @@
     // Keep channel creation's submit button after Cancel, regardless of DOM wrapping.
     if (form?.id === 'action') footer.querySelector('#confirm')?.classList.add('primaryAction');
     const focusTitle = () => { if (dialog.open) { title.tabIndex = -1; title.focus({preventScroll:true}); } };
+    dialog.addEventListener('beforetoggle', event => {
+      if (event.newState === 'closed' && dialog.open) dialog.style.setProperty('--surface-exit-height', dialog.getBoundingClientRect().height + 'px');
+    });
     // Native dialog retains Escape, focus trapping, and return-focus behavior.
     dialog.addEventListener('toggle', event => { if (event.newState === 'open' && dialog.id !== 'searchDialog') focusTitle(); });
   }
@@ -76,11 +79,15 @@
   menu.setAttribute('aria-label', uiText("더 보기"));
   more.id = 'roomMore'; more.type = 'button'; setControlIcon(more, 'more', uiText("더 보기"));
   more.setAttribute('aria-controls', menu.id); more.setAttribute('aria-expanded', 'false');
-  for (const id of ['renameChannel','changeVisibility','invitePeer','removePeer']) {
+  const roomIcons = {openConversationMedia:'image',openConversationNotifications:'bell',openConversationPresence:'users',openPins:'pin',renameChannel:'pencil'};
+  for (const id of ['openConversationMedia','openPins','openConversationPresence','openConversationNotifications','renameChannel','changeVisibility','invitePeer','removePeer']) {
     const original = $('#'+id); if (!original) continue;
-    if (id === 'renameChannel') setControlIcon(original, 'pencil', uiText("채널 이름 변경"), true);
+    if (roomIcons[id]) setControlIcon(original, roomIcons[id], original.getAttribute('aria-label') || original.textContent.trim(), true);
     menu.append(original);
   }
+  menu.append($('#liveSummary'));
+  // The legacy updater still toggles its toolbar; detach it after moving every control.
+  $('.featureTools').remove();
   top.append(more); document.body.append(menu);
   function position() {
     const rect = more.getBoundingClientRect();
@@ -89,9 +96,9 @@
   }
   more.onclick = () => { menu.togglePopover(); if (menu.matches(':popover-open')) position(); };
   menu.addEventListener('toggle', () => more.setAttribute('aria-expanded', String(menu.matches(':popover-open'))));
-  menu.addEventListener('click', e => { if (e.target.closest('button')) menu.hidePopover(); });
+  menu.addEventListener('click', e => { if (e.target.closest('button')) { menu.hidePopover(); more.focus({preventScroll:true}); } }, {capture:true});
   window.addEventListener('resize', () => { if (menu.matches(':popover-open')) menu.hidePopover(); });
-  function updateMore() { more.hidden = ![...menu.children].some(button => !button.hidden); }
+  function updateMore() { more.hidden = ![...menu.querySelectorAll('button')].some(button => !button.hidden); }
   new MutationObserver(updateMore).observe(menu, {subtree:true,attributes:true,attributeFilter:['hidden']}); updateMore();
   // Keep the familiar search entry at the top of the sidebar.
   $('.workspaceNav').prepend($('#openSearch'));
