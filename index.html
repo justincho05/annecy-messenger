@@ -87,11 +87,11 @@ aside nav[hidden],aside h2[hidden]{display:none}
 @media(max-width:480px){.bubbleLine{flex-wrap:wrap}}
 .attachmentBatch{width:fit-content;max-width:100%;margin:16px 0}.batchAuthor{display:flex;align-items:center;gap:9px;margin-bottom:10px}.batchFiles{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px}.attachmentBatch article{display:block;margin:0;min-width:0;max-width:100%}.attachmentBatch article>div>b,.attachmentBatch article>div>time{display:none}.attachmentBatch .attachment{max-width:100%}.batchTools summary{cursor:pointer;color:#52677e;font-size:12px}.batchTools{margin-top:8px}.batchFiles p{overflow-wrap:anywhere;max-width:22ch}
 .channelHeading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.channelHeading .hero{min-width:0;overflow-wrap:anywhere}#renameChannel{background:#eaf2fc;color:#174d88;border-radius:7px;padding:5px 10px;font-size:14px;white-space:nowrap}#channelNameDialog{width:min(440px,94vw)}#channelNameForm input{width:100%;min-width:0}#channelOriginalName{display:block;overflow-wrap:anywhere;color:#52677e}.channelNameActions{flex-wrap:wrap}#resetChannelName,#cancelChannelName{background:#eaf2fc;color:#174d88}
-</style><link rel="stylesheet" href="/workspace-ui.css">
-<div id="mentionToast" aria-live="polite" aria-relevant="additions"></div><div id="gate"><h1>사이</h1><p id="intro">팀 워크스페이스에 로그인하세요.</p><form id="auth"><label>이름<input name="name" autocomplete="username" maxlength="32" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><label hidden id="inviteLabel">초대 코드<input name="invite"></label><button>로그인</button></form><button id="switch">초대 코드로 가입</button><p id="error" role="status"></p></div><main hidden><aside><header><span class="logo">ㅅ</span><div><strong>사이</strong><small>팀 워크스페이스</small></div></header><div class="workspaceNav"><a id="annecyWorks" href="https://annecyworks.com/" target="_blank" rel="noopener noreferrer">아네시 웍스 접속하기</a><button id="openNotes">쪽지함 <span class="unread" id="noteBadge" hidden></span></button><button id="enableMentionAlerts" hidden>시스템 알림 켜기</button><button id="openSearch">대화 검색</button><button id="openSaved">저장한 메시지</button><div id="mentionInbox" hidden><h2>내 멘션 <button id="readAllMentions" type="button">전부 읽기</button></h2><div id="mentionLinks"></div></div><div id="threadInbox" hidden><h2>안 읽은 스레드</h2><div id="threadLinks"></div></div><div id="threadDrafts" hidden><h2>스레드 답장 초안</h2><nav id="draftLinks" aria-label="스레드 답장 초안"></nav></div><h2>내 초대</h2><div id="invites"></div><h2 id="favTitle" hidden>즐겨찾기 채널</h2><nav id="favChannels" aria-labelledby="favTitle" hidden></nav><h2><button class="sectionToggle" aria-controls="channels" aria-expanded="true">채널</button> <button id="create" aria-label="채널 만들기">＋</button></h2><nav id="channels" aria-label="채널"></nav><h2><button class="sectionToggle" aria-controls="dms" aria-expanded="true">다이렉트 메시지</button> <button id="newdm" aria-label="DM 열기">＋</button></h2><nav id="dms" aria-label="다이렉트 메시지"></nav></div><div class="self"><button id="myProfile" type="button" title="내 프로필 수정"><span class="av" style="background:#d5e8ff">나</span><b id="me"></b><small id="workspaceRole" hidden>전사 관리자</small></button><button id="logout">로그아웃</button></div></aside><button class="shade" aria-label="목록 닫기"></button>
-<section><div class="top"><button class="menu" aria-label="대화 목록 열기">☰</button><b id="title"></b><button id="memberCount" hidden></button><button id="changeVisibility" hidden></button><button id="openPins" hidden>고정 목록</button><button hidden id="invitePeer">동료 초대</button><button hidden id="removePeer">멤버 제외</button></div><div id="channelPins" aria-label="채널 고정 메시지" hidden></div><div id="feed"><div class="channelHeading"><h1 class="hero"></h1><button id="renameChannel" type="button" aria-label="나에게 보이는 채널 이름 변경" hidden>이름 변경</button></div><p class="desc"></p><div id="messages"></div></div><footer><div id="outbox" aria-label="전송 확인이 필요한 메시지"></div><form><textarea aria-label="메시지 작성" maxlength="4000"></textarea><div><label class="pickFiles">📎 사진·파일<input id="chatFiles" type="file" multiple></label><small>Shift + Enter로 줄바꿈</small><button disabled>보내기</button></div></form><small id="fileNote" data-page="TRACE_PAGE_ID" role="status" hidden></small><button id="fileRetry" hidden>남은 파일 다시 보내기</button><small id="connectionStatus" role="status" hidden>서버 연결이 끊겼습니다. 다시 연결하는 중입니다.</small><small id="status" role="status"></small></footer></section></main><dialog><form id="action"><h2 id="actionTitle"></h2><label id="nameField">채널 이름<input name="channel" maxlength="80"></label><label id="visibilityField">공개 범위<select name="visibility"><option value="private">초대받은 직원만</option><option value="public">전체 직원에게 공개</option></select></label><label id="peerField">동료<select name="peer"></select></label><p id="actionError" role="status"></p><button type="button" id="cancel">취소</button> <button id="confirm">확인</button></form></dialog><dialog id="searchDialog" aria-labelledby="searchTitle"><h2 id="searchTitle">대화 검색</h2><form id="searchForm"><input id="keyword" type="search" aria-label="메시지 검색어" placeholder="메시지 내용 검색" required maxlength="4000"><button>검색</button></form><div class="searchOptions"><label><input type="checkbox" id="roomOnly">현재 대화만</label><label><input type="checkbox" id="mineOnly">내가 쓴 메시지만</label></div><p id="searchNote" role="status"></p><div id="hits"></div><button id="moreHits" hidden>더 보기</button><button id="closeSearch">닫기</button></dialog>
+</style><link rel="stylesheet" href="/workspace-ui.css"><link rel="stylesheet" href="/ui-surfaces.css">
+<div id="mentionToast" aria-live="polite" aria-relevant="additions"></div><div id="gate"><h1>사이</h1><p id="intro">팀 워크스페이스에 로그인하세요.</p><form id="auth"><label>이름<input name="name" autocomplete="username" maxlength="32" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><label hidden id="inviteLabel">초대 코드<input name="invite"></label><button>로그인</button></form><button id="switch">초대 코드로 가입</button><p id="error" role="status"></p></div><main hidden><aside><header><span class="logo">ㅅ</span><div><strong>사이</strong><small>팀 워크스페이스</small></div></header><div class="workspaceNav"><a id="annecyWorks" href="https://annecyworks.com/" target="_blank" rel="noopener noreferrer">아네시 웍스 접속하기</a><button id="openNotes">쪽지함 <span class="unread" id="noteBadge" hidden></span></button><button id="enableMentionAlerts" hidden>시스템 알림 켜기</button><button id="openSearch">메시지 검색</button><button id="openSaved">저장한 메시지</button><div id="mentionInbox" hidden><h2>내 멘션 <button id="readAllMentions" type="button">전부 읽기</button></h2><div id="mentionLinks"></div></div><div id="threadInbox" hidden><h2>안 읽은 답글</h2><div id="threadLinks"></div></div><div id="threadDrafts" hidden><h2>작성 중인 답글</h2><nav id="draftLinks" aria-label="작성 중인 답글"></nav></div><h2>내 초대</h2><div id="invites"></div><h2 id="favTitle" hidden>즐겨찾기 채널</h2><nav id="favChannels" aria-labelledby="favTitle" hidden></nav><h2><button class="sectionToggle" aria-controls="channels" aria-expanded="true">채널</button> <button id="create" aria-label="채널 만들기">＋</button></h2><nav id="channels" aria-label="채널"></nav><h2><button class="sectionToggle" aria-controls="dms" aria-expanded="true">개인 메시지</button> <button id="newdm" aria-label="DM 열기">＋</button></h2><nav id="dms" aria-label="개인 메시지"></nav></div><div class="self"><button id="myProfile" type="button" title="내 프로필 수정"><span class="av" style="background:#d5e8ff">나</span><b id="me"></b><small id="workspaceRole" hidden>전사 관리자</small></button><button id="logout">로그아웃</button></div></aside><button class="shade" aria-label="목록 닫기"></button>
+<section><div class="top"><button class="menu" aria-label="대화 목록 열기">☰</button><b id="title"></b><button id="memberCount" hidden></button><button id="changeVisibility" hidden></button><button id="openPins" hidden>고정 메시지</button><button hidden id="invitePeer">동료 초대</button><button hidden id="removePeer">멤버 제외</button></div><div id="channelPins" aria-label="채널 고정 메시지" hidden></div><div id="feed"><div class="channelHeading"><h1 class="hero"></h1><button id="renameChannel" type="button" aria-label="채널 이름 변경" hidden>이름 변경</button></div><p class="desc"></p><div id="messages"></div></div><footer><div id="outbox" aria-label="전송 확인이 필요한 메시지"></div><form><textarea aria-label="메시지 작성" maxlength="4000"></textarea><div><label class="pickFiles">📎 사진·파일<input id="chatFiles" type="file" multiple></label><small>Shift + Enter로 줄바꿈</small><button disabled>보내기</button></div></form><small id="fileNote" data-page="TRACE_PAGE_ID" role="status" hidden></small><button id="fileRetry" hidden>남은 파일 다시 보내기</button><small id="connectionStatus" role="status" hidden>서버 연결이 끊겼습니다. 다시 연결하는 중입니다.</small><small id="status" role="status"></small></footer></section></main><dialog><form id="action"><h2 id="actionTitle"></h2><label id="nameField">채널 이름<input name="channel" maxlength="80"></label><label id="visibilityField">공개 범위<select name="visibility"><option value="private">초대받은 직원만</option><option value="public">전체 직원에게 공개</option></select></label><label id="peerField">동료<select name="peer"></select></label><p id="actionError" role="status"></p><button type="button" id="cancel">취소</button> <button id="confirm">확인</button></form></dialog><dialog id="searchDialog" aria-labelledby="searchTitle"><h2 id="searchTitle">메시지 검색</h2><form id="searchForm"><input id="keyword" type="search" aria-label="메시지 검색어" placeholder="메시지 내용 검색" required maxlength="4000"><button>검색</button></form><div class="searchOptions"><label><input type="checkbox" id="roomOnly">현재 대화만</label><label><input type="checkbox" id="mineOnly">내가 쓴 메시지만</label></div><p id="searchNote" role="status"></p><div id="hits"></div><button id="moreHits" hidden>더 보기</button><button id="closeSearch">닫기</button></dialog>
 <dialog id="channelNameDialog" aria-labelledby="channelNameTitle"><h2 id="channelNameTitle">나에게 보이는 채널 이름</h2><p>변경한 이름은 나에게만 보입니다.</p><form id="channelNameForm"><small id="channelOriginalName"></small><label>표시할 이름<input name="channelName" maxlength="80" autocomplete="off" aria-describedby="channelNameHint"></label><small id="channelNameHint">최대 80자. 비워두면 원래 이름으로 돌아갑니다.</small><p id="channelNameError" role="status"></p><div class="channelNameActions"><button id="resetChannelName" type="button">원래 이름으로</button><button id="cancelChannelName" type="button">취소</button><button type="submit">저장</button></div></form></dialog>
-<dialog id="visibilitySettings" aria-labelledby="visibilityTitle"><h2 id="visibilityTitle">채널 공개 범위</h2><form id="visibilityForm"><label>공개 범위<select name="scope"><option value="private">초대받은 직원만</option><option value="public">전체 직원에게 공개</option></select></label><button type="button" id="closeVisibility">닫기</button> <button type="submit">저장</button><p role="status"></p></form></dialog><dialog id="mediaView" aria-labelledby="mediaTitle"><h2 id="mediaTitle"></h2><div id="mediaContent"></div><a id="mediaDownload" download>다운로드</a> <button id="mediaClose">닫기</button></dialog><dialog id="library" aria-labelledby="libraryTitle"><h2 id="libraryTitle"></h2><p id="libraryNote" role="status"></p><div id="libraryItems"></div><button id="closeLibrary">닫기</button></dialog><dialog id="thread" aria-labelledby="threadTitle"><h2 id="threadTitle">메시지 스레드</h2><div id="threadRoot"></div><div id="reactionBar" aria-label="원문에 반응"></div><h3>답장</h3><div id="replyList"></div><form id="replyForm"><textarea aria-label="스레드 답장" required maxlength="4000"></textarea><button>답장 보내기</button></form><p id="threadNote" role="status"></p><button id="closeThread">닫기</button></dialog><dialog id="directory" aria-labelledby="directoryTitle"><h2 id="directoryTitle">참여자</h2><div id="memberContent"></div><p id="memberNote" role="status"></p><button id="closeDirectory">닫기</button></dialog><dialog id="manageMessage" aria-labelledby="manageTitle"><h2 id="manageTitle">메시지 관리</h2><form id="manageForm"><label id="editLabel">내용<textarea id="editBody" maxlength="4000"></textarea></label><button id="editSave">수정 저장</button></form><button id="hideMessage">나에게서만 삭제</button><button id="deleteMessage">모두에게서 삭제</button><p id="manageNote" role="status"></p><button id="closeManage">닫기</button></dialog><dialog id="notesDialog" aria-labelledby="notesTitle"><h2 id="notesTitle">쪽지함</h2>
+<dialog id="visibilitySettings" aria-labelledby="visibilityTitle"><h2 id="visibilityTitle">채널 공개 범위</h2><form id="visibilityForm"><label>공개 범위<select name="scope"><option value="private">초대받은 직원만</option><option value="public">전체 직원에게 공개</option></select></label><button type="button" id="closeVisibility">닫기</button> <button type="submit">저장</button><p role="status"></p></form></dialog><dialog id="mediaView" aria-labelledby="mediaTitle"><h2 id="mediaTitle"></h2><div id="mediaContent"></div><a id="mediaDownload" download>다운로드</a> <button id="mediaClose">닫기</button></dialog><dialog id="library" aria-labelledby="libraryTitle"><h2 id="libraryTitle"></h2><p id="libraryNote" role="status"></p><div id="libraryItems"></div><button id="closeLibrary">닫기</button></dialog><dialog id="thread" aria-labelledby="threadTitle"><h2 id="threadTitle">답글</h2><div id="threadRoot"></div><div id="reactionBar" aria-label="원문에 반응"></div><h3>답장</h3><div id="replyList"></div><form id="replyForm"><textarea aria-label="답글 작성" required maxlength="4000"></textarea><button>답장 보내기</button></form><p id="threadNote" role="status"></p><button id="closeThread">닫기</button></dialog><dialog id="directory" aria-labelledby="directoryTitle"><h2 id="directoryTitle">참여자</h2><div id="memberContent"></div><p id="memberNote" role="status"></p><button id="closeDirectory">닫기</button></dialog><dialog id="manageMessage" aria-labelledby="manageTitle"><h2 id="manageTitle">메시지 관리</h2><form id="manageForm"><label id="editLabel">내용<textarea id="editBody" maxlength="4000"></textarea></label><button id="editSave">수정 저장</button></form><button id="hideMessage">나에게서만 삭제</button><button id="deleteMessage">모두에게서 삭제</button><p id="manageNote" role="status"></p><button id="closeManage">닫기</button></dialog><dialog id="notesDialog" aria-labelledby="notesTitle"><h2 id="notesTitle">쪽지함</h2>
 <nav aria-label="쪽지함 메뉴"><button data-box="inbox">받은 쪽지</button><button data-box="sent">보낸 쪽지</button><button data-box="compose">쪽지 쓰기</button></nav>
 <div id="notesList"></div><button id="olderNotes" hidden>이전 쪽지 더 보기</button>
 <form id="noteCompose" hidden><fieldset><legend>받는 직원</legend><div id="notePeople"></div></fieldset>
@@ -522,7 +522,7 @@ function resultButton(hit,term){
  b.dataset.room=hit.conversation_id;
  const prefix={direct:'DM · ',private_channel:'🔒 ',public_channel:'# '}[hit.kind];
  const date=new Date(hit.created_at.replace(' ','T')+'Z').toLocaleString(uiLocale);
- meta.textContent=prefix+hit.conversation_name+(hit.entry_kind==='reply'?uiText(" · 스레드 답장"):'')+' · '+hit.sender+' · '+date;
+ meta.textContent=prefix+hit.conversation_name+(hit.entry_kind==='reply'?' · '+uiText("답글"):'')+' · '+hit.sender+' · '+date;
  const offset=Math.max(0,hit.body.toLowerCase().indexOf(term.toLowerCase())-35);
  const end=offset+Math.max(120,term.length+40);
  snippet.textContent=(offset?'…':'')+hit.body.slice(offset,end)+(end<hit.body.length?'…':'');
@@ -816,15 +816,15 @@ function profileActions(person){
      try{await run(version)}catch(err){if(directoryVersion===version)note.textContent=err.message}
      finally{button.disabled=false}
    });
-   const symbol=make('span');symbol.setAttribute('aria-hidden','true');symbol.textContent=icon;
+   const symbol=window.MessengerIcons.icon(icon);
    button.append(symbol,document.createTextNode(label));bar.append(button)
  }
- add('✉',uiText("쪽지 보내기"),()=>openNoteComposer(person.id));
- add('◌',uiText("1:1 대화하기"),async version=>{
+ add('mail',uiText("쪽지 보내기"),()=>openNoteComposer(person.id));
+ add('chat',uiText("1:1 대화하기"),async version=>{
    const room=await api(base+'/direct-conversations','POST',{peer_id:person.id});
    if(directoryVersion===version && directory.open){directory.close();selectRoom(room.id)}
  });
- add('＋',uiText("그룹방 초대하기"),async version=>{
+ add('plus',uiText("그룹방 초대하기"),async version=>{
    const channels=rooms.filter(r=>r.kind==='private_channel' && r.my_role==='manager');
    const choices=await Promise.all(channels.map(async room=>{
      const members=await api(base+'/conversations/'+room.id+'/members');
@@ -864,7 +864,9 @@ function showProfile(p){
    input.required=key==='display_name';input.type=key==='email'?'email':key==='phone'?'tel':'text';input.style.minWidth='0';label.append(input);details.append(label)
  }
  if(!p.is_self){content.append(profileActions(p));return}
+ form.id='profileForm';
  const save=make('button'),picker=make('input'),label=make('button');
+ save.type='submit';save.className='profileSave';
  save.textContent=uiText("저장");form.append(save);picker.type='file';picker.accept='image/jpeg,image/png,image/webp';label.className='portraitPicker';label.type='button';label.textContent=photo?uiText("사진 교체하기"):uiText("사진 첨부하기");picker.hidden=true;label.onclick=()=>picker.click();col.append(label,picker);
  picker.onchange=async()=>{
    const file=picker.files[0];if(!file)return;
@@ -1191,10 +1193,7 @@ function showIncoming(){
  const files=$('#incomingFiles');files.replaceChildren();noteAttachments(files,n);
  const error=$('#incomingError');error.textContent='';
  $('#incomingReply').onclick=()=>{
-   const popup=window.open('/#note-reply/'+n.sender_id,'_blank','popup,width=560,height=700,resizable=yes,scrollbars=yes');
-   if(!popup){error.textContent=uiText("답장 창을 열려면 브라우저에서 팝업을 허용해 주세요.");return}
-   for(const win of replyWindows)if(win.closed)replyWindows.delete(win);
-   replyWindows.add(popup);incoming.close();popup.focus()
+   incoming.close();openNoteComposer(n.sender_id);
  };
  incoming.showModal();const owner=user;
  api(base+'/notes/'+n.id+'/read','POST',{}).then(()=>{if(user===owner){noteReadVersion++;refresh()}}).catch(()=>{})
@@ -1228,7 +1227,7 @@ function noteCard(note){
  return card
 }
 async function showNoteBox(box,more=false,recipient=null){
- const token=++noteVersion;noteBox=box;noteStatus.textContent='';
+ const token=++noteVersion;noteBox=box;noteStatus.textContent='';$('#notesTitle').textContent=box==='compose'?uiText("쪽지 쓰기"):uiText("쪽지함");
  const older=$('#olderNotes'),list=$('#notesList');older.disabled=true;
  if(!more){noteCursor=null;list.replaceChildren();older.hidden=true}
  noteForm.hidden=box!=='compose';
@@ -1258,20 +1257,18 @@ const isMailWindow=/^#notes(?:\/\d+)?$/.test(location.hash);
 const replyWindows=new Set();
 let mailWindow=null;
 function openNoteComposer(id=null){
- const popup=window.open('/#note-compose'+(id?'/'+id:''),'_blank','popup,width=640,height=520,resizable=yes,scrollbars=yes');
- if(!popup){(isMailWindow?noteStatus:note).textContent=uiText("쪽지 작성 창을 열려면 팝업을 허용해 주세요.");return}
- for(const win of replyWindows)if(win.closed)replyWindows.delete(win);
- replyWindows.add(popup);popup.focus()
+ if(directory.open)directory.close();
+ noteOwner=user;if(!notesDialog.open)notesDialog.showModal();
+ showNoteBox('compose',false,id).then(()=>noteForm.elements.body.focus())
 }
 function openMailbox(){
- if(mailWindow && !mailWindow.closed){mailWindow.focus();return}
- mailWindow=window.open('/#notes','saiNotes','popup,width=560,height=700,resizable=yes,scrollbars=yes');
- if(mailWindow)mailWindow.focus();else $('#status').textContent=uiText("쪽지함을 열려면 팝업을 허용해 주세요.")
+ noteOwner=user;if(!notesDialog.open)notesDialog.showModal();
+ showNoteBox(noteBox||'inbox')
 }
 $('#openNotes').onclick=()=>openMailbox();
 for(const b of notesDialog.querySelectorAll('[data-box]'))b.onclick=()=>b.dataset.box==="compose"?openNoteComposer():showNoteBox(b.dataset.box);
 $('#olderNotes').onclick=()=>showNoteBox(noteBox,true);
-$('#closeNotes').onclick=()=>window.close();
+$('#closeNotes').onclick=()=>{if(isMailWindow)window.close();else notesDialog.close()};
 noteForm.onsubmit=async e=>{
  e.preventDefault();const recipients=replyTarget?[replyTarget]:[...noteForm.querySelectorAll(':checked')].map(el=>Number(el.value)).sort((a,b)=>a-b);
  const body=noteForm.elements.body.value,author=user;
@@ -1352,4 +1349,4 @@ compose.onsubmit=e=>{e.preventDefault();submitMessage(field.value)};
 field.oninput=()=>{saveDraft(current,field.value);updateSend()};field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();compose.requestSubmit()}};
 $('.menu').onclick=()=>$('main').classList.add('open');$('.shade').onclick=()=>$('main').classList.remove('open');
 if(location.protocol==='file:')location.replace('http://localhost:8766/');else document.addEventListener('DOMContentLoaded',()=>{start().catch(e=>{if(e.status!==401)$('#error').textContent=e.message});if(!isMailWindow&&!composeWindow)setInterval(refresh,1000)},{once:true});
-</script><script src="/features.js"></script><script src="/ai-features.js"></script><script src="/workspace-ui.js"></script></html>
+</script><script src="/features.js"></script><script src="/ai-features.js"></script><script src="/workspace-ui.js"></script><script src="/ui-surfaces.js"></script></html>

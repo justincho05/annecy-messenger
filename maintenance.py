@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 VERSION_FILES = ("server.py", "messenger_api.py", "messenger_features.py", "maintenance.py",
                  "schema.sql", "feature_schema.sql", "index.html", "features.js", "ui-icons.js", "migration_runner.py",
                  "messenger_ai.py", "ai-features.js", "requirements-ai.txt", "ui_locale.py", "ui-language.js",
-                 "workspace-ui.css", "workspace-ui.js")
+                 "workspace-ui.css", "workspace-ui.js", "ui-surfaces.css", "ui-surfaces.js")
 
 
 def app_version(root=ROOT):
@@ -28,6 +28,10 @@ def app_version(root=ROOT):
     for path in sorted((root / "locales").glob("*.json")):
         digest.update(path.relative_to(root).as_posix().encode())
         digest.update(path.read_bytes())
+    for path in sorted((root / "assets").rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(root).as_posix().encode())
+            digest.update(path.read_bytes())
     return digest.hexdigest()[:12]
 
 
