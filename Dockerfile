@@ -4,7 +4,7 @@ WORKDIR /app
 RUN useradd --uid 10001 --create-home messenger && mkdir /data && chown messenger:messenger /data
 COPY requirements-ai.txt ./
 RUN pip install --no-cache-dir -r requirements-ai.txt
-COPY server.py messenger_api.py messenger_features.py messenger_ai.py maintenance.py migration_runner.py ui_locale.py schema.sql feature_schema.sql index.html features.js ui-icons.js ai-features.js ui-language.js workspace-ui.js workspace-ui.css ui-surfaces.js ui-surfaces.css ./
+COPY server.py messenger_api.py messenger_features.py messenger_ai.py maintenance.py migration_runner.py ui_locale.py schema.sql feature_schema.sql index.html features.js ui-icons.js ai-features.js ui-language.js workspace-ui.js workspace-ui.css ui-surfaces.js ui-surfaces.css team-directory.js ./
 COPY migrations ./migrations
 COPY locales ./locales
 COPY assets ./assets
