@@ -80,6 +80,47 @@
   const nextButton = button(uiText("다음 메시지 요약"), () => {}); nextButton.hidden = true;
   summaryControls.append(summarizeButton, nextButton, button(uiText("닫기"), () => summaryDialog.close()));
   summaryDialog.append(rangeLabel, dateFields, rangeHint, summaryHelp, resultRange, summaryStatus, summaryContent, summaryControls);
+  const recordPane = make('div');
+  summaryContent.after(recordPane);
+  let recordVersion = 0, sourceIds = [];
+  function clearRecord() {
+    recordVersion++; sourceIds = []; recordPane.replaceChildren();
+  }
+  async function showHistory() {
+    const version = ++recordVersion, room = current;
+    recordPane.replaceChildren();
+    try {
+      const data = await api(base+'/conversations/'+room+'/ai/history');
+      if (version !== recordVersion || current !== room) return;
+      recordPane.append(paragraph(data.items.length ? '요약 기록' : '아직 저장된 요약이 없습니다.'));
+      for (const item of data.items) {
+        const details = make('details'), title = make('summary'), body = paragraph(item.body);
+        title.textContent = item.title; body.style.whiteSpace = 'pre-wrap';
+        details.append(title,body); recordPane.append(details);
+      }
+    } catch (e) { if (version === recordVersion) recordPane.textContent = e.message; }
+  }
+  const historyButton = button('요약 기록', showHistory);
+  summaryDialog.insertBefore(historyButton,rangeLabel);
+  function editSummary() {
+    const version = ++recordVersion, room = current, key = crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+    const title = make('input'), body = make('textarea'), status = paragraph('');
+    title.value = '대화 요약'; title.maxLength = 120; body.maxLength = 10000; body.rows = 12;
+    body.value = [...summaryContent.querySelectorAll('section')].map(section =>
+      [section.querySelector('h3').textContent,...[...section.querySelectorAll('li')].map(li=>li.firstChild.textContent)].join('\n')
+    ).join('\n\n');
+    const label = (name,input) => { const el=make('label'); el.append(name,input); input.style.width='100%'; return el; };
+    const submit = button('이 대화방에 저장', async () => {
+      if (!title.value.trim() || !body.value.trim() || body.value.length>10000) {status.textContent='제목과 내용을 확인하세요. 본문은 10,000자까지 저장할 수 있습니다.';return;}
+      submit.disabled=true;
+      try {
+        await api(base+'/conversations/'+room+'/ai/history','POST',{title:title.value,body:body.value,sources:sourceIds,key});
+        if (version === recordVersion) recordPane.replaceChildren(paragraph('이 대화방의 요약 기록에 저장했습니다.'));
+      } catch (e) { status.textContent=e.message; submit.disabled=false; }
+    });
+    recordPane.replaceChildren(label('요약 제목',title),label('요약 본문',body),paragraph('저장하면 이 방의 참여자가 볼 수 있습니다.'),submit,status);
+    title.focus();
+  }
   range.onchange = () => { setRangeDates(); clearSummary(); };
   startDate.onchange = endDate.onchange = clearSummary;
 
@@ -88,6 +129,7 @@
     rendered.clear();
   }
   function reset() {
+    clearRecord();
     generation++; visit++; owner = ''; prefs = null; prefRequest = null; snapshot = null; cache.clear(); restore();
     cooldown = 0; serviceState.textContent = ''; retry.hidden = true; settings.close(); summaryDialog.close();
     summaryContent.replaceChildren(); summaryStatus.textContent = ''; summaryBusy = false; updateSummary();
@@ -151,6 +193,7 @@
     finally { save.disabled = false; language.disabled = false; auto.disabled = false; }
   };
   function leaveRoom() {
+    clearRecord();
     visit++; snapshot = null; restore(); summaryDialog.close(); summaryContent.replaceChildren();
     summaryStatus.textContent = ''; summaryBusy = false; cooldown = 0; retry.hidden = true; updateSummary();
   }
@@ -246,6 +289,7 @@
     for (const input of [range, startDate, endDate]) input.disabled = summaryBusy;
   }
   function clearSummary() {
+    clearRecord();
     summaryCount = 0; summaryContent.replaceChildren(); resultRange.textContent = ''; nextButton.hidden = true;
     rangeHint.textContent = range.value === 'unread' ? uiText("이 대화방에 들어올 때 안 읽었던 메시지를 요약합니다.") : uiText("{0} ~ {1} · 내 기기의 시간대 기준 · 답글 포함", startDate.value, endDate.value);
     summaryHelp.hidden = Boolean(prefs?.summary_demo);
@@ -272,13 +316,16 @@
     if (!period && !request.snapshot) return;
     const gen = generation, roomVisit = visit, cid = current; summaryBusy = true;
     summaryReady();
-    if (!append) { summaryCount = 0; summaryContent.replaceChildren(); nextButton.hidden = true; resultRange.textContent = period ? uiText("{0} ~ {1}", startDate.value, endDate.value) : uiText("안 읽은 메시지"); }
+    if (!append) { clearRecord(); summaryCount = 0; summaryContent.replaceChildren(); nextButton.hidden = true; resultRange.textContent = period ? uiText("{0} ~ {1}", startDate.value, endDate.value) : uiText("안 읽은 메시지"); }
     summarizeButton.disabled = true; nextButton.disabled = true; summaryStatus.textContent = uiText("대화를 요약하는 중…");
     try {
       const result = await api(base + '/conversations/' + cid + (period ? '/ai/period-summary' : '/ai/unread-summary'), 'POST', request);
       if (gen !== generation || roomVisit !== visit || cid !== current) return;
       if (!append) summaryContent.replaceChildren();
       if (result.count && (result.partial || append)) summaryContent.append(paragraph(uiText("{0} ~ {1}", summaryCount + 1, summaryCount + result.count) + ' · ' + uiText("대화 요약"), 'aiSummaryRange'));
+      sourceIds.push(...result.sources.map(source => source.id));
+      recordVersion++; recordPane.replaceChildren();
+      if (sourceIds.length) recordPane.append(button('요약 수정·저장',editSummary));
       summaryCount += result.count;
       const heading = words(result.language); summaryContent.lang = result.language; summaryContent.dir = 'auto';
       Object.entries(result.sections).forEach(([name, entries]) => {
