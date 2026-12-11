@@ -52,8 +52,9 @@ class ChatLanguageTest(unittest.TestCase):
         with patch("chat_translation.detector") as detect, patch("chat_translation.step") as step:
             detect.return_value.classify.return_value = ("fr", 1)
             step.side_effect = lambda text, source, target: "Merci" if target=="en" else "감사합니다."
-            self.assertEqual(translate("Merci pour votre message. À demain !", "ko"), "감사합니다. 내일 봐요!")
-            self.assertEqual(step.call_count, 2)
+            self.assertEqual(translate("Merci pour votre message. À demain !", "ko"), "메시지 보내줘서 고마워요. 내일 봐요!")
+            step.assert_not_called()
+            self.assertEqual(translate("Merci pour votre message très détaillé.", "ko"), "감사합니다.")
             self.assertEqual(translate("À demain\u202f!", "ko"), "내일 봐요!")
             self.assertEqual(translate("Reportez la réunion à demain !", "ko"), "감사합니다.")
         translate.cache_clear()

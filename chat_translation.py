@@ -58,11 +58,13 @@ def step(text, source, target):
 
 
 def translate_sentence(sentence, path):
-    # This French farewell loses its idiomatic meaning in the English pivot.
     if path[0] == "fr" and path[-1] == "ko":
-        farewell = re.fullmatch(r"à\s+demain\s*([!.]?)", normalize("NFC", sentence).casefold())
-        if farewell:
-            return "내일 봐요" + farewell[1]
+        phrase = " ".join(normalize("NFC", sentence).casefold().split())
+        body = phrase.rstrip(".!").rstrip()
+        punctuation = phrase[len(body):].strip()
+        expressions = {"à demain": "내일 봐요", "merci pour votre message": "메시지 보내줘서 고마워요"}
+        if body in expressions:
+            return expressions[body] + punctuation
     for before, after in zip(path, path[1:]):
         sentence = step(sentence, before, after)
     return sentence
