@@ -8,6 +8,10 @@ services:
       CHAT_SECURE_COOKIE: "1"
       CHAT_BACKUP_INTERVAL_SECONDS: "86400"
       CHAT_BACKUP_KEEP: "7"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CHAT_AI_ENABLED: ${CHAT_AI_ENABLED:-1}
+      CHAT_AI_MODEL: ${CHAT_AI_MODEL:-gpt-6.2-sol}
+      CHAT_AI_DAILY_REQUEST_LIMIT: ${CHAT_AI_DAILY_REQUEST_LIMIT:-500}
     volumes:
       - messenger_data:/data
     healthcheck:

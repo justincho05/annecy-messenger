@@ -1,6 +1,8 @@
 /* Local SVG controls: no external font, image, or icon service is required. */
 (() => {
   const paths = {
+    language: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M2 12h20M12 2c5 5 5 15 0 20-5-5-5-15 0-20'],
+    sparkle: ['M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z'],
     search: ['M16 16l5 5', 'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0'],
     bookmark: ['M6 3h12v18l-6-4-6 4z'],
     pin: ['M8 3h8M9 3v6l-3 4v2h12v-2l-3-4V3M12 15v6'],

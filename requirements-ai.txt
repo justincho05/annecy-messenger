@@ -1,0 +1,2 @@
+# Official SDK; pinned to retain compatibility with the existing Python 3.9 server.
+openai==2.48.0
