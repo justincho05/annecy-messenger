@@ -1,0 +1,116 @@
+:root{--workspace-ink:#263444;--workspace-muted:#64748b;--workspace-blue:#467ed2;--workspace-line:#e1e8f2}
+html:not(.noteWindow) body{padding:20px;background:radial-gradient(ellipse at 75% 90%,#dce7f5 0,transparent 52%),linear-gradient(145deg,#fafbfc,#edf1f5);color:var(--workspace-ink);font-family:"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:14px}
+#workspaceMasthead .saiControl,#messengerShell .saiControl,#messengerShell .channelHeading{position:relative}
+#workspaceMasthead{display:none;max-width:1600px;height:60px;margin:0 auto 16px;align-items:center;gap:24px}
+body:has(#messengerShell:not([hidden])) #workspaceMasthead{display:flex}
+#workspaceMasthead header{padding:0 8px;border:0;gap:12px;min-width:170px;flex:1}
+#workspaceMasthead header strong{color:var(--workspace-ink);font-size:26px;font-weight:550;letter-spacing:-1px}
+#workspaceMasthead header small{color:var(--workspace-muted);font-size:11px}
+#workspaceMasthead .logo{width:38px;height:38px;line-height:38px;color:white;border-radius:12px;font-size:24px;background:linear-gradient(145deg,#a3caff,#5d8dd6);box-shadow:0 5px 14px #628bc630}
+.workspaceTabs,.workspaceActions{display:flex;align-items:center;gap:4px;background:#ffffffdd;padding:5px;border:1px solid #ffffff;border-radius:24px;box-shadow:0 3px 14px #44618406}
+#workspaceMasthead .workspaceTabs .saiControl{background:transparent;color:#647086;padding:9px 15px;font-size:13px;border-radius:20px;min-height:36px}
+#workspaceMasthead .workspaceTabs .workspaceCurrent{background:#2d343e;color:white;box-shadow:0 3px 8px #27364c14}
+#workspaceMasthead .workspaceTabs .saiIcon{width:16px;height:16px}
+#workspaceMasthead .workspaceActions .saiControl{color:#566378;width:34px;height:34px;min-width:34px}
+#workspaceMasthead button:hover{background:#edf3fc}
+#messengerShell{max-width:1600px;height:calc(100dvh - 116px);min-height:0;margin:auto;padding:16px;gap:16px;grid-template-columns:clamp(184px,18vw,224px) minmax(0,1fr) clamp(204px,21vw,264px);background:linear-gradient(145deg,#eaf0f9,#d2dff0);border:1px solid #ffffffcc;border-radius:30px;box-shadow:0 24px 70px #3c4e6924,0 2px 5px #ffffff inset;overflow:hidden}
+#messengerShell>aside{padding:0;overflow:hidden;background:transparent;color:#50617a;border-radius:18px}
+#messengerShell .workspaceNav{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;padding:4px 7px 14px;scrollbar-width:thin;scrollbar-color:#becde0 transparent}
+#messengerShell .workspaceNav .saiControl{color:#52647e;min-height:40px;padding:9px 12px;gap:10px;font-size:13px;border-radius:12px;white-space:normal}
+#messengerShell .workspaceNav .saiIcon{width:18px;height:18px}
+#messengerShell #annecyWorks{color:#71809a;border:0;background:transparent;font-size:12px;margin:3px 0 8px;padding:8px 12px}
+#messengerShell #annecyWorks:hover{color:#315f9a;background:#ffffff65}
+#messengerShell #openSearch{margin:12px 0 8px;border:1px solid #ffffffb0;background:#ffffffb8;color:#7a8aa0;box-shadow:0 3px 12px #46678905}
+#messengerShell .featureNav:hover,#messengerShell .workspaceNav button:hover{background:#ffffff88;color:#304c75}
+#messengerShell aside h2{margin:23px 10px 8px;color:#64748b;font-size:11px;font-weight:650;letter-spacing:.03em}
+#messengerShell aside h2 button{color:#6f829e}
+#messengerShell .row{font-size:13px;min-height:42px;padding:10px 12px;border-radius:12px;color:#536680;font-weight:450;gap:8px}
+#messengerShell .row.active{color:#2a405f;background:#ffffffec;font-weight:650;box-shadow:0 4px 12px #536e9810}
+#messengerShell .row:hover{background:#ffffff70}
+#messengerShell .favoriteStar{color:#9bacc1}
+#messengerShell .favoriteStar[aria-pressed=true]{color:#5f87bd}
+#messengerShell .unread{background:#5c86cb;color:white;font-size:10px}
+#messengerShell .self{padding:14px 9px 4px;border-top:1px solid #ffffff9c;gap:8px}
+#messengerShell #myProfile{min-width:0;color:#405574;font-size:12px;gap:9px;text-decoration:none}
+#messengerShell #myProfile .av{border-radius:50%;width:34px;height:34px;color:#54749d;background:#f8fbff!important;font-size:12px}
+#messengerShell #me{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:128px;font-weight:550}
+#messengerShell #logout{color:#7d90aa}
+#messengerShell>section{min-width:0;min-height:0;overflow:hidden;background:#f7faffee;border:1px solid #ffffffbd;border-radius:23px;box-shadow:0 6px 22px #5679a50a}
+#messengerShell .top{padding:19px 22px 15px;gap:9px;border:0;flex-wrap:wrap;background:transparent}
+#messengerShell .top #title{flex:1;font-size:18px;font-weight:600;color:#303e52;letter-spacing:-.4px}
+#messengerShell .top .saiControl{color:#7890b0;background:#edf3fb;min-height:30px}
+#messengerShell .top .saiIconOnly{width:30px;height:30px;min-width:30px;padding:7px}
+#messengerShell .top #memberCount{font-size:11px;border-radius:10px;padding:5px 8px}
+#messengerShell .top #memberCount .saiIcon{width:16px;height:16px}
+#messengerShell #feed{padding:0 22px 16px;scrollbar-width:thin;scrollbar-color:#d5dfec transparent}
+#messengerShell .channelHeading .hero{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#messengerShell .desc{color:#6c7d94;font-size:11px;margin:0 0 22px}
+#messengerShell #channelPins{margin:0 20px 12px;border-color:#e0eaf7;background:#edf3fc;border-radius:12px;font-size:12px}
+#messengerShell .date{font-size:10px;color:#6c7d94;margin:23px 0}
+#messengerShell .date:before,#messengerShell .date:after{background:#e9eff7}
+#messengerShell #messages article>div{min-width:0}
+#messengerShell .bubbleLine{flex-wrap:nowrap}
+#messengerShell #messages article{gap:10px;margin:19px 0}
+#messengerShell #messages .av{width:32px;height:32px;border-radius:11px;background:#e6edf8}
+#messengerShell #messages article b{color:#65768e;font-size:12px;font-weight:600}
+#messengerShell .bubbleLine>p,#messengerShell .inlineReply>p,#messengerShell .aiTranslatedText{background:white;border:1px solid #e8eef7;border-radius:5px 16px 16px 16px;padding:10px 13px;color:#374b66;font-size:14px;line-height:1.65;box-shadow:0 4px 12px #496a9b05}
+#messengerShell .ownMessage .bubbleLine>p,#messengerShell .ownMessage .aiTranslatedText{background:#e4edfc;border-color:#d9e6fa;color:#365b8c}
+#messengerShell .aiTranslationMeta{font-size:10px;color:#8b9bb1;margin:5px 0}
+#messengerShell #messages .aiOriginalToggle{color:#7a95bb;font-size:10px}
+#messengerShell .aiOriginal{font-size:12px;color:#8593a7;border-color:#d4e1f3}
+#messengerShell .bubbleLine time{font-size:10px;color:#6c7d94}
+#messengerShell .readReceipt{font-size:10px;color:#6c92c3}
+#messengerShell #messages .saiControl.saiIconOnly{width:28px;height:28px;min-width:28px;padding:6px;color:#7186a3;background:transparent}
+#messengerShell #messages .saiControl:hover{background:#eaf1fb;color:#537caf}
+#messengerShell .messageActions .saiIcon,#messengerShell .manageButton .saiIcon{width:16px;height:16px}
+#messengerShell>section>footer{padding:14px 18px 18px;background:linear-gradient(0deg,#e8f0fc90,transparent);flex:none}
+#messengerShell footer>form{padding:12px 14px 10px;background:white;border:1px solid #e1eaf8;border-radius:20px;box-shadow:0 7px 22px #5e8bc117}
+#messengerShell footer>form:focus-within{outline:2px solid #d3e3fb;box-shadow:0 7px 24px #5e8bc123}
+#messengerShell footer textarea{background:transparent;color:#354f72;font-size:14px;min-height:40px;max-height:150px}
+#messengerShell footer textarea::placeholder{color:#75849a}
+#messengerShell #typingSummary:empty{display:none}
+#messengerShell footer form small{font-size:10px;color:#6d7d95}
+#messengerShell footer form button.saiControl{min-height:34px;min-width:36px;border-radius:17px;background:#5f88c9;color:white;padding:7px 12px;font-size:12px}
+#messengerShell footer .pickFiles{background:#f1f5fb;color:#8da3c1;border-radius:50%;width:30px;height:30px;min-width:30px}
+#conversationWelcome{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:280px;height:55vh;color:#3c5272}
+#conversationWelcome h2{font-size:23px;font-weight:500;letter-spacing:-.7px;margin:16px 0 8px}
+#conversationWelcome p{font-size:12px;color:#6b7e98;max-width:300px;line-height:1.7}
+.welcomeMark{display:grid;place-items:center;width:44px;height:44px;background:linear-gradient(145deg,#c0d9ff,#7da4de);border-radius:14px;color:white;box-shadow:0 10px 26px #5a8ac52b}
+.welcomeMark .saiIcon{width:26px;height:26px}
+#workspaceTools{min-height:0;min-width:0;overflow:auto;padding:17px 13px;border-radius:23px;background:#f5f8fddd;border:1px solid #ffffffbc;scrollbar-width:thin;scrollbar-color:#d5dfec transparent;outline:none}
+.workspaceToolsHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 5px 14px}
+.workspaceToolsHeading h2{margin:0;color:#526178;font-size:15px;font-weight:550;letter-spacing:-.25px}
+#workspaceTools .toolsClose{display:none}
+#workspaceTools .featureTools{display:grid;gap:12px;padding:0;border:0;background:transparent}
+.workspaceToolCard{padding:15px 13px;background:#ffffffef;border:1px solid #eaf0f7;border-radius:17px;box-shadow:0 5px 13px #506b9110;min-width:0}
+#workspaceTools .workspaceToolCard>button.saiControl{justify-content:flex-start;width:100%;padding:0;color:#40536e;background:transparent;text-align:start;font-size:12px;line-height:1.5;gap:9px;border-radius:8px;white-space:normal}
+#workspaceTools .workspaceToolCard>button.saiControl .saiIcon{width:30px;height:30px;padding:6px;border-radius:10px;background:#ecf2ff;color:#7196d6;flex:none}
+#workspaceTools .summaryTool>button.saiControl .saiIcon{color:#8a83cd;background:#f0edff}
+#workspaceTools .workspaceToolHint{font-size:11px;line-height:1.7;color:#687b95;margin:10px 0 0;overflow-wrap:anywhere}
+.workspaceLanguageState{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:10px;color:#7390b4}
+.workspaceLanguageState>span{border-radius:8px;background:#f0f5fc;padding:4px 7px}
+.workspaceLanguageState .translationState:empty{display:none}
+.workspaceLanguageState [data-enabled=true]{color:#6b9b8a;background:#edf7f1}
+.workspaceToolCard h3{font-size:12px;font-weight:600;color:#6b7b92;margin:0 0 12px}
+.workspaceRoomActions{display:flex;align-items:center;gap:9px}
+#workspaceTools .workspaceRoomActions .saiControl{width:36px;height:36px;background:#f3f6fc;color:#8b9fbb;border-radius:12px}
+#workspaceTools #liveSummary{font-size:10px;color:#6e809a;line-height:1.6;margin:12px 0 0;min-height:0}
+#workspaceTools .aiServiceState{display:block;font-size:10px;line-height:1.6;margin-top:8px}
+#workspaceTools #retryAITranslation{font-size:11px;margin-top:8px;color:#7090bf;background:#eff4fc}
+#toolsShade{display:none;width:auto;height:auto;min-width:0;min-height:0;padding:0;margin:0;border-radius:0}
+dialog{border-color:#e5ecf6;border-radius:22px;background:#fff;box-shadow:0 26px 90px #344d7350;color:#334b6c;padding:22px}
+dialog::backdrop{background:#53678438;backdrop-filter:blur(6px)}
+dialog h2{font-size:20px;font-weight:600;letter-spacing:-.5px}dialog input,dialog select{border:1px solid #dae4f2;border-radius:9px;background:#f8faff;color:#405b80}
+#ai-settings .aiLanguageChoice{border-radius:12px;color:#6882a5}#ai-settings .aiLanguageChoice:has(input:checked){background:#edf4ff;border-color:#92b4e6;color:#426eaa}
+#ai-settings .controls button{border-radius:11px;padding:9px 16px}#ai-settings .aiHint{font-size:12px;color:#667c98}
+#gate{background:#ffffffcc;border:1px solid white;box-shadow:0 20px 60px #49699318;border-radius:26px;padding:30px}
+#gate h1{color:#587fac}#gate p,#gate label{color:#8293ab}#gate button{border-radius:12px}
+html.noteWindow body{padding:0;background:#f7faff}
+@media(max-width:1100px){html:not(.noteWindow) body{padding:12px}#workspaceMasthead{height:56px;margin-bottom:16px;gap:12px}#workspaceMasthead header{min-width:145px}#workspaceMasthead header strong{font-size:24px}#messengerShell{height:calc(100dvh - 96px);padding:10px;gap:10px;border-radius:25px}#messengerShell .top{padding:17px 16px 13px}#messengerShell #feed{padding-inline:16px}#workspaceTools{padding:17px 10px}#workspaceMasthead .workspaceTabs .saiControl{padding:8px 10px;font-size:12px}.workspaceToolCard{padding:14px 11px}}
+@media(max-width:860px){#messengerShell{grid-template-columns:190px minmax(0,1fr)}#workspaceTools{display:none}#messengerShell.toolsOpen #workspaceTools{display:block;position:fixed;inset:86px 14px 18px auto;width:min(310px,calc(100vw - 28px));z-index:40;box-shadow:0 18px 60px #30486640;background:#f4f8ff}#workspaceTools .toolsClose{display:inline-flex}#toolsShade:not([hidden]){display:block;position:fixed;inset:0;z-index:30;background:#41587538;backdrop-filter:blur(3px)}#toolsShade>*{display:none}#workspaceMasthead .workspaceActions{gap:0}#workspaceMasthead header small{display:none}.workspaceTabs .saiIcon{display:none}}
+@media(max-width:680px){html:not(.noteWindow) body{padding:8px}#workspaceMasthead{height:48px;margin-bottom:8px;gap:6px}#workspaceMasthead header{min-width:0;padding:0 4px;gap:6px}#workspaceMasthead header strong{font-size:20px}#workspaceMasthead .logo{width:30px;height:30px;line-height:30px;font-size:20px;border-radius:10px}#workspaceMasthead .workspaceTabs{gap:0;padding:3px}#workspaceMasthead .workspaceTabs .saiControl{font-size:11px;padding:7px 9px;min-height:30px}#workspaceMasthead .workspaceActions{padding:3px}#workspaceMasthead .workspaceActions button:not(:first-child){display:none}#messengerShell{height:calc(100dvh - 72px);padding:6px;gap:0;grid-template-columns:minmax(0,1fr);border-radius:21px}#messengerShell>aside{display:none}#messengerShell.open>aside{display:flex;position:fixed;z-index:25;inset:72px auto 12px 12px;width:260px;padding:12px;background:#e5edf8;border:1px solid white;box-shadow:0 15px 50px #344c7530;border-radius:20px}#messengerShell.open>.shade{z-index:20;background:#41587538;backdrop-filter:blur(3px)}#messengerShell>section{border-radius:17px}#messengerShell .top{padding:13px 12px;gap:6px}#messengerShell .top #title{font-size:16px}#messengerShell #feed{padding-inline:12px}#messengerShell>section>footer{padding:10px}#messengerShell #typingSummary:empty{display:none}
+#messengerShell footer form small{display:none}#messengerShell .top .menu.saiControl{display:inline-flex}#messengerShell #messages article>div{min-width:0}
+#messengerShell .bubbleLine{flex-wrap:nowrap}
+#messengerShell #messages article{gap:7px}#messengerShell #messages .av{width:28px;height:28px}#conversationWelcome h2{font-size:20px}#messengerShell.toolsOpen #workspaceTools{inset-block-start:70px}.workspaceToolsHeading h2{font-size:16px}}
+
+@media(max-width:480px){#workspaceMasthead .workspaceTabs .saiIcon{display:block;width:18px;height:18px}#workspaceMasthead .workspaceTabs .saiControl{width:36px;height:36px;padding:9px}#workspaceMasthead .workspaceTabs .saiLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
