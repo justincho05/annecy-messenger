@@ -4,6 +4,7 @@ import time
 from urllib.parse import parse_qsl
 
 import messenger_api as api
+import room_summaries as summaries
 
 
 def preferences(conn, uid):
@@ -104,6 +105,10 @@ def media_page(db, wid, cid, uid, query):
 
 
 def handle_get(db, path, query, uid):
+    if ids := api.resource_ids("conversations/"+api.ID+"/summaries",path):
+        return 200, summaries.history(db,*ids,uid)
+    if ids := api.resource_ids("conversations/"+api.ID+"/summary-unread",path):
+        return 200, summaries.snapshot(db,*ids,uid)
     if ids := api.resource_ids("notification-preferences", path):
         with api.transaction(db, writing=False) as conn:
             api.require_active_member(conn, ids[0], uid)
@@ -118,6 +123,10 @@ def handle_get(db, path, query, uid):
 
 
 def handle_post(db, path, uid, raw):
+    if ids := api.resource_ids("conversations/"+api.ID+"/summary-draft",path):
+        return 200, summaries.draft(db,*ids,uid,api.fields(raw,"mode","start","end","keys"))
+    if ids := api.resource_ids("conversations/"+api.ID+"/summaries",path):
+        return 200, summaries.save(db,*ids,uid,api.fields(raw,"id","title","texts"))
     if ids := api.resource_ids("notification-preferences", path):
         data = api.fields(raw, "mode", "quiet_until", "sound")
         if (data["mode"] not in ("all", "mentions", "off") or type(data["quiet_until"]) is not int or

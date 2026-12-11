@@ -384,7 +384,7 @@ class Chat(BaseHTTPRequestHandler):
         path,_,query=self.path.partition("?")
         if path == "/app-version":
             return self.reply(200, self.server.maintenance.version())
-        if path in ("/features.js", "/ui-icons.js"):
+        if path in ("/features.js", "/ui-icons.js", "/room-summaries.js"):
             return self.reply(200, (ROOT/path[1:]).read_bytes(), content_type="text/javascript; charset=utf-8")
         note_file=re.fullmatch(r"/api/workspaces/1/note-files/([1-9][0-9]{0,17})",path)
         if note_file:return self.download_note_file(int(note_file[1]))
