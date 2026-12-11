@@ -127,6 +127,8 @@ Shift + Enter로 줄바꿈|Maj + Entrée pour un retour à la ligne|Shift + Ente
 내 프로필|Mon profil|My profile
 내가 보낸 메시지|Mes messages|My messages
 언급된 메시지 없음|Aucune mention|No mentions
+번역 중…|Traduction en cours…|Translating…
+번역을 사용할 수 없습니다.|Traduction indisponible.|Translation unavailable.
 원문 보기|Voir l’original|Show original
 번역을 사용할 수 없습니다.|Traduction indisponible.|Translation unavailable.
 `.trim().split('\n').map(line=>{const [ko,fr,en]=line.split('|');return [ko,{fr,en}]}));
