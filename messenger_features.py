@@ -104,6 +104,10 @@ def media_page(db, wid, cid, uid, query):
 
 
 def handle_get(db, path, query, uid):
+    from messenger_ai import handle_get as ai_get
+    result = ai_get(db, path, query, uid)
+    if result is not None:
+        return result
     if ids := api.resource_ids("notification-preferences", path):
         with api.transaction(db, writing=False) as conn:
             api.require_active_member(conn, ids[0], uid)
@@ -118,6 +122,10 @@ def handle_get(db, path, query, uid):
 
 
 def handle_post(db, path, uid, raw):
+    from messenger_ai import handle_post as ai_post
+    result = ai_post(db, path, uid, raw)
+    if result is not None:
+        return result
     if ids := api.resource_ids("notification-preferences", path):
         data = api.fields(raw, "mode", "quiet_until", "sound")
         if (data["mode"] not in ("all", "mentions", "off") or type(data["quiet_until"]) is not int or

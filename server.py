@@ -384,7 +384,7 @@ class Chat(BaseHTTPRequestHandler):
         path,_,query=self.path.partition("?")
         if path == "/app-version":
             return self.reply(200, self.server.maintenance.version())
-        if path in ("/features.js", "/ui-icons.js"):
+        if path in ("/features.js", "/ui-icons.js", "/ai-features.js"):
             return self.reply(200, (ROOT/path[1:]).read_bytes(), content_type="text/javascript; charset=utf-8")
         note_file=re.fullmatch(r"/api/workspaces/1/note-files/([1-9][0-9]{0,17})",path)
         if note_file:return self.download_note_file(int(note_file[1]))
@@ -479,6 +479,8 @@ class Chat(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    from messenger_ai import load_local_settings
+    load_local_settings(Path(__file__).resolve().parent)
     initialize()
     server = MessengerHTTPServer((os.environ.get("HOST", "0.0.0.0"), int(os.environ.get("PORT", "8766"))), Chat)
     print(f"가입 초대 코드 {INVITE} | 포트 {server.server_port}", flush=True)

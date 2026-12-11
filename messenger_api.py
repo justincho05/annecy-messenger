@@ -688,7 +688,11 @@ def list_messages(db_path, wid, cid, uid, **pagination):
     with transaction(db_path, writing=False) as conn:
         require_active_member(conn, wid, uid)
         require_access(conn, wid, cid, uid)
-        return message_page(conn, wid, cid, uid, **pagination)
+        page = message_page(conn, wid, cid, uid, **pagination)
+        if pagination.get('after_id') == 0:
+            from messenger_ai import unread_snapshot
+            page['unread_snapshot'] = unread_snapshot(conn, wid, cid, uid)
+        return page
 
 
 MAX_ID = 2**63 - 1

@@ -22,7 +22,7 @@ GitHub 병합만으로 다른 PC의 코드·대화 DB가 자동으로 합쳐지�
 
 ## 검사
 
-Python 표준 라이브러리 앱이므로 pip/npm 설치 단계는 없다. Python 3.9 이상, 화면 코드 검사에 Node.js 24가 필요하다.
+일반 채팅은 Python 표준 라이브러리로 실행한다. AI 기능 검사를 포함하려면 `python -m pip install -r requirements-ai.txt`로 공식 SDK를 설치한다. Python 3.9 이상, 화면 코드 검사에 Node.js 24가 필요하다. 테스트는 실제 외부 API를 호출하지 않는다.
 
 | 명령 | 검사 내용 |
 | --- | --- |
