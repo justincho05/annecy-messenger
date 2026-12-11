@@ -88,7 +88,7 @@ aside nav[hidden],aside h2[hidden]{display:none}
 .attachmentBatch{width:fit-content;max-width:100%;margin:16px 0}.batchAuthor{display:flex;align-items:center;gap:9px;margin-bottom:10px}.batchFiles{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px}.attachmentBatch article{display:block;margin:0;min-width:0;max-width:100%}.attachmentBatch article>div>b,.attachmentBatch article>div>time{display:none}.attachmentBatch .attachment{max-width:100%}.batchTools summary{cursor:pointer;color:#52677e;font-size:12px}.batchTools{margin-top:8px}.batchFiles p{overflow-wrap:anywhere;max-width:22ch}
 .channelHeading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.channelHeading .hero{min-width:0;overflow-wrap:anywhere}#renameChannel{background:#eaf2fc;color:#174d88;border-radius:7px;padding:5px 10px;font-size:14px;white-space:nowrap}#channelNameDialog{width:min(440px,94vw)}#channelNameForm input{width:100%;min-width:0}#channelOriginalName{display:block;overflow-wrap:anywhere;color:#52677e}.channelNameActions{flex-wrap:wrap}#resetChannelName,#cancelChannelName{background:#eaf2fc;color:#174d88}
 </style>
-<div id="mentionToast" aria-live="polite" aria-relevant="additions"></div><div id="gate"><h1>사이</h1><p id="intro">팀 워크스페이스에 로그인하세요.</p><form id="auth"><label>이름<input name="name" autocomplete="username" maxlength="32" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><label hidden id="inviteLabel">초대 코드<input name="invite"></label><button>로그인</button></form><button id="switch">초대 코드로 가입</button><p id="error" role="status"></p></div><main hidden><aside><header><span class="logo">ㅅ</span><div><strong>사이</strong><small>팀 워크스페이스</small></div></header><div class="workspaceNav"><a id="annecyWorks" href="https://annecyworks.com/" target="_blank" rel="noopener noreferrer">아네시 웍스 접속하기</a><button id="openNotes">쪽지함 <span class="unread" id="noteBadge" hidden></span></button><button id="enableMentionAlerts" hidden>시스템 알림 켜기</button><button id="openSearch">대화 검색</button><button id="openSaved">저장한 메시지</button><div id="mentionInbox" hidden><h2>내 멘션 <button id="readAllMentions" type="button">전부 읽기</button></h2><div id="mentionLinks"></div></div><div id="threadInbox" hidden><h2>안 읽은 스레드</h2><div id="threadLinks"></div></div><div id="threadDrafts" hidden><h2>스레드 답장 초안</h2><nav id="draftLinks" aria-label="스레드 답장 초안"></nav></div><h2>내 초대</h2><div id="invites"></div><h2 id="favTitle" hidden>즐겨찾기 채널</h2><nav id="favChannels" aria-labelledby="favTitle" hidden></nav><h2><button class="sectionToggle" aria-controls="channels" aria-expanded="true">채널</button> <button id="create" aria-label="채널 만들기">＋</button></h2><nav id="channels" aria-label="채널"></nav><h2><button class="sectionToggle" aria-controls="dms" aria-expanded="true">다이렉트 메시지</button> <button id="newdm" aria-label="DM 열기">＋</button></h2><nav id="dms" aria-label="다이렉트 메시지"></nav></div><div class="self"><button id="myProfile" type="button" title="내 프로필 수정"><span class="av" style="background:#d5e8ff">나</span><b id="me"></b><small id="workspaceRole" hidden>전사 관리자</small></button><button id="logout">로그아웃</button></div></aside><button class="shade" aria-label="목록 닫기"></button>
+<div id="mentionToast" aria-live="polite" aria-relevant="additions"></div><div id="gate"><h1>사이</h1><p id="intro">팀 워크스페이스에 로그인하세요.</p><form id="auth"><label>이름<input name="name" autocomplete="username" maxlength="32" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><label hidden id="inviteLabel">초대 코드<input name="invite"></label><button>로그인</button></form><button id="switch">초대 코드로 가입</button><p id="error" role="status"></p></div><main hidden><aside><header><span class="logo">ㅅ</span><div><strong>사이</strong><small>팀 워크스페이스</small></div></header><div class="workspaceNav"><a id="annecyWorks" href="https://annecyworks.com/" target="_blank" rel="noopener noreferrer">아네시 웍스 접속하기</a><button id="openNotes">쪽지함 <span class="unread" id="noteBadge" hidden></span></button><button id="enableMentionAlerts" hidden>시스템 알림 켜기</button><button id="openSearch">대화 검색</button><button id="openSaved">저장한 메시지</button><div id="mentionInbox" hidden><h2>내 멘션 <button id="readAllMentions" type="button">전부 읽기</button></h2><div id="mentionLinks"></div></div><div id="threadInbox" hidden><h2>안 읽은 스레드</h2><div id="threadLinks"></div></div><div id="threadDrafts" hidden><h2>스레드 답장 초안</h2><nav id="draftLinks" aria-label="스레드 답장 초안"></nav></div><h2>내 초대</h2><div id="invites"></div><h2 id="favTitle" hidden>즐겨찾기 채널</h2><nav id="favChannels" aria-labelledby="favTitle" hidden></nav><h2><button class="sectionToggle" aria-controls="channels" aria-expanded="true">채널</button> <button id="create" aria-label="채널 만들기">＋</button></h2><nav id="channels" aria-label="채널"></nav><h2><button class="sectionToggle" aria-controls="dms" aria-expanded="true">다이렉트 메시지</button> <button id="newdm" aria-label="DM 열기">＋</button></h2><nav id="dms" aria-label="다이렉트 메시지"></nav></div><label class="languageSetting">표시 언어 <select id="displayLanguage"><option value="ko">한국어</option><option value="fr">Français</option><option value="en">English</option></select></label><div class="self"><button id="myProfile" type="button" title="내 프로필 수정"><span class="av" style="background:#d5e8ff">나</span><b id="me"></b><small id="workspaceRole" hidden>전사 관리자</small></button><button id="logout">로그아웃</button></div></aside><button class="shade" aria-label="목록 닫기"></button>
 <section><div class="top"><button class="menu" aria-label="대화 목록 열기">☰</button><b id="title"></b><button id="memberCount" hidden></button><button id="changeVisibility" hidden></button><button id="summaryStart" hidden>AI 요약</button><button id="summaryHistory" hidden>요약 기록</button><button id="openPins" hidden>고정 목록</button><button hidden id="invitePeer">동료 초대</button><button hidden id="removePeer">멤버 제외</button></div><div id="channelPins" aria-label="채널 고정 메시지" hidden></div><div id="feed"><div class="channelHeading"><h1 class="hero"></h1><button id="renameChannel" type="button" aria-label="나에게 보이는 채널 이름 변경" hidden>이름 변경</button></div><p class="desc"></p><div id="messages"></div></div><footer><div id="outbox" aria-label="전송 확인이 필요한 메시지"></div><form><textarea aria-label="메시지 작성" maxlength="4000"></textarea><div><label class="pickFiles">📎 사진·파일<input id="chatFiles" type="file" multiple></label><small>Shift + Enter로 줄바꿈</small><button disabled>보내기</button></div></form><small id="fileNote" data-page="TRACE_PAGE_ID" role="status" hidden></small><button id="fileRetry" hidden>남은 파일 다시 보내기</button><small id="connectionStatus" role="status" hidden>서버 연결이 끊겼습니다. 다시 연결하는 중입니다.</small><small id="status" role="status"></small></footer></section></main><dialog><form id="action"><h2 id="actionTitle"></h2><label id="nameField">채널 이름<input name="channel" maxlength="80"></label><label id="visibilityField">공개 범위<select name="visibility"><option value="private">초대받은 직원만</option><option value="public">전체 직원에게 공개</option></select></label><label id="peerField">동료<select name="peer"></select></label><p id="actionError" role="status"></p><button type="button" id="cancel">취소</button> <button id="confirm">확인</button></form></dialog><dialog id="summaryDialog" aria-labelledby="summaryHeading"><h2 id="summaryHeading">AI 요약</h2>
 <div id="summaryOptions"><label>요약 범위 <select id="summaryMode"><option value="today">오늘</option><option value="unread">읽지 않은 대화</option><option value="dates">기간 선택</option></select></label>
 <span id="summaryDates" hidden><label>시작일 <input type="date" id="summaryFrom"></label> <label>종료일 <input type="date" id="summaryTo"></label></span>
@@ -158,10 +158,10 @@ function attachAvatar(button,senderId){
  entry.buttons.add(button);paintAvatar(button,entry.photo);refreshAvatar(senderId,entry)
 }
 function append([id,name,body,stamp,attachment,senderId]){
- const date=new Date(stamp*1000),day=date.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'});
+ const date=new Date(stamp*1000),day=date.toLocaleDateString(document.documentElement.lang,{year:'numeric',month:'long',day:'numeric'});
  if(day!==lastDay){const rule=make('div');rule.className='date';rule.textContent=day;$('#messages').append(rule);lastDay=day}
  const article=make('article'),avatar=make('button'),box=make('div'),author=make('b'),time=make('time'),text=make('p');
- article.id='message-'+id;article.dataset.senderId=senderId;avatar.className='av';avatar.type='button';avatar.setAttribute('aria-label',name+' 직원 정보');avatar.onclick=()=>showMembers(senderId);attachAvatar(avatar,senderId);author.textContent=name+(name===user?' (나)':'');time.textContent=date.toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});messageBody(text,body);box.append(author,time,text,reactionStrip(current,'messages',id),messageActions(current,id),manageButton(current,"messages",id,name,stamp));if(attachment?.files){
+ article.id='message-'+id;article.dataset.senderId=senderId;avatar.className='av';avatar.type='button';avatar.setAttribute('aria-label',name+' 직원 정보');avatar.onclick=()=>showMembers(senderId);attachAvatar(avatar,senderId);author.textContent=name+(name===user?' (나)':'');time.textContent=date.toLocaleTimeString(document.documentElement.lang,{hour:'numeric',minute:'2-digit'});localizedBody(text,body,current,"messages",id,senderId===languageUser||!!attachment);box.append(author,time,text,reactionStrip(current,'messages',id),messageActions(current,id),manageButton(current,"messages",id,name,stamp));if(attachment?.files){
    const gallery=make('div');gallery.className='attachment batchFiles';
    for(const file of attachment.files)gallery.append(filePreview(current,id,file));
    text.dataset.autoLabel='첨부 파일 '+attachment.files.length+'개';text.after(gallery)
@@ -584,7 +584,7 @@ function manageButton(room,kind,id,author,stamp){
    $('#manageForm').hidden=!mine;$('#deleteMessage').hidden=!mine;
    const expired=Date.now()>stamp*1000+300000;
    $('#deleteMessage').disabled=expired;$('#manageNote').textContent=mine&&expired?'모두에게서 삭제는 보낸 뒤 5분 이내에 가능합니다.':'';
-   $('#editBody').value=container.querySelector('p').textContent;
+   $('#editBody').value=sourceBody(container.querySelector('p'));
    const change=async(action,data)=>{
      try{await api(base+'/conversations/'+room+'/'+kind+'/'+id+'/'+action,'POST',data);dialog.close();await refresh()}
      catch(e){$('#manageNote').textContent=e.message}
@@ -621,7 +621,7 @@ function syncActivity(data){
    if(!parent)continue;
    const text=parent.querySelector('p');
    text.hidden=!change.removed && change.body===text.dataset.autoLabel;
-   messageBody(text,change.body);
+   localizedBody(text,change.body,room,"messages",change.id,change.removed||Number(parent.dataset.senderId)===languageUser);
    if(change.removed)parent.querySelector('.attachment')?.remove();
    const quote=parent.querySelector('b').textContent+' · '+change.body.slice(0,80);
    for(const block of parent.querySelectorAll('blockquote'))block.textContent=quote;
@@ -631,11 +631,11 @@ function syncActivity(data){
    const parent=document.getElementById('message-'+row.parent_id);
    if(!parent)continue;
    const previous=document.getElementById('inline-reply-'+row.id);
-   if(previous){messageBody(previous.querySelector('p'),row.body);previous.querySelector('.manageButton').hidden=Boolean(row.removed);continue}
+   if(previous){localizedBody(previous.querySelector('p'),row.body,room,"replies",row.id,row.removed||row.author_id===languageUser);previous.querySelector('.manageButton').hidden=Boolean(row.removed);continue}
    const item=make('div'),quote=make('blockquote'),author=make('strong'),body=make('p');
    item.id='inline-reply-'+row.id;item.className='inlineReply';
-   quote.textContent=parent.querySelector('b').textContent+' · '+parent.querySelector('p').textContent.slice(0,80);
-   author.textContent=row.author;messageBody(body,row.body);
+   quote.textContent=parent.querySelector('b').textContent+' · '+sourceBody(parent.querySelector('p')).slice(0,80);
+   author.textContent=row.author;localizedBody(body,row.body,room,"replies",row.id,row.removed||row.author_id===languageUser);
    const manage=manageButton(room,'replies',row.id,row.author,Date.parse(row.created_at.replace(' ','T')+'Z')/1000);
    manage.hidden=Boolean(row.removed);item.append(quote,author,body,reactionStrip(room,'replies',row.id),manage);parent.lastElementChild.append(item)
  }
@@ -656,7 +656,7 @@ function inlineComposer(room,id){
  const parent=document.getElementById('message-'+id),key=room+'/'+id;
  document.querySelector('.inlineComposer')?.remove();
  const form=make('form'),quote=make('blockquote'),input=make('textarea'),send=make('button'),cancel=make('button');
- form.className='inlineComposer';quote.textContent=parent.querySelector('p').textContent.slice(0,80);
+ form.className='inlineComposer';quote.textContent=sourceBody(parent.querySelector('p')).slice(0,80);
  input.setAttribute('aria-label','답장 내용');input.maxLength=4000;input.required=true;input.value=drafts[key]||'';
  input.oninput=()=>saveDraft(key,input.value);send.textContent='답장 보내기';cancel.type='button';setControlIcon(cancel,'close','닫기');cancel.onclick=()=>form.remove();
  let retry=null;form.onsubmit=async e=>{e.preventDefault();const body=input.value,author=user;if(send.disabled||!body.trim())return;
@@ -691,13 +691,13 @@ document.addEventListener('click',event=>{
  pressedBackdrop=null
 },true);
 threadDialog.oncancel=()=>{activeThread=null};
-function threadMessage(row){
+function threadMessage(row,room,kind,id){
  const item=make('div'),author=make('strong'),body=make('p');
- author.textContent=row.author;messageBody(body,row.body);
+ author.textContent=row.author;localizedBody(body,row.body,room,kind,id,row.author_id===languageUser||row.removed);
  item.append(author,body);return item
 }
 function openThread(room,id,targetReply=null){
- const state={targetReply,scrolled:false,url:base+'/conversations/'+room+'/messages/'+id,draftId:room+'/'+id,author:user,sequence:0,read:0,previous:'',retry:null};
+ const state={room,id,targetReply,scrolled:false,url:base+'/conversations/'+room+'/messages/'+id,draftId:room+'/'+id,author:user,sequence:0,read:0,previous:'',retry:null};
  activeThread=state;replyInput.value=drafts[state.draftId]||'';$('#replyForm button').disabled=false;
  for(const sel of ['#threadRoot','#reactionBar','#replyList','#threadNote'])$(sel).replaceChildren();
  threadDialog.showModal();loadThread(state)
@@ -708,9 +708,9 @@ async function loadThread(state){
    const data=await api(state.url+'/thread');
    if(activeThread!==state||seq!==state.sequence)return;
    const snapshot=JSON.stringify(data);if(snapshot!==state.previous){state.previous=snapshot;
-   $('#threadRoot').replaceChildren(threadMessage(data.parent));
+   $('#threadRoot').replaceChildren(threadMessage(data.parent,state.room,"messages",state.id));
    const replies=data.replies.map(row=>{
-     const element=threadMessage(row);
+     const element=threadMessage(row,state.room,"replies",row.id);
      if(row.id===state.targetReply)element.classList.add('searchTarget');
      return element
    });
@@ -897,7 +897,7 @@ $('#myProfile').onclick=async()=>{
 $('#memberCount').onclick=()=>showMembers();
 $('#closeDirectory').onclick=()=>directory.close();
 directory.onclose=()=>{directoryVersion++;content.replaceChildren();note.textContent=''};
-async function start(){const s=await api('/session');csrf=s.csrf;user=s.me;loginName=s.login||s.me;$('#workspaceRole').hidden=!s.workspace_admin;
+async function start(){const s=await api('/session');csrf=s.csrf;user=s.me;loginName=s.login||s.me;applyLanguage(s.language,s.id);$('#workspaceRole').hidden=!s.workspace_admin;
  if(composeWindow){
    const heading=replyTarget?'쪽지 답장':'쪽지 보내기';$('#noteReplyTitle').textContent=heading;document.title=heading+' · 사이';document.documentElement.classList.add('noteWindow');
    $('#gate').hidden=true;noteOwner=user;
@@ -922,7 +922,7 @@ async function start(){const s=await api('/session');csrf=s.csrf;user=s.me;login
  alertControl.onclick=async()=>{try{await Notification.requestPermission()}finally{alertControl.hidden=Notification.permission!=='default'}};
  restoreSidebar();restoreDrafts();$('#me').textContent=user;$('#gate').hidden=true;$('main').hidden=false;await reloadLists()}
 auth.onsubmit=async e=>{e.preventDefault();const b=auth.querySelector('button');b.disabled=true;try{await api(joining?'/join':'/login','POST',Object.fromEntries(new FormData(auth)));auth.reset();$('#error').textContent='';await start()}catch(e){$('#error').textContent=e.message}finally{b.disabled=false}};
-$('#logout').onclick=async()=>{try{await api('/logout','POST',{});gate();if(joining)$('#switch').click()}catch(e){$('#status').textContent=e.message}};
+$('#logout').onclick=async()=>{try{await api('/logout','POST',{});gate();location.reload()}catch(e){$('#status').textContent=e.message}};
 const form=$('#action');let targetRoom=null;
 async function openAction(kind){action=kind;targetRoom=current;$('#actionError').textContent='';const create=kind==='create';
  $('#actionTitle').textContent=create?'채널 만들기':kind==='dm'?'DM 열기':kind==='remove'?'멤버 제외':'동료 초대';$('#nameField').hidden=$('#visibilityField').hidden=!create;$('#peerField').hidden=create;
@@ -1352,6 +1352,6 @@ async function submitMessage(body,item){
 compose.onsubmit=e=>{e.preventDefault();submitMessage(field.value)};
 field.oninput=()=>{saveDraft(current,field.value);updateSend()};field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();compose.requestSubmit()}};
 $('.menu').onclick=()=>$('main').classList.add('open');$('.shade').onclick=()=>$('main').classList.remove('open');
-</script><script src="/room-summaries.js"></script><script>
+</script><script src="/chat-language.js"></script><script src="/room-summaries.js"></script><script>
 if(location.protocol==='file:')location.replace('http://localhost:8766/');else{start().catch(e=>{if(e.status!==401)$('#error').textContent=e.message});if(!isMailWindow&&!composeWindow)setInterval(refresh,1000)}
 </script><script src="/features.js"></script></html>

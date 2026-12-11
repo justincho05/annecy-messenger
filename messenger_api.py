@@ -474,7 +474,7 @@ def thread(db, wid, cid, mid, uid, action=None, data=None):
     with transaction(db, writing=action is not None) as conn:
         visible_content(conn,uid)
         require_access(conn, wid, cid, uid)
-        parent = conn.execute("""SELECT m.body, u.display_name AS author FROM visible_messages m
+        parent = conn.execute("""SELECT m.body,m.removed,m.sender_id AS author_id,u.display_name AS author FROM visible_messages m
             JOIN users u ON u.id=m.sender_id WHERE m.id=? AND m.conversation_id=?""", (mid, cid)).fetchone()
         if parent is None:
             raise not_found()
@@ -507,7 +507,7 @@ def thread(db, wid, cid, mid, uid, action=None, data=None):
             else:
                 conn.execute("DELETE FROM message_reactions WHERE parent_id=? AND emoji=? AND user_id=?", (mid,emoji,uid))
             return 200, {}
-        replies = conn.execute("""SELECT r.id,r.body,r.created_at,u.display_name AS author FROM visible_thread_replies r
+        replies = conn.execute("""SELECT r.id,r.body,r.created_at,r.removed,r.author_id,u.display_name AS author FROM visible_thread_replies r
             JOIN users u ON u.id=r.author_id WHERE parent_id=? ORDER BY r.id""", (mid,))
         reactions = conn.execute("""SELECT emoji,count(*) AS total,max(user_id=?) AS mine
             FROM message_reactions WHERE parent_id=? GROUP BY emoji""", (uid,mid))
@@ -518,7 +518,7 @@ def inline_activity(db, wid, cid, uid):
     with transaction(db, writing=False) as conn:
         visible_content(conn,uid)
         require_access(conn, wid, cid, uid)
-        replies = conn.execute("""SELECT r.parent_id,r.id,r.body,r.removed,r.created_at,u.display_name AS author
+        replies = conn.execute("""SELECT r.parent_id,r.id,r.body,r.removed,r.created_at,r.author_id,u.display_name AS author
             FROM visible_thread_replies r JOIN visible_messages m ON m.id=r.parent_id
             JOIN users u ON u.id=r.author_id WHERE m.conversation_id=? ORDER BY r.id""", (cid,))
         result = {"replies": list(map(dict, replies))}

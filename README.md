@@ -61,3 +61,18 @@ GitHub에는 프로그램 코드만 공유합니다. 각 컴퓨터의 실제 대
 서버의 Python 환경에 `python -m pip install -r requirements-ai.txt`로 공식 SDK를 설치하고, 서버 프로세스에 `OPENAI_API_KEY` 환경 변수를 설정한다. 필요하면 `OPENAI_SUMMARY_MODEL`로 기본 모델 `gpt-4.1-mini`를 변경한다. 키는 저장소 밖에서 관리한다. 키 없이도 기존 메신저와 저장된 요약 조회는 사용할 수 있다.
 
 초안 제목과 항목을 편집한 뒤 **이 대화방에 저장**을 누르면 현재 방의 **요약 기록**에서 참여자가 열람할 수 있다. 항목별 원문 링크를 제공하며, 생성에 사용한 원문을 열람할 수 없으면 해당 요약도 조회되지 않는다.
+
+### 개인 실험 버전의 채팅 언어
+
+왼쪽 프로필 위의 **표시 언어**에서 한국어, Français, English를 선택한다. 계정별로 저장되며 받은 채널 메시지·DM·답장은 원문을 보존한 채 표시 언어로 번역한다. 번역 아래 **원문 보기**를 펼쳐 비교할 수 있다. 번역 엔진이 준비되지 않았을 때는 원문과 재시도 버튼이 표시된다.
+
+개인 서버는 Argos 공개 모델을 CTranslate2로 로컬 실행한다. OpenAI 키는 필요하지 않다. 다른 서버에 설치하려면 Python 환경에 `pip install -r requirements-translation.txt`를 실행하고 다음 공식 모델을 같은 디렉터리에 압축 해제한 뒤 그 경로를 서버 환경 변수 `CHAT_TRANSLATION_MODELS`로 지정한다. Docker에서는 해당 경로를 읽기 전용 볼륨으로 마운트한다.
+
+| 모델 | 모델 디렉터리 |
+|---|---|
+| [한국어 → 영어](https://argos-net.com/v1/translate-ko_en-1_1.argosmodel) | ko_en |
+| [영어 → 한국어](https://argos-net.com/v1/translate-en_ko-1_1.argosmodel) | en_ko |
+| [영어 → 프랑스어](https://argos-net.com/v1/translate-en_fr-1_9.argosmodel) | translate-en_fr-1_9 |
+| [프랑스어 → 영어](https://argos-net.com/v1/translate-fr_en-1_9.argosmodel) | translate-fr_en-1_9 |
+
+한국어와 프랑스어 사이의 번역은 영어를 거친다. 짧은 문구·고유명사는 언어 감지와 번역 결과가 부정확할 수 있다. 파일 본문과 첨부파일은 번역하지 않는다.
