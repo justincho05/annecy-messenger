@@ -16,7 +16,7 @@ class InterfaceLanguageTest(unittest.TestCase):
     def test_all_languages_cover_the_same_messages_and_preserve_placeholders(self):
         root = Path(__file__).resolve().parents[1] / 'locales'
         source = json.loads((root / 'ko.json').read_text(encoding='utf-8'))
-        for name in ('index.html', 'features.js', 'ui-icons.js', 'ai-features.js', 'workspace-ui.js', 'ui-surfaces.js', 'team-directory.js'):
+        for name in ('index.html', 'features.js', 'ui-icons.js', 'ai-features.js', 'workspace-ui.js', 'ui-surfaces.js', 'team-directory.js', 'ai-search.js'):
             code = (root.parent / name).read_text(encoding='utf-8')
             for literal in re.findall(r'uiText\(("(?:[^"\\]|\\.)*")', code):
                 self.assertIn(json.loads(literal), source, name)

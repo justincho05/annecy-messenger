@@ -96,7 +96,7 @@ aside nav[hidden],aside h2[hidden]{display:none}
 <div id="notesList"></div><button id="olderNotes" hidden>이전 쪽지 더 보기</button>
 <form id="noteCompose" hidden><fieldset><legend>받는 직원</legend><div id="notePeople"></div></fieldset>
 <label class="noteBody"><textarea aria-label="쪽지 내용" placeholder="쪽지 내용을 입력하세요" name="body" maxlength="4000"></textarea></label><div class="noteTools"><label class="clipButton">📎 파일 첨부<input id="noteFiles" type="file" multiple></label><small>파일당 30MB · 쪽지당 총 100MB · 최대 100개</small><p id="noteFileSummary"></p><button id="sendNote">쪽지 보내기</button></div></form>
-<p id="noteStatus" role="status"></p><button id="closeNotes">닫기</button></dialog><dialog id="noteReplyWindow" aria-labelledby="noteReplyTitle"><h2 id="noteReplyTitle">쪽지 답장</h2><button id="cancelNoteReply">닫기</button></dialog><dialog id="incomingNote" aria-labelledby="incomingTitle"><h2 id="incomingTitle">받은 쪽지</h2><button id="incomingClose">닫기</button><div id="incomingMeta"><strong>보낸 사람</strong><div id="incomingFrom"></div><strong>받는 사람</strong><div id="incomingTo"></div><time id="incomingTime"></time></div><p id="incomingContent"></p><p id="incomingError" role="status"></p><div class="noteTools"><div id="incomingFiles"></div><button type="button" id="incomingReply">답장하기</button></div></dialog><script src="/ui-language-data.js"></script><script src="/ui-language.js"></script><script src="/ui-icons.js"></script><script>
+<p id="noteStatus" role="status"></p><button id="closeNotes">닫기</button></dialog><dialog id="noteReplyWindow" aria-labelledby="noteReplyTitle"><h2 id="noteReplyTitle">쪽지 답장</h2><button id="cancelNoteReply">닫기</button></dialog><dialog id="incomingNote" aria-labelledby="incomingTitle"><h2 id="incomingTitle">받은 쪽지</h2><button id="incomingClose">닫기</button><div id="incomingMeta"><strong>보낸 사람</strong><div id="incomingFrom"></div><strong>받는 사람</strong><div id="incomingTo"></div><time id="incomingTime"></time></div><p id="incomingContent"></p><p id="incomingError" role="status"></p><div class="noteTools"><div id="incomingFiles"></div><button type="button" id="incomingReply">답장하기</button></div></dialog><script src="/ui-language-data.js"></script><script src="/ui-language.js"></script><script src="/ui-icons.js"></script><script src="/ui-links.js"></script><script>
 const $=s=>document.querySelector(s), make=t=>document.createElement(t);
 function setControlIcon(control,name,label,visible=false){
  if(window.MessengerIcons)return window.MessengerIcons.set(control,name,label,visible);
@@ -117,15 +117,19 @@ async function loadTagNames(room){
  tagRoomKey=key
 }
 function messageBody(el,value){
- el.dir='auto';el.replaceChildren();let pos=0;
- if(tagPattern)for(const match of value.matchAll(tagPattern)){
-   el.append(value.slice(pos,match.index));const b=make('button');b.type='button';b.className='tagName';b.textContent=match[0];
+ el.dir='auto';el.replaceChildren();
+ for(const part of window.MessengerLinks.parts(value)){
+ if(part.href){el.append(window.MessengerLinks.link(part.href,part.text));continue}
+ const text=part.text;let pos=0;
+ if(tagPattern)for(const match of text.matchAll(tagPattern)){
+   el.append(text.slice(pos,match.index));const b=make('button');b.type='button';b.className='tagName';b.textContent=match[0];
    b.onclick=()=>{if(threadDialog.open)closeThread();const start=field.selectionStart;
      const space=start&&!/\s/u.test(field.value[start-1])?' ':'';
      field.focus();field.setRangeText(space+b.textContent+' ',start,field.selectionEnd,'end');field.dispatchEvent(new Event('input'));closeMentionSuggestions()};
    el.append(b);pos=match.index+match[0].length
  }
- el.append(value.slice(pos))
+ el.append(text.slice(pos))
+ }
 }
 const roomPortraits=new Map();
 function paintAvatar(button,photo){
@@ -252,6 +256,7 @@ function clearRoom(id){
  $('#directory').close();$('#manageMessage').close();current=id;renderOutbox();cursor=0;lastDay='';$('#messages').replaceChildren();field.value=drafts[id]||'';
 }
 function gate(){
+ window.messengerAISearch?.reset();
  window.messengerAI?.reset();
  window.messengerDirectory?.reset();window.messengerNotifications?.reset();
  resetFiles();closeChannelMenu();
@@ -559,6 +564,29 @@ $('#moreHits').onclick=()=>runSearch(true);
 const library=$('#library');
 let libraryKind='saved', libraryRoom=null, libraryGeneration=0, librarySignature='';
 function markURL(room,id,kind){return base+'/conversations/'+room+'/messages/'+id+'/'+kind}
+let copyNoticeTimer;
+function copyMessageButton(kind,id){
+ const button=setControlIcon(make('button'),'copy',uiText("메시지 복사"));button.type='button';button.classList.add('copyMessage');
+ button.onclick=async()=>{
+   const container=document.getElementById((kind==='messages'?'message-':'inline-reply-')+id),source=container?.querySelector('p');
+   if(!source || source.dataset.removed==='true')return;
+   const translation=source.nextElementSibling?.matches('.aiTranslation')?source.nextElementSibling.querySelector('.aiTranslatedText'):null;
+   const text=translation?.textContent||source.textContent;
+   let copied=false;
+   try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);copied=true}}catch{}
+   if(!copied){
+     const active=document.activeElement,selection=window.getSelection(),ranges=[];
+     for(let i=0;i<(selection?.rangeCount||0);i++)ranges.push(selection.getRangeAt(i).cloneRange());
+     const area=make('textarea');area.value=text;area.readOnly=true;area.style.cssText='position:fixed;left:-10000px;top:0;opacity:0';
+     (active?.closest('dialog')||document.body).append(area);area.select();
+     try{copied=document.execCommand('copy')}catch{}finally{area.remove();active?.focus({preventScroll:true});selection?.removeAllRanges();for(const range of ranges)selection?.addRange(range)}
+   }
+   let notice=$('#copyNotice');if(!notice){notice=make('div');notice.id='copyNotice';notice.setAttribute('role','status');document.body.append(notice)}
+   notice.textContent=copied?uiText("복사했어요"):uiText("복사하지 못했습니다. 메시지를 선택해 복사해 주세요.");notice.hidden=false;
+   clearTimeout(copyNoticeTimer);copyNoticeTimer=setTimeout(()=>{notice.hidden=true},copied?2200:5000);
+ };
+ return button
+}
 function messageActions(room,id){
  const group=make('div');group.className='messageActions';
  for(const [kind,label,notice] of [['saved',uiText("저장"),uiText("내 목록에 저장했습니다.")],['pins',uiText("고정"),uiText("대화에 고정했습니다.")]]){
@@ -572,7 +600,7 @@ function messageActions(room,id){
    group.append(button)
  }
  const reply=setControlIcon(make('button'),'reply',uiText("메시지에 답장"));reply.onclick=()=>inlineComposer(room,id);
- group.append(reply);
+ group.append(reply,copyMessageButton('messages',id));
  return group
 }
 function manageButton(room,kind,id,author,stamp){
@@ -626,18 +654,20 @@ function syncActivity(data){
    const quote=parent.querySelector('b').textContent+' · '+change.body.slice(0,80);
    for(const block of parent.querySelectorAll('blockquote'))block.textContent=quote;
    const manage=parent.querySelector('.manageButton')||document.getElementById('manage-'+change.id);if(manage)manage.hidden=Boolean(change.removed);
+   const copy=parent.querySelector('.copyMessage');if(copy)copy.hidden=Boolean(change.removed);
  }
  for(const row of data.replies){
    const parent=document.getElementById('message-'+row.parent_id);
    if(!parent)continue;
    const previous=document.getElementById('inline-reply-'+row.id);
-   if(previous){previous.querySelector('p').dataset.removed=String(Boolean(row.removed));messageBody(previous.querySelector('p'),row.body);previous.querySelector('.manageButton').hidden=Boolean(row.removed);continue}
+   if(previous){previous.querySelector('p').dataset.removed=String(Boolean(row.removed));messageBody(previous.querySelector('p'),row.body);previous.querySelector('.manageButton').hidden=Boolean(row.removed);previous.querySelector('.copyMessage').hidden=Boolean(row.removed);continue}
    const item=make('div'),author=make('strong'),body=make('p');
    item.id='inline-reply-'+row.id;item.className='inlineReply';
    author.textContent=row.author;messageBody(body,row.body);
    body.dataset.removed=String(Boolean(row.removed));
    const manage=manageButton(room,'replies',row.id,row.author,Date.parse(row.created_at.replace(' ','T')+'Z')/1000);
-   manage.hidden=Boolean(row.removed);item.append(author,body,reactionStrip(room,'replies',row.id),manage);parent.lastElementChild.append(item)
+   const copy=copyMessageButton('replies',row.id),reactions=reactionStrip(room,'replies',row.id);copy.hidden=Boolean(row.removed);reactions.prepend(copy);
+   manage.hidden=Boolean(row.removed);item.append(author,body,reactions,manage);parent.lastElementChild.append(item)
  }
  for(const [kind,rows] of [['messages',data.message_reactions],['replies',data.reply_reactions]]){
    const byId=new Map();
@@ -1194,7 +1224,7 @@ function showIncoming(){
  const chip=name=>{const el=make('span');el.className='notePerson';el.textContent=name;return el};
  $('#incomingFrom').replaceChildren(chip(n.sender));$('#incomingTo').replaceChildren(...n.recipients.map(chip));
  $('#incomingTime').textContent=new Date(n.created_at.replace(' ','T')+'Z').toLocaleString(uiLocale);
- $('#incomingContent').textContent=n.body;
+ window.MessengerLinks.set($('#incomingContent'),n.body);
  const files=$('#incomingFiles');files.replaceChildren();noteAttachments(files,n);
  const error=$('#incomingError');error.textContent='';
  $('#incomingReply').onclick=()=>{
@@ -1211,7 +1241,7 @@ function noteCard(note){
  const card=make('div'),who=make('strong'),time=make('time'),text=make('p');
  card.className='noteCard';who.textContent=noteBox==='sent'?uiText("받는 사람 · {0}", note.recipients.join(', ')):uiText("보낸 사람 · {0}", note.sender);
  const date=new Date(note.created_at.replace(' ','T')+'Z');time.dateTime=date.toISOString();time.textContent=date.toLocaleString(uiLocale);
- text.textContent=note.body;noteAttachments(text,note);card.append(who,time);
+ window.MessengerLinks.set(text,note.body);noteAttachments(text,note);card.append(who,time);
  if(noteBox==='sent'){card.append(text);return card}
  const open=make('button'),actions=make('div'),reply=make('button');
  actions.className='noteReplyActions';actions.hidden=true;reply.type='button';
@@ -1358,4 +1388,4 @@ compose.onsubmit=e=>{e.preventDefault();submitMessage(field.value)};
 field.oninput=()=>{saveDraft(current,field.value);updateSend()};field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();compose.requestSubmit()}};
 $('.menu').onclick=()=>$('main').classList.add('open');$('.shade').onclick=()=>$('main').classList.remove('open');
 if(location.protocol==='file:')location.replace('http://localhost:8766/');else document.addEventListener('DOMContentLoaded',()=>{start().catch(e=>{if(e.status!==401)$('#error').textContent=e.message});if(!isMailWindow&&!composeWindow)setInterval(refresh,1000)},{once:true});
-</script><script src="/features.js"></script><script src="/ai-features.js"></script><script src="/workspace-ui.js"></script><script src="/team-directory.js"></script><script src="/ui-surfaces.js"></script></html>
+</script><script src="/features.js"></script><script src="/ai-features.js"></script><script src="/workspace-ui.js"></script><script src="/team-directory.js"></script><script src="/ai-search.js"></script><script src="/ui-surfaces.js"></script></html>
