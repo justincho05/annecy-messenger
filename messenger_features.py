@@ -124,6 +124,8 @@ def handle_get(db, path, query, uid):
 
 
 def handle_post(db, path, uid, raw):
+    if ids := api.resource_ids("notes/"+api.ID+"/translation",path):
+        return 200, chat_translation.render_content(db, chat_translation.note_content, (*ids, uid))
     if ids := api.resource_ids("display-language",path):
         return 200, chat_translation.set_language(db,*ids,uid,api.fields(raw,"language")["language"])
     if ids := api.resource_ids("conversations/"+api.ID+"/translation",path):

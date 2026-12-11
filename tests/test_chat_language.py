@@ -40,6 +40,16 @@ class ChatLanguageTest(unittest.TestCase):
             api.modify_content(self.db, 1, self.room, self.mid, 2, "messages", "hide", {})
             self.assertEqual(self.translation(2)[0], 404)
 
+    def test_note_translation_is_recipient_scoped(self):
+        _, note = api.send_note(self.db, 1, 1, {"key":"note", "recipients":[2], "body":"안녕하세요"})
+        path = f"notes/{note['id']}/translation"
+        self.post(2, "display-language", {"language":"fr"})
+        with patch("chat_translation.translate", return_value="Bonjour") as translate:
+            for uid in (1, 3):
+                self.assertEqual(self.post(uid, path, {})[0], 404)
+            translate.assert_not_called()
+            self.assertEqual(self.post(2, path, {}), (200, {"original":"안녕하세요","translated":"Bonjour","language":"fr"}))
+
     def test_edit_during_translation(self):
         def change(_text, _language):
             api.modify_content(self.db, 1, self.room, self.mid, 1, "messages", "edit", {"body":"수정"})
