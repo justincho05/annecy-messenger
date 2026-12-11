@@ -412,7 +412,57 @@ def summarize(db, wid, cid, uid, raw, period=False):
             'next_snapshot': (next_period_snapshot(state, sources[-1]) if period else sign_snapshot(wid, cid, uid, sources[-1]['id'], through)) if partial else None}
 
 
+# Positive references identify messages, negative references identify thread replies.
+VISIBLE_REFS = """NOT EXISTS (
+    SELECT 1 FROM json_each({refs}) ref WHERE
+    NOT EXISTS (SELECT 1 FROM visible_messages m WHERE m.conversation_id=:cid
+                AND m.id=ref.value AND NOT m.removed)
+    AND NOT EXISTS (SELECT 1 FROM visible_thread_replies r JOIN visible_messages m ON m.id=r.parent_id
+                    WHERE m.conversation_id=:cid AND r.id=-ref.value AND NOT r.removed AND NOT m.removed)
+)"""
+
+
+def room_history(db, wid, cid, uid):
+    with api.transaction(db, writing=False) as conn:
+        api.require_access(conn, wid, cid, uid)
+        api.visible_content(conn, uid)
+        rows = conn.execute("SELECT id,title,body,created_at FROM saved_room_summaries WHERE conversation_id=:cid AND "
+                            + VISIBLE_REFS.format(refs="source_ids") + " ORDER BY id DESC", {"cid":cid})
+        return {"items":[dict(row) for row in rows]}
+
+
+def save_room_summary(db, wid, cid, uid, raw):
+    data = api.fields(raw, 'title', 'body', 'sources', 'key')
+    with api.write(db) as conn:
+        api.require_access(conn, wid, cid, uid)
+        for field, limit in [('title',120), ('body',10000), ('key',80)]:
+            value = data[field]
+            if not isinstance(value,str) or not value.strip() or len(value)>limit:
+                raise api.invalid("제목과 내용의 길이를 확인하세요.")
+        refs = data['sources']
+        if (not isinstance(refs,list) or not 1 <= len(refs) <= 2000
+                or any(type(ref) is not int or not 0 < abs(ref) <= api.MAX_ID for ref in refs)):
+            raise api.invalid("요약 근거를 확인하세요.")
+        api.visible_content(conn, uid)
+        encoded = json.dumps(sorted(set(refs)))
+        if not conn.execute("SELECT "+VISIBLE_REFS.format(refs=":refs"), {"cid":cid,"refs":encoded}).fetchone()[0]:
+            raise api.not_found()
+        key = (cid, uid, data['key'])
+        row = conn.execute("SELECT id,title,body,source_ids FROM saved_room_summaries "
+                           "WHERE conversation_id=? AND author_id=? AND request_key=?",key).fetchone()
+        values = (data['title'],data['body'],encoded)
+        if row:
+            if tuple(row)[1:] != values:
+                raise api.ApiError(409,'SUMMARY_CHANGED','같은 저장 요청의 내용이 변경됐습니다.')
+            return 200, {"id":row['id']}
+        record = conn.execute("INSERT INTO saved_room_summaries(conversation_id,author_id,request_key,title,body,source_ids) "
+                              "VALUES(?,?,?,?,?,?)", key+values)
+        return 201, {"id":record.lastrowid}
+
+
 def handle_get(db, path, query, uid):
+    if ids := api.resource_ids("conversations/"+api.ID+"/ai/history", path):
+        return 200, room_history(db,*ids,uid)
     if ids := api.resource_ids('ai/preferences', path):
         if query:
             raise api.invalid('조회 조건을 확인하세요.')
@@ -423,6 +473,8 @@ def handle_get(db, path, query, uid):
 
 
 def handle_post(db, path, uid, raw):
+    if ids := api.resource_ids("conversations/"+api.ID+"/ai/history", path):
+        return save_room_summary(db,*ids,uid,raw)
     if ids := api.resource_ids('ai/preferences', path):
         data = api.fields(raw, 'language', 'auto_translate')
         if not isinstance(data['language'], str) or data['language'] not in LANGUAGES or type(data['auto_translate']) is not bool:
