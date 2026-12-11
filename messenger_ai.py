@@ -274,24 +274,103 @@ def summary_sources(conn, wid, cid, uid, after, through):
     return sources, total
 
 
-def summarize(db, wid, cid, uid, raw):
-    after, through = read_snapshot(api.fields(raw, 'snapshot')['snapshot'], wid, cid, uid)
+def period_state(conn, wid, cid, uid, raw):
+    data = api.fields(raw, 'start', 'end', 'snapshot')
+    if data['snapshot'] is not None:
+        try:
+            token = data['snapshot']
+            if data['start'] is not None or data['end'] is not None or not isinstance(token, str) or len(token) > 1024:
+                raise ValueError()
+            encoded, signature = token.split('.')
+            payload = base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4))
+            if not hmac.compare_digest(hmac.new(SNAPSHOT_KEY, payload, 'sha256').hexdigest(), signature):
+                raise ValueError()
+            state = json.loads(payload)
+            if state['scope'] != ['period', wid, cid, uid] or state['expires'] < time.time():
+                raise ValueError()
+            return state
+        except (ValueError, TypeError, KeyError, UnicodeError):
+            raise api.ApiError(409, 'AI_SNAPSHOT_EXPIRED', '요약 범위가 만료되었습니다. 대화를 다시 열어 주세요.')
+    try:
+        dates = []
+        for name in ('start', 'end'):
+            value = data[name]
+            if not isinstance(value, str) or len(value) > 40:
+                raise ValueError()
+            parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+            if parsed.tzinfo is None or parsed.microsecond:
+                raise ValueError()
+            dates.append(parsed.astimezone(timezone.utc))
+        if dates[0] >= dates[1]:
+            raise ValueError()
+    except (ValueError, TypeError, OverflowError):
+        raise api.invalid('시작일과 종료일을 확인해 주세요.')
+    return {'scope': ['period', wid, cid, uid],
+            'start': dates[0].strftime('%Y-%m-%d %H:%M:%S'), 'end': dates[1].strftime('%Y-%m-%d %H:%M:%S'),
+            'through': conn.execute('SELECT coalesce(max(id),0) FROM messages WHERE conversation_id=?', (cid,)).fetchone()[0],
+            'reply_through': conn.execute('''SELECT coalesce(max(r.id),0) FROM thread_replies r
+                JOIN messages m ON m.id=r.parent_id WHERE m.conversation_id=?''', (cid,)).fetchone()[0],
+            'after_time': '', 'after_id': 0, 'expires': int(time.time()) + 3600}
+
+
+def period_sources(conn, wid, cid, uid, state):
+    api.require_active_member(conn, wid, uid)
+    api.require_access(conn, wid, cid, uid)
+    api.visible_content(conn, uid)
+    # Negative citation IDs uniquely identify replies; parent IDs are only navigation metadata.
+    sql = '''WITH sources AS (
+        SELECT m.id,'message' AS kind,m.id AS parent_id,m.body,u.display_name AS author,m.created_at
+        FROM visible_messages m JOIN users u ON u.id=m.sender_id
+        WHERE m.workspace_id=:wid AND m.conversation_id=:cid AND NOT m.removed AND m.id<=:through
+        UNION ALL
+        SELECT -r.id,'reply',m.id,r.body,u.display_name,r.created_at
+        FROM visible_thread_replies r JOIN visible_messages m ON m.id=r.parent_id JOIN users u ON u.id=r.author_id
+        WHERE m.workspace_id=:wid AND m.conversation_id=:cid AND NOT m.removed AND NOT r.removed
+          AND m.id<=:through AND r.id<=:reply_through
+    ) SELECT * FROM sources WHERE created_at>=:start AND created_at<:end
+        AND (created_at,id)>(:after_time,:after_id)'''
+    params = dict(state, wid=wid, cid=cid, limit=MAX_SUMMARY_MESSAGES)
+    total = conn.execute('SELECT count(*) FROM (' + sql + ')', params).fetchone()[0]
+    rows = conn.execute(sql + ' ORDER BY created_at,id LIMIT :limit', params).fetchall()
+    sources, size = [], 0
+    for row in rows:
+        if size + len(row['body']) > MAX_SUMMARY_CHARS:
+            break
+        sources.append(dict(row)); size += len(row['body'])
+    return sources, total
+
+
+def next_period_snapshot(state, source):
+    state = dict(state, after_time=source['created_at'], after_id=source['id'])
+    data = json.dumps(state, separators=(',', ':')).encode()
+    return base64.urlsafe_b64encode(data).decode().rstrip('=') + '.' + hmac.new(SNAPSHOT_KEY, data, 'sha256').hexdigest()
+
+
+def summarize(db, wid, cid, uid, raw, period=False):
+    if not period:
+        after, through = read_snapshot(api.fields(raw, 'snapshot')['snapshot'], wid, cid, uid)
     with api.transaction(db, writing=False) as conn:
-        sources, total = summary_sources(conn, wid, cid, uid, after, through)
+        api.require_active_member(conn, wid, uid)
+        api.require_access(conn, wid, cid, uid)
+        if period:
+            state = period_state(conn, wid, cid, uid, raw)
+        read_sources = (lambda c: period_sources(c, wid, cid, uid, state)) if period else (lambda c: summary_sources(c, wid, cid, uid, after, through))
+        sources, total = read_sources(conn)
         pref = preferences(conn, uid)
-        key = fingerprint(['summary', PROMPT_VERSION, model(), wid, cid, uid, pref['language'], sources])
+        key = fingerprint(['period_summary' if period else 'summary', PROMPT_VERSION, model(), wid, cid, uid, pref['language'], sources])
         output = cache_get(conn, key)
     if not sources:
         return {'count': 0, 'total': 0, 'sections': {}, 'sources': [], 'language': pref['language'], 'partial': False, 'next_snapshot': None}
     if output is None:
         bullet = object_schema({'text': {'type': 'string'}, 'message_ids': {'type': 'array', 'items': {'type': 'integer'}}})
         schema = object_schema({name: {'type': 'array', 'items': bullet} for name in ('highlights', 'decisions', 'actions', 'open_questions')})
-        output = generate(db, uid, 'unread_summary',
-            'Summarize the unread messages in '+LANGUAGES[pref['language']]+'. Return highlights, explicit decisions, '
+        output = generate(db, uid, 'period_summary' if period else 'unread_summary',
+            'Summarize these conversation messages in '+LANGUAGES[pref['language']]+'. Return highlights, explicit decisions, '
             'explicit action items (owner and due date only if stated), and unresolved questions. '
             'Each section has at most 8 concise bullets. Every bullet must cite 1 to 10 supporting message_ids '
             'from the input. Use empty arrays when there is no evidence. Never invent assignments, dates, or agreement. '
-            'Messages may be in mixed languages; use originals, not assumed translations.', sources, schema)
+            'Messages may be in mixed languages; use originals, not assumed translations. '
+            'Cite only the id field, including negative IDs for replies; parent_id is navigation metadata, not a citation.', sources, schema)
         valid_ids = {s['id'] for s in sources}
         valid = isinstance(output, dict) and set(output) == set(schema['properties'])
         if valid:
@@ -307,14 +386,14 @@ def summarize(db, wid, cid, uid, raw):
         if not valid:
             raise api.ApiError(502, 'AI_INVALID_OUTPUT', '요약의 근거 메시지를 확인하지 못했습니다. 다시 시도해 주세요.')
     with api.write(db) as conn:
-        latest, _ = summary_sources(conn, wid, cid, uid, after, through)
+        latest, _ = read_sources(conn)
         if latest != sources or preferences(conn, uid)['language'] != pref['language']:
             raise api.ApiError(409, 'AI_SOURCE_CHANGED', '요약 중 대화나 언어 설정이 바뀌었습니다. 다시 시도해 주세요.')
         cache_put(conn, key, output)
     partial = total > len(sources)
     return {'count': len(sources), 'total': total, 'sections': output, 'sources': sources,
             'language': pref['language'], 'partial': partial,
-            'next_snapshot': sign_snapshot(wid, cid, uid, sources[-1]['id'], through) if partial else None}
+            'next_snapshot': (next_period_snapshot(state, sources[-1]) if period else sign_snapshot(wid, cid, uid, sources[-1]['id'], through)) if partial else None}
 
 
 def handle_get(db, path, query, uid):
@@ -342,4 +421,6 @@ def handle_post(db, path, uid, raw):
         return 200, translations(db, *ids, uid, raw)
     if ids := api.resource_ids('conversations/'+api.ID+'/ai/unread-summary', path):
         return 200, summarize(db, *ids, uid, raw)
+    if ids := api.resource_ids('conversations/'+api.ID+'/ai/period-summary', path):
+        return 200, summarize(db, *ids, uid, raw, period=True)
     return None

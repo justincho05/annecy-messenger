@@ -32,7 +32,7 @@
     h.textContent = title; h.id = id + '-title'; d.setAttribute('aria-labelledby', h.id); d.append(h); document.body.append(d); return d;
   }
   let owner = '', prefs = null, generation = 0, visit = 0, snapshot = null, prefRequest = null;
-  let translating = false, cooldown = 0, timer = null, summaryBusy = false;
+  let translating = false, cooldown = 0, timer = null, summaryBusy = false, summaryCount = 0;
   const cache = new Map(), rendered = new Map();
   const words = () => [uiText("주요 내용"), uiText("결정된 내용"), uiText("해야 할 일"), uiText("확인이 필요한 내용"), uiText("원문 보기"), uiText("원문 닫기"), uiText("요약할 안 읽은 메시지가 없습니다.")];
   const settings = dialog(uiText("언어 및 번역"), 'ai-settings'), form = make('form'), language = make('fieldset'), auto = make('input');
@@ -52,20 +52,36 @@
   const nav = button(uiText("언어 및 번역"), openSettings); nav.className = 'featureNav'; setControlIcon(nav, 'language', uiText("언어 및 번역"), true);
   nav.id = 'openLanguageSettings';
   $('.workspaceNav').insertBefore(nav, $('#openSearch'));
-  const summaryButton = button(uiText("안 읽은 메시지 요약"), openSummary); setControlIcon(summaryButton, 'sparkle', uiText("안 읽은 메시지 요약"), true);
+  const summaryButton = button(uiText("대화 요약"), openSummary); setControlIcon(summaryButton, 'sparkle', uiText("대화 요약"), true);
   summaryButton.id = 'summarizeUnread';
   const serviceState = make('span'); serviceState.className = 'aiServiceState'; serviceState.setAttribute('role', 'status');
   const retry = button(uiText("번역 다시 시도"), () => { cooldown = 0; serviceState.textContent = ''; retry.hidden = true; schedule(); }); retry.hidden = true;
   retry.id = 'retryAITranslation';
   $('.featureTools').append(summaryButton, serviceState, retry);
-  const summaryDialog = dialog(uiText("안 읽은 메시지 요약"), 'ai-summary');
+  const summaryDialog = dialog(uiText("대화 요약"), 'ai-summary');
+  const rangeLabel = make('label'), range = make('select'), dateFields = make('div');
+  range.id = 'ai-summary-range'; rangeLabel.textContent = uiText("요약 범위"); rangeLabel.append(range);
+  for (const [value, text] of [['unread', uiText("안 읽은 메시지")], ['today', uiText("오늘")], ['week', uiText("최근 7일")], ['custom', uiText("기간 선택")]]) {
+    const option = make('option'); option.value = value; option.textContent = text; range.append(option);
+  }
+  dateFields.className = 'aiSummaryDates'; dateFields.hidden = true;
+  const startDate = make('input'), endDate = make('input');
+  for (const [input, text] of [[startDate, uiText("시작일")], [endDate, uiText("종료일")]]) {
+    input.type = 'date'; const label = make('label'); label.textContent = text; label.append(input); dateFields.append(label);
+  }
+  const rangeHint = paragraph('', 'aiHint'), resultRange = paragraph('', 'aiSummaryRange');
+  const summaryHelp = make('details'), summaryHelpTitle = make('summary');
+  summaryHelp.className = 'aiSummaryHelp'; summaryHelpTitle.textContent = uiText("요약 안내");
+  summaryHelp.append(summaryHelpTitle, paragraph(uiText("기간 요약에는 내가 보낸 메시지와 답글도 포함됩니다. 안 읽은 메시지 요약에는 답글이 포함되지 않습니다. 첨부파일 내용은 제외됩니다. 선택한 메시지와 작성자 이름·시각이 OpenAI로 전송됩니다. 결과는 나에게만 보이며 원문을 확인해 주세요."), 'aiHint'));
   const summaryStatus = paragraph(''); summaryStatus.setAttribute('role', 'status');
   const summaryContent = make('div'); summaryContent.className = 'aiSummaryContent';
   const summaryControls = make('div'); summaryControls.className = 'controls';
-  const summarizeButton = button(uiText("요약하기"), () => runSummary(snapshot?.token, false));
+  const summarizeButton = button(uiText("요약하기"), () => runSummary(null, false));
   const nextButton = button(uiText("다음 메시지 요약"), () => {}); nextButton.hidden = true;
   summaryControls.append(summarizeButton, nextButton, button(uiText("닫기"), () => summaryDialog.close()));
-  summaryDialog.append(paragraph(uiText("이 대화방에 들어올 때 안 읽었던 채팅 메시지를 요약합니다. 답글과 첨부파일 내용은 제외됩니다. 요약할 메시지와 작성자 이름·시각이 OpenAI에 전송됩니다. 요약은 나에게만 보이며, 원문으로 내용을 확인해 주세요."), 'aiHint'), summaryStatus, summaryContent, summaryControls);
+  summaryDialog.append(rangeLabel, dateFields, rangeHint, summaryHelp, resultRange, summaryStatus, summaryContent, summaryControls);
+  range.onchange = () => { setRangeDates(); clearSummary(); };
+  startDate.onchange = endDate.onchange = clearSummary;
 
   function restore() {
     for (const [p, item] of rendered) { p.classList.remove('aiSourceHidden'); item.node.remove(); }
@@ -140,7 +156,7 @@
   }
   function updateSummary() {
     summaryButton.disabled = !user || current === null;
-    summaryButton.setAttribute('aria-label', uiText("안 읽은 메시지 요약{0}", snapshot ? uiText(" · {0}개", snapshot.count) : ''));
+    summaryButton.setAttribute('aria-label', uiText("대화 요약"));
   }
   function page(data, cid) {
     if (!ensureAccount() || cid !== current) return;
@@ -207,23 +223,62 @@
       if (gen === generation && roomVisit === visit) { cooldown = Date.now() + 65000; serviceState.textContent = e.message; retry.hidden = false; }
     } finally { translating = false; schedule(); }
   }
+  function localDate(date) {
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  }
+  function setRangeDates() {
+    dateFields.hidden = range.value !== 'custom';
+    if (range.value === 'today' || range.value === 'week' || !startDate.value) {
+      const end = new Date(), start = new Date(end); if (range.value !== 'today') start.setDate(start.getDate() - 6);
+      startDate.value = localDate(start); endDate.value = localDate(end);
+    }
+  }
+  function periodRequest() {
+    if (!startDate.value || !endDate.value || startDate.value > endDate.value) throw new Error(uiText("시작일과 종료일을 확인해 주세요."));
+    const midnight = value => { const [y, m, d] = value.split('-').map(Number); const date = new Date(0); date.setFullYear(y, m - 1, d); date.setHours(0, 0, 0, 0); return date; };
+    const start = midnight(startDate.value), end = midnight(endDate.value); end.setDate(end.getDate() + 1);
+    return {start: start.toISOString(), end: end.toISOString(), snapshot: null};
+  }
+  function summaryReady() {
+    let valid = Boolean(snapshot?.count);
+    if (range.value !== 'unread') { try { periodRequest(); valid = true; } catch { valid = false; } }
+    summarizeButton.disabled = summaryBusy || !prefs?.available || !valid;
+    for (const input of [range, startDate, endDate]) input.disabled = summaryBusy;
+  }
+  function clearSummary() {
+    summaryCount = 0; summaryContent.replaceChildren(); resultRange.textContent = ''; nextButton.hidden = true;
+    rangeHint.textContent = range.value === 'unread' ? uiText("이 대화방에 들어올 때 안 읽었던 메시지를 요약합니다.") : uiText("{0} ~ {1} · 내 기기의 시간대 기준 · 답글 포함", startDate.value, endDate.value);
+    summaryStatus.textContent = prefs && !prefs.available ? uiText(prefs.reason) : range.value === 'unread' ? (snapshot?.count ? uiText("안 읽었던 메시지 {0}개 · 내 언어로 요약합니다.", snapshot.count) : words()[6]) : '';
+    if (range.value !== 'unread') { try { periodRequest(); } catch (e) { summaryStatus.textContent = e.message; } }
+    summaryReady();
+  }
   async function openSummary() {
+    if (summaryBusy) { summaryDialog.showModal(); return; }
+    range.value = snapshot?.count ? 'unread' : 'today'; setRangeDates(); clearSummary();
     summaryDialog.showModal(); summaryContent.replaceChildren(); nextButton.hidden = true;
     summaryStatus.textContent = uiText("설정을 확인하는 중…"); summarizeButton.disabled = true;
     try {
       const value = await loadPrefs(true); if (!value || !summaryDialog.open) return;
-      summaryStatus.textContent = !snapshot ? uiText("대화를 불러오는 중입니다. 잠시 후 다시 열어 주세요.") : !snapshot.count ? words(value.language)[6] : !value.available ? uiText(value.reason) : uiText("안 읽었던 메시지 {0}개 · 내 언어로 요약합니다.", snapshot.count);
-      summarizeButton.disabled = !snapshot?.count || !value.available || summaryBusy;
+      clearSummary();
     } catch (e) { summaryStatus.textContent = e.message; }
   }
   async function runSummary(token, append) {
-    if (!token || summaryBusy) return;
+    if (summaryBusy) return;
+    const period = range.value !== 'unread';
+    let request;
+    try { request = period ? (token ? {start: null, end: null, snapshot: token} : periodRequest()) : {snapshot: token || snapshot?.token}; }
+    catch (e) { summaryStatus.textContent = e.message; return; }
+    if (!period && !request.snapshot) return;
     const gen = generation, roomVisit = visit, cid = current; summaryBusy = true;
+    summaryReady();
+    if (!append) { summaryCount = 0; summaryContent.replaceChildren(); nextButton.hidden = true; resultRange.textContent = period ? uiText("{0} ~ {1}", startDate.value, endDate.value) : uiText("안 읽은 메시지"); }
     summarizeButton.disabled = true; nextButton.disabled = true; summaryStatus.textContent = uiText("대화를 요약하는 중…");
     try {
-      const result = await api(base + '/conversations/' + cid + '/ai/unread-summary', 'POST', { snapshot: token });
+      const result = await api(base + '/conversations/' + cid + (period ? '/ai/period-summary' : '/ai/unread-summary'), 'POST', request);
       if (gen !== generation || roomVisit !== visit || cid !== current) return;
       if (!append) summaryContent.replaceChildren();
+      if (result.count && (result.partial || append)) summaryContent.append(paragraph(uiText("{0} ~ {1}", summaryCount + 1, summaryCount + result.count) + ' · ' + uiText("대화 요약"), 'aiSummaryRange'));
+      summaryCount += result.count;
       const heading = words(result.language); summaryContent.lang = result.language; summaryContent.dir = 'auto';
       Object.entries(result.sections).forEach(([name, entries]) => {
         if (!entries.length) return;
@@ -232,24 +287,26 @@
         for (const entry of entries) {
           const li = make('li'); li.append(document.createTextNode(entry.text));
           for (const id of new Set(entry.message_ids)) {
-            const cite = button('↗ ' + id, () => {
+            const source = result.sources.find(s => s.id === id), parentId = source?.parent_id || id;
+            const cite = button('↗ ' + Math.abs(id), () => {
               summaryDialog.close();
-              const target = document.getElementById('message-' + id);
+              if (source?.kind === 'reply') { openThread(cid, parentId, Math.abs(id)); return; }
+              const target = document.getElementById('message-' + parentId);
               if (target) { target.classList.add('searchTarget'); target.scrollIntoView({ block: 'center' }); }
-              else selectRoom(cid, id);
+              else selectRoom(cid, parentId);
             });
-            cite.className = 'aiCitation'; cite.setAttribute('aria-label', uiText("근거 메시지 {0} 보기", id)); li.append(cite);
+            cite.className = 'aiCitation'; cite.setAttribute('aria-label', source?.kind === 'reply' ? uiText("근거 답글 {0} 보기", Math.abs(id)) : uiText("근거 메시지 {0} 보기", id)); li.append(cite);
           }
           ul.append(li);
         }
         section.append(h, ul); summaryContent.append(section);
       });
-      summaryStatus.textContent = !result.count ? heading[6] : uiText("{0}개 메시지를 요약했습니다.{1}", result.count, result.partial ? uiText(" 남은 {0}개는 이어서 요약할 수 있습니다.", result.total - result.count) : '');
+      summaryStatus.textContent = !summaryCount ? (period ? uiText("선택한 기간에 요약할 대화가 없습니다.") : heading[6]) : uiText("{0}개 메시지를 요약했습니다.{1}", summaryCount, result.partial ? uiText(" 남은 {0}개는 이어서 요약할 수 있습니다.", result.total - result.count) : '');
       if (result.count && !Object.values(result.sections).some(entries => entries.length)) summaryStatus.textContent += uiText(" 정리할 결정이나 할 일이 없습니다.");
       nextButton.hidden = !result.next_snapshot; nextButton.onclick = () => runSummary(result.next_snapshot, true);
     } catch (e) { if (gen === generation && roomVisit === visit) summaryStatus.textContent = e.message; }
     finally {
-      if (gen === generation && roomVisit === visit) { summaryBusy = false; summarizeButton.disabled = !snapshot?.count || !prefs?.available; nextButton.disabled = false; }
+      if (gen === generation && roomVisit === visit) { summaryBusy = false; summaryReady(); nextButton.disabled = false; }
     }
   }
   $('#feed').addEventListener('scroll', schedule, { passive: true });

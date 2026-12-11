@@ -220,6 +220,116 @@ class MessengerAITest(unittest.TestCase):
         with patch.object(ai, 'generate', side_effect=change):
             self.assertEqual(self.summarize(token)[0], 409)
 
+    def dated_message(self, stamp, body='Dated message', uid=1, parent=None):
+        import uuid
+        with api.write(self.db) as conn:
+            if parent is not None:
+                return conn.execute('INSERT INTO thread_replies(parent_id,author_id,request_key,body,created_at) VALUES(?,?,?,?,?)',
+                                    (parent, uid, str(uuid.uuid4()), body, stamp)).lastrowid
+            return conn.execute('INSERT INTO messages(workspace_id,conversation_id,sender_id,client_message_id,body,created_at) VALUES(1,?,?,?,?,?)',
+                                (self.room, uid, str(uuid.uuid4()), body, stamp)).lastrowid
+
+    def period(self, start='2026-12-11T00:00:00+09:00', end='2026-12-12T00:00:00+09:00', token=None, uid=2, **kwargs):
+        data = {'start': None if token else start, 'end': None if token else end, 'snapshot': token}
+        return self.post(f'conversations/{self.room}/ai/period-summary', data, uid=uid, **kwargs)
+
+    def test_period_uses_local_day_boundaries_includes_own_and_replies(self):
+        before = self.dated_message('2026-12-10 14:59:59', 'Outside period')
+        start = self.dated_message('2026-12-10 15:00:00', 'Own read message', uid=2)
+        reply = self.dated_message('2026-12-10 15:00:00', 'Reply to an older parent', parent=before)
+        last = self.dated_message('2026-12-11 14:59:59', 'Last second')
+        self.dated_message('2026-12-11 15:00:00', 'Next day')
+        api.mark_read(self.db, 1, self.room, 2, last)
+        with patch.object(ai, 'generate', side_effect=self.fake_summary) as provider:
+            status, result = self.period()
+            self.assertEqual(status, 200)
+            self.assertEqual([s['id'] for s in result['sources']], [-reply, start, last])
+            self.assertEqual(result['sources'][0]['parent_id'], before)
+            self.assertEqual(provider.call_args.args[2], 'period_summary')
+            self.assertEqual(self.period()[1], result)
+            self.assertEqual(provider.call_count, 1)
+        # A 23-hour DST day is represented by the actual offsets at its two boundaries.
+        self.dated_message('2026-03-08 05:00:00', 'DST start')
+        self.dated_message('2026-03-09 03:59:59', 'DST end')
+        self.dated_message('2026-03-09 04:00:00', 'Next DST day')
+        with patch.object(ai, 'generate', side_effect=self.fake_summary):
+            self.assertEqual(self.period('2026-03-08T00:00:00-05:00', '2026-03-09T00:00:00-04:00')[1]['count'], 2)
+
+    def test_period_permissions_invalid_dates_and_empty_range(self):
+        self.dated_message('2026-12-11 00:00:00')
+        path = f'/api/workspaces/1/conversations/{self.room}/ai/period-summary'
+        with patch.object(ai, 'generate') as provider:
+            self.assertEqual(api.route_post(self.db, path, None, None, b'{}')[0], 401)
+            self.assertEqual(self.period(csrf='wrong')[0], 403)
+            for uid in (3, 4): self.assertEqual(self.period(uid=uid)[0], 404)
+            for start, end in [(None, None), ([], 'bad'), ('2026-12-11', '2026-12-12'),
+                               ('2026-12-11T00:00:00Z', '2026-12-11T00:00:00Z'),
+                               ('2026-12-12T00:00:00Z', '2026-12-11T00:00:00Z'),
+                               ('2026-02-30T00:00:00Z', '2026-03-01T00:00:00Z')]:
+                self.assertEqual(self.period(start, end)[0], 422)
+            for token in ('bad', 'a'*1100, self.snapshot()['token']):
+                self.assertEqual(self.period(token=token)[0], 409)
+            status, empty = self.period('2020-01-01T00:00:00Z', '2020-01-02T00:00:00Z')
+            self.assertEqual((status, empty['count'], empty['next_snapshot']), (200, 0, None))
+            provider.assert_not_called()
+
+    def test_period_hides_deleted_content_and_rechecks_after_generation(self):
+        parent = self.dated_message('2026-12-11 00:00:00', 'Visible parent')
+        reply = self.dated_message('2026-12-11 00:01:00', 'Hidden reply', parent=parent)
+        hidden = self.dated_message('2026-12-11 00:00:00', 'Hidden parent')
+        self.dated_message('2026-12-11 00:02:00', 'Hidden parent reply', parent=hidden)
+        deleted = self.dated_message('2026-12-11 00:00:00', 'Deleted message')
+        api.modify_content(self.db, 1, self.room, reply, 2, 'thread_replies', 'hide', {})
+        api.modify_content(self.db, 1, self.room, hidden, 2, 'messages', 'hide', {})
+        with api.write(self.db) as conn:
+            conn.execute("INSERT INTO content_changes VALUES('messages',?,NULL)", (deleted,))
+        with patch.object(ai, 'generate', side_effect=self.fake_summary):
+            self.assertEqual([s['id'] for s in self.period()[1]['sources']], [parent])
+        api.modify_content(self.db, 1, self.room, parent, 1, 'messages', 'edit', {'body': 'New version'})
+        def change(*args):
+            api.modify_content(self.db, 1, self.room, parent, 2, 'messages', 'hide', {})
+            return self.fake_summary(*args)
+        with patch.object(ai, 'generate', side_effect=change):
+            self.assertEqual(self.period()[0], 409)
+        self.dated_message('2026-12-11 01:00:00', 'Before permission revoked')
+        def revoke(*args):
+            api.remove_member(self.db, 1, self.room, 1, 2)
+            return self.fake_summary(*args)
+        with patch.object(ai, 'generate', side_effect=revoke):
+            self.assertEqual(self.period()[0], 404)
+
+    def test_period_pagination_freezes_new_content_and_scopes_tokens(self):
+        parent = self.dated_message('2026-12-11 00:00:00', 'A' * 1500)
+        reply = self.dated_message('2026-12-11 00:01:00', 'B' * 1500, parent=parent)
+        last = self.dated_message('2026-12-11 00:02:00', 'C' * 1500)
+        with patch.object(ai, 'MAX_SUMMARY_CHARS', 2000), patch.object(ai, 'generate', side_effect=self.fake_summary):
+            _, first = self.period()
+            self.assertEqual((first['count'], first['total'], first['partial']), (1, 3, True))
+            token = first['next_snapshot']
+            self.dated_message('2026-12-11 00:01:30', 'Arrived later')
+            self.dated_message('2026-12-11 00:01:30', 'New reply', parent=parent)
+            _, second = self.period(token=token)
+            _, third = self.period(token=second['next_snapshot'])
+            self.assertEqual([s['id'] for result in (first, second, third) for s in result['sources']], [parent, -reply, last])
+            self.assertIsNone(third['next_snapshot'])
+        with patch.object(ai, 'generate') as provider:
+            self.assertEqual(self.period(token=token + 'bad')[0], 409)
+            self.assertEqual(self.period(token=token, uid=1)[0], 409)
+            other = api.create_channel(self.db, 1, 2, 'Other period', 'private')['id']
+            self.assertEqual(self.post(f'conversations/{other}/ai/period-summary', {'start': None, 'end': None, 'snapshot': token})[0], 409)
+            with patch.object(ai.time, 'time', return_value=ai.time.time() + 3601):
+                self.assertEqual(self.period(token=token)[0], 409)
+            with patch.object(ai, 'SNAPSHOT_KEY', b'restarted'):
+                self.assertEqual(self.period(token=token)[0], 409)
+            provider.assert_not_called()
+
+    def test_period_rejects_invented_reply_citations(self):
+        parent = self.dated_message('2026-12-11 00:00:00')
+        self.dated_message('2026-12-11 00:01:00', parent=parent)
+        invalid = {'highlights': [{'text': 'Unsupported', 'message_ids': [-999999]}], 'decisions': [], 'actions': [], 'open_questions': []}
+        with patch.object(ai, 'generate', return_value=invalid):
+            self.assertEqual(self.period()[0], 502)
+
     def test_quotas_and_concurrency(self):
         with patch.dict(os.environ, {'CHAT_AI_DAILY_REQUEST_LIMIT': '2'}):
             ai.reserve_request(self.db, 1)
