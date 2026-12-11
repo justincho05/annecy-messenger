@@ -384,7 +384,7 @@ class Chat(BaseHTTPRequestHandler):
         path,_,query=self.path.partition("?")
         if path == "/app-version":
             return self.reply(200, self.server.maintenance.version())
-        if path in ("/features.js", "/ui-icons.js", "/room-summaries.js"):
+        if path in ("/features.js", "/ui-icons.js", "/room-summaries.js", "/chat-language.js"):
             return self.reply(200, (ROOT/path[1:]).read_bytes(), content_type="text/javascript; charset=utf-8")
         note_file=re.fullmatch(r"/api/workspaces/1/note-files/([1-9][0-9]{0,17})",path)
         if note_file:return self.download_note_file(int(note_file[1]))
@@ -408,8 +408,10 @@ class Chat(BaseHTTPRequestHandler):
                     WHERE w.workspace_id=1 AND w.status='active' AND u.id<>? ORDER BY u.display_name
                 """, (session.user_id,)).fetchall()
                 login=conn.execute("SELECT login_id FROM users WHERE id=?",(session.user_id,)).fetchone()[0]
+                from chat_translation import preference
+                language=preference(conn,session.user_id)
                 admin=is_workspace_admin(conn,1,session.user_id)
-            return self.reply(200, dict(id=session.user_id,workspace_admin=admin,me=name, login=login, csrf=session.csrf_token, peers=peers))
+            return self.reply(200, dict(language=language,id=session.user_id,workspace_admin=admin,me=name, login=login, csrf=session.csrf_token, peers=peers))
         self.reply(*route_get(DB, self.path, session))
 
     def do_POST(self):

@@ -1,0 +1,48 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import messenger_api as api
+import server
+
+
+class ChatLanguageTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.db = Path(tmp.name) / "chat.sqlite3"
+        with patch.object(server, "DB", self.db):
+            server.initialize()
+        with api.write(self.db) as conn:
+            for uid in (1, 2, 3):
+                conn.execute("INSERT INTO users VALUES(?,?,?,?)", (uid, str(uid), str(uid), "test"))
+                conn.execute("INSERT INTO workspace_members VALUES(1,?,'active')", (uid,))
+        self.room = api.open_dm(self.db, 1, 1, 2)[1]["id"]
+        self.mid = api.send_message(self.db, 1, self.room, 1, "sample", "안녕하세요")[1]["id"]
+
+    def post(self, uid, path, data):
+        return api.route_post(self.db, "/api/workspaces/1/" + path, api.Session(uid,"csrf"),
+                              "csrf", json.dumps(data).encode())
+
+    def translation(self, uid):
+        return self.post(uid, f"conversations/{self.room}/translation", {"kind":"messages","id":self.mid})
+
+    def test_language_and_visibility(self):
+        self.assertEqual(self.post(2, "display-language", {"language":"fr"})[0], 200)
+        with patch("chat_translation.translate", return_value="Bonjour") as translate:
+            self.assertEqual(self.translation(3)[0], 404)
+            translate.assert_not_called()
+            self.assertEqual(self.translation(2), (200, {"original":"안녕하세요","translated":"Bonjour","language":"fr"}))
+            translate.assert_called_once_with("안녕하세요","fr")
+            self.assertEqual(self.translation(1)[1]["language"], "ko")
+            api.modify_content(self.db, 1, self.room, self.mid, 2, "messages", "hide", {})
+            self.assertEqual(self.translation(2)[0], 404)
+
+    def test_edit_during_translation(self):
+        def change(_text, _language):
+            api.modify_content(self.db, 1, self.room, self.mid, 1, "messages", "edit", {"body":"수정"})
+            return "Old translation"
+        with patch("chat_translation.translate", side_effect=change):
+            self.assertEqual(self.translation(2)[0], 409)

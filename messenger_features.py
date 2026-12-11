@@ -5,6 +5,7 @@ from urllib.parse import parse_qsl
 
 import messenger_api as api
 import room_summaries as summaries
+import chat_translation
 
 
 def preferences(conn, uid):
@@ -123,6 +124,10 @@ def handle_get(db, path, query, uid):
 
 
 def handle_post(db, path, uid, raw):
+    if ids := api.resource_ids("display-language",path):
+        return 200, chat_translation.set_language(db,*ids,uid,api.fields(raw,"language")["language"])
+    if ids := api.resource_ids("conversations/"+api.ID+"/translation",path):
+        return 200, chat_translation.render(db,*ids,uid,api.fields(raw,"kind","id"))
     if ids := api.resource_ids("conversations/"+api.ID+"/summary-draft",path):
         return 200, summaries.draft(db,*ids,uid,api.fields(raw,"mode","start","end","keys"))
     if ids := api.resource_ids("conversations/"+api.ID+"/summaries",path):
