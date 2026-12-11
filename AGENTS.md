@@ -2,25 +2,14 @@
 
 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md), 명령은 [작업 안내](docs/workflow-branch.md)를 따른다. Codex와 Claude Code에 같은 규칙을 적용한다.
 
-## 두 작업자에게 적용되는 기본값
+## 조규진 개인 실험의 기본 작업 규칙
 
-이 저장소를 연 두 작업자의 Codex 세션은 수정 요청을 받을 때마다 아래 작업 흐름을 기본으로 적용한다. 작업자는 바꿀 내용만 요청하면 된다. 각 컴퓨터에서는 작업자 본인의 쓰기 권한이 있는 GitHub 계정으로 PR을 올린다.
-
-## 승인과 완료 기준
-
-- 사용자는 요청한 수정을 검증하고 GitHub 공동 버전에 반영하는 작업을 계속 승인했다. 최신 main 받기 → 작업 브랜치 → 검사 → PR → 검사 성공 확인 → squash 병합 → 로컬 main 동기화까지 진행한다. 매번 업로드나 병합 허락을 다시 요청하지 않는다.
-- 기존 main 직접 push 방식은 PR 방식으로 대체한다. 보호 설정이 없어도 직접 push하거나 실패한 검사를 우회하지 않는다.
-- 실행 코드가 바뀌면 공동 작업자 컴퓨터의 테스트 서버 http://172.30.1.98:18769/ 에도 반영하고 확인해야 한다. 접근·재시작 방식이 없으면 GitHub 반영과 서버 미반영 상태를 구분해 보고한다. 로컬 미리보기를 이 서버의 배포 성공으로 설명하지 않는다.
-- 직원용 운영 서버 연결은 추후 별도 요청 때 진행한다. 서버 접근·실행 방식이 확인되지 않은 상태에서 임의로 배포하지 않는다.
-
-## 작업 흐름
-
-- 시작 때 `git status --short --branch`, `git fetch origin`으로 공동 작업자의 변경을 확인한다. 미커밋 작업을 보존하고 최신 main에서 feature/·fix/·chore/ 브랜치를 만든다.
-- 작업 하나에 브랜치 하나. 요청하지 않은 리팩터링·일괄 서식 변경을 섞지 않는다. 공용 파일 변경을 최소화하고 새 기능은 가능하면 별도 파일에 둔다.
-- PR 직전에 최신 origin/main을 반영하고 CONTRIBUTING의 안전 검사·Python 테스트·JavaScript 검사·diff 검사를 실행한다. 공개한 브랜치는 merge로 갱신한다.
-- PR에는 결과, 검증, DB·배포 영향, 충돌 해결을 적는다. 정확한 커밋의 GitHub test 성공과 최신 main 반영을 확인한 뒤 squash 병합한다.
-- 병합 직후 `git switch main`, `git pull --ff-only origin main`을 실행하고 로컬 HEAD와 원격 main이 같은지 확인한다. 테스트 서버 확인은 [서버 안내](docs/test-server.md)를 따른다.
-- 이 흐름은 작업 시작·완료 때 동기화한다. 다른 사람 PC의 미커밋 코드까지 실시간으로 공유된다고 설명하지 않는다.
+- 일반 수정 및 최신화 요청의 기준은 `experiment/justin`이다. 이 브랜치와 여기서 분기한 작업에서는 CONTRIBUTING.md 및 작업 안내의 브랜치 예시에도 이 기준을 적용한다.
+- 시작할 때 `git status --short --branch`와 `git fetch origin`으로 상태를 확인한다. 미커밋 변경을 보존하고 최신 `origin/experiment/justin`에서 요청 하나당 feature/, fix/, chore/ 작업 브랜치 하나를 만든다.
+- PR 직전에 최신 대상 브랜치를 반영하고 안전 검사, Python 테스트, JavaScript 검사, diff 검사를 실행한다. 공개한 작업 브랜치는 merge로 갱신한다.
+- 개인 PR은 `gh pr create --base experiment/justin`으로 올린다. 변경 내용, 검증 결과, DB·배포 영향과 충돌 해결 내용을 적는다. 최신 PR 커밋의 GitHub test 성공과 대상 브랜치 반영을 확인한 뒤 squash 병합한다.
+- 병합 후 `git switch experiment/justin`, `git pull --ff-only origin experiment/justin`을 실행하고 로컬 HEAD와 원격 커밋을 대조한다. 개인 변경의 공유 서버 배포는 별도로 요청받을 때 진행한다.
+- 조규진이 공동 버전 반영을 명시적으로 요청한 경우에만 최신 origin/main에서 작업 브랜치를 만들어 요청한 변경만 옮긴다. 개인용 AGENTS.md는 실험 브랜치에 유지한다. 공동 반영 PR은 main을 대상으로 동일한 검사와 squash 병합을 거치고 공동 배포 절차는 CONTRIBUTING.md를 따른다. 이후 개인 작업은 experiment/justin에서 이어간다.
 
 ## 충돌과 DB
 
