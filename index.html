@@ -1206,16 +1206,21 @@ noteFiles.onchange=()=>{$('#noteFileSummary').textContent=Array.from(noteFiles.f
 noteForm.addEventListener('reset',()=>{$('#noteFileSummary').textContent=''});
 async function renderReceivedBody(container,note){
  const body=make('div'),owner=user;
- body.style.whiteSpace='pre-wrap';body.textContent=note.body;container.prepend(body);
  if(!note.body)return;
+ body.style.whiteSpace='pre-wrap';container.prepend(body);
+ const status=make('div'),details=make('details'),label=make('summary'),original=make('div');
+ status.textContent=labelInLanguage('번역 중…');
+ label.textContent=labelInLanguage('원문 보기');original.textContent=note.body;
+ details.className='chatOriginal';details.append(label,original);body.append(status);
  try{
    const data=await api(base+'/notes/'+note.id+'/translation','POST',{});
-   if(owner!==user||!body.isConnected||data.language!==document.documentElement.lang||data.translated===note.body)return;
-   const translated=make('div'),details=make('details'),label=make('summary'),original=make('div');
-   translated.textContent=data.translated;original.textContent=note.body;
-   details.className='chatOriginal';label.textContent=labelInLanguage('원문 보기');
-   details.append(label,original);body.replaceChildren(translated,details)
- }catch{/* Keep the original readable if translation is unavailable. */}
+   if(owner!==user||!body.isConnected||data.language!==document.documentElement.lang)return;
+   status.textContent=data.translated;
+   if(data.translated!==note.body)body.append(details)
+ }catch{
+   if(owner!==user||!body.isConnected)return;
+   status.textContent=labelInLanguage('번역을 사용할 수 없습니다.');body.append(details)
+ }
 }
 function noteCard(note){
  const card=make('div'),who=make('strong'),time=make('time'),text=make('div');

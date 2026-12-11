@@ -50,6 +50,10 @@ class ChatLanguageTest(unittest.TestCase):
             translate.assert_not_called()
             self.assertEqual(self.post(2, path, {}), (200, {"original":"안녕하세요","translated":"Bonjour","language":"fr"}))
 
+    def test_weather_note_in_french(self):
+        from chat_translation import translate
+        self.assertEqual(translate("오늘은 날씨가 좋습니다.", "fr"), "Il fait beau aujourd’hui.")
+
     def test_edit_during_translation(self):
         def change(_text, _language):
             api.modify_content(self.db, 1, self.room, self.mid, 1, "messages", "edit", {"body":"수정"})
