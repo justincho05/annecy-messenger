@@ -9,13 +9,13 @@
   const action = (label, icon, run, visible = false) => {
     const b = make('button'); b.type = 'button'; setControlIcon(b, icon, label, visible); b.onclick = run; return b;
   };
-  const chat = action(uiText("메신저"), 'mail', () => field.focus(), true); chat.classList.add('workspaceCurrent');
+  const chat = action(uiText("메신저"), 'chat', () => field.focus(), true); chat.classList.add('workspaceCurrent');
   const assistant = action(uiText("AI 도우미"), 'sparkle', () => toggleTools(), true);
   assistant.setAttribute('aria-controls', 'workspaceTools');
   navigation.append(chat, action(uiText("쪽지함"), 'note', () => $('#openNotes').click(), true), assistant);
-  actions.append(action(uiText("언어 / Language"), 'language', () => $('#openLanguageSettings').click()),
+  actions.append(action(uiText("언어 및 번역"), 'language', () => $('#openLanguageSettings').click()),
     action(uiText("알림 설정"), 'settings', () => $('#openNotificationSettings').click()),
-    action(uiText("내 프로필 수정"), 'users', () => $('#myProfile').click()));
+    action(uiText("내 프로필 수정"), 'profile', () => $('#myProfile').click()));
   masthead.append(brand, navigation, actions); shell.before(masthead);
 
   // Keep the channel title in the header and its rename control available on mobile.
@@ -51,7 +51,7 @@
   const summary = $('#summarizeUnread'), service = toolbar.querySelector('.aiServiceState'), retry = $('#retryAITranslation');
   const summaryCard = card('summaryTool'); summaryCard.append(summary, hint(uiText("안 읽은 대화의 핵심 내용을 한눈에 확인하세요.")), service, retry);
   const languageCard = card('languageTool');
-  const languageAction = action(uiText("내 언어로 대화하기"), 'language', () => $('#openLanguageSettings').click(), true);
+  const languageAction = action(uiText("언어 및 번역"), 'language', () => $('#openLanguageSettings').click(), true);
   const languageState = make('div'); languageState.className = 'workspaceLanguageState';
   let languageName = uiLanguage;
   try { languageName = new Intl.DisplayNames([uiLocale], {type:'language'}).of(uiLocale); } catch {}

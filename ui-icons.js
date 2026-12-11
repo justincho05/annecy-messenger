@@ -1,28 +1,5 @@
-/* Local SVG controls: no external font, image, or icon service is required. */
+/* Lucide 1.90.0, bundled SVG sprite; license and provenance are in assets/icons and assets/sources.json. */
 (() => {
-  const paths = {
-    language: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M2 12h20M12 2c5 5 5 15 0 20-5-5-5-15 0-20'],
-    sparkle: ['M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z'],
-    search: ['M16 16l5 5', 'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0'],
-    bookmark: ['M6 3h12v18l-6-4-6 4z'],
-    pin: ['M8 3h8M9 3v6l-3 4v2h12v-2l-3-4V3M12 15v6'],
-    reply: ['M9 5l-6 6 6 6M3 11h10c5 0 8 3 8 8'],
-    more: ['M5 12h.01M12 12h.01M19 12h.01'],
-    reaction: ['M20 10a8 8 0 1 0-10 10M8 9h.01M14 9h.01M8 14c1.5 2 4.5 2 6 0M19 15v6M16 18h6'],
-    mail: ['M3 5h18v14H3zM3 6l9 7 9-7'],
-    note: ['M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5'],
-    bell: ['M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 21h4M12 2v2'],
-    settings: ['M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6'],
-    image: ['M3 3h18v18H3zM3 16l5-5 5 5 3-3 5 5M15 7h.01'],
-    users: ['M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0M5 21v-3a7 7 0 0 1 14 0v3M3 8a3 3 0 0 1 3-3M21 8a3 3 0 0 0-3-3M2 20v-3a5 5 0 0 1 2-4M22 20v-3a5 5 0 0 0-2-4'],
-    clip: ['M8 13l7-7a3 3 0 0 1 4 4L9 20a5 5 0 0 1-7-7L13 2M6 15l9-9'],
-    send: ['M3 3l18 9-18 9 4-9zM7 12h14'],
-    pencil: ['M4 16L16 4l4 4L8 20H4zM13 7l4 4'],
-    close: ['M5 5l14 14M19 5L5 19'],
-    plus: ['M12 4v16M4 12h16'],
-    menu: ['M4 6h16M4 12h16M4 18h16'],
-    logout: ['M10 3H4v18h6M9 12h12M17 8l4 4-4 4'],
-  };
   const css = document.createElement('style');
   css.textContent = `
     .saiControl{display:inline-flex;align-items:center;justify-content:center;gap:7px;vertical-align:middle;min-height:36px;line-height:1.3;border-radius:8px}
@@ -56,13 +33,13 @@
   `;
   document.head.append(css);
 
+  const iconNames = new Set(['language','sparkle','search','bookmark','pin','reply','more','reaction','mail','note','bell','settings','image','users','clip','send','pencil','close','plus','menu','logout','chat','profile','check','chevron','globe','lock','download','file']);
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    for (const [key, value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':name==='more'?'3':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false',class:'saiIcon'})) svg.setAttribute(key,value);
-    for (const d of paths[name] || paths.more) {
-      const path = document.createElementNS(svg.namespaceURI,'path');
-      path.setAttribute('d',d);svg.append(path);
-    }
+    for (const [key, value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false',class:'saiIcon'})) svg.setAttribute(key,value);
+    const use = document.createElementNS(svg.namespaceURI, 'use');
+    use.setAttribute('href', '/assets/icons/lucide.svg#' + (iconNames.has(name) ? name : 'more'));
+    svg.append(use);
     return svg;
   }
 
@@ -112,14 +89,14 @@
     const control=document.querySelector(selector);if(control)set(control,name,label,visible,retained);
   };
   decorate('#openNotes','mail',uiText("쪽지함"),true,[document.getElementById('noteBadge')]);
-  decorate('#openSearch','search',uiText("대화 검색"),true);
+  decorate('#openSearch','search',uiText("메시지 검색"),true);
   decorate('#openSaved','bookmark',uiText("저장한 메시지"),true);
   decorate('#enableMentionAlerts','bell',uiText("시스템 알림 켜기"),true);
-  decorate('#openPins','pin',uiText("고정 목록"));
-  decorate('#renameChannel','pencil',uiText("나에게 보이는 채널 이름 변경"));
+  decorate('#openPins','pin',uiText("고정 메시지"));
+  decorate('#renameChannel','pencil',uiText("채널 이름 변경"));
   decorate('#logout','logout',uiText("로그아웃"));
   decorate('#create','plus',uiText("채널 만들기"));
-  decorate('#newdm','plus',uiText("새 다이렉트 메시지"));
+  decorate('#newdm','plus',uiText("새 개인 메시지"));
   decorate('.menu','menu',uiText("대화 목록 열기"));
   // Preserve native file inputs and the unread-note badge when decorating their labels.
   for(const [id,label] of [['chatFiles',uiText("사진·파일 첨부")],['noteFiles',uiText("쪽지 파일 첨부")]]){

@@ -35,7 +35,7 @@
   let translating = false, cooldown = 0, timer = null, summaryBusy = false;
   const cache = new Map(), rendered = new Map();
   const words = () => [uiText("주요 내용"), uiText("결정된 내용"), uiText("해야 할 일"), uiText("확인이 필요한 내용"), uiText("원문 보기"), uiText("원문 닫기"), uiText("요약할 안 읽은 메시지가 없습니다.")];
-  const settings = dialog(uiText("언어 설정"), 'ai-settings'), form = make('form'), language = make('fieldset'), auto = make('input');
+  const settings = dialog(uiText("언어 및 번역"), 'ai-settings'), form = make('form'), language = make('fieldset'), auto = make('input');
   language.className = 'aiLanguages'; auto.id = 'ai-auto'; auto.type = 'checkbox';
   const languageLabel = make('legend'); languageLabel.textContent = uiText("내 언어");
   const languageOptions = make('div'); languageOptions.className = 'aiLanguageOptions';
@@ -49,16 +49,16 @@
     paragraph(uiText("나에게 보이는 언어만 바뀝니다. 원래 메시지는 바뀌지 않아요."), 'aiHint'),
     paragraph(uiText("자동 번역을 켜거나 요약을 누르면 해당 메시지의 텍스트가 OpenAI로 전송됩니다. 첨부파일 내용은 보내지 않습니다."), 'aiHint'),
     settingsStatus, controls); settings.append(form);
-  const nav = button(uiText("언어 / Language"), openSettings); nav.className = 'featureNav'; setControlIcon(nav, 'language', uiText("언어 / Language"), true);
+  const nav = button(uiText("언어 및 번역"), openSettings); nav.className = 'featureNav'; setControlIcon(nav, 'language', uiText("언어 및 번역"), true);
   nav.id = 'openLanguageSettings';
   $('.workspaceNav').insertBefore(nav, $('#openSearch'));
-  const summaryButton = button(uiText("안 읽은 대화 요약"), openSummary); setControlIcon(summaryButton, 'sparkle', uiText("안 읽은 대화 요약"), true);
+  const summaryButton = button(uiText("안 읽은 메시지 요약"), openSummary); setControlIcon(summaryButton, 'sparkle', uiText("안 읽은 메시지 요약"), true);
   summaryButton.id = 'summarizeUnread';
   const serviceState = make('span'); serviceState.className = 'aiServiceState'; serviceState.setAttribute('role', 'status');
   const retry = button(uiText("번역 다시 시도"), () => { cooldown = 0; serviceState.textContent = ''; retry.hidden = true; schedule(); }); retry.hidden = true;
   retry.id = 'retryAITranslation';
   $('.featureTools').append(summaryButton, serviceState, retry);
-  const summaryDialog = dialog(uiText("안 읽은 대화 요약"), 'ai-summary');
+  const summaryDialog = dialog(uiText("안 읽은 메시지 요약"), 'ai-summary');
   const summaryStatus = paragraph(''); summaryStatus.setAttribute('role', 'status');
   const summaryContent = make('div'); summaryContent.className = 'aiSummaryContent';
   const summaryControls = make('div'); summaryControls.className = 'controls';
@@ -140,7 +140,7 @@
   }
   function updateSummary() {
     summaryButton.disabled = !user || current === null;
-    summaryButton.setAttribute('aria-label', uiText("안 읽은 대화 요약{0}", snapshot ? uiText(" · {0}개", snapshot.count) : ''));
+    summaryButton.setAttribute('aria-label', uiText("안 읽은 메시지 요약{0}", snapshot ? uiText(" · {0}개", snapshot.count) : ''));
   }
   function page(data, cid) {
     if (!ensureAccount() || cid !== current) return;

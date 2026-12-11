@@ -31,7 +31,7 @@
  function button(text,run){const b=make('button');b.type='button';if(text===uiText("닫기")||text==='×')setControlIcon(b,'close',uiText("닫기"));else b.textContent=text;b.onclick=run;return b}
  function label(text,input){const l=make('label');l.append(text,input);return l}
  function select(items){const s=make('select');for(const [value,text] of items)s.add(new Option(text,value));return s}
- const modes=[['all',uiText("모든 새 메시지")],['mentions',uiText("나를 부른 메시지만")],['off',uiText("알림 끄기")]];
+ const modes=[['all',uiText("모든 새 메시지")],['mentions',uiText("멘션만")],['off',uiText("알림 끄기")]];
  let owner='',generation=0,prefs=null,notificationCursor=null,roomLive=null,lastRoom=null,lastHeartbeat=0,lastInput=0,lastVersion=0,working=false;
  const client=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
  let audio=null;
@@ -50,7 +50,7 @@
    showNotice(uiText("나를 부른 답장 · {0}", title(room)),uiText("{0}님이 나를 불렀습니다.", item.author),'reply-'+item.reply_id,()=>openMention(item))
  };
  const settings=dialog(uiText("알림 설정")),settingsForm=make('form'),mode=select(modes),sound=make('input'),quiet=select([['keep',uiText("현재 설정 유지")],['0',uiText("방해 금지 해제")],['3600',uiText("1시간 동안 끄기")],['28800',uiText("8시간 동안 끄기")]]);
- sound.type='checkbox';const quietState=make('p'),permissionState=make('p'),settingsStatus=make('p');settingsStatus.setAttribute('role','status');
+ settings.id='notificationSettings';sound.type='checkbox';const quietState=make('p'),permissionState=make('p'),settingsStatus=make('p');settingsStatus.setAttribute('role','status');
  const permission=button(uiText("컴퓨터 알림 켜기"),async()=>{try{prepareSound();if(!('Notification'in window)||!window.isSecureContext)throw Error(uiText("컴퓨터 알림은 보안 접속(HTTPS)에서 켤 수 있어요. 화면 안 알림은 계속 사용할 수 있습니다."));await Notification.requestPermission();renderPermission()}catch(e){settingsStatus.textContent=e.message}});
  function renderPermission(){permissionState.textContent=!('Notification'in window)?uiText("이 브라우저에서는 컴퓨터 알림을 지원하지 않습니다."):Notification.permission==='granted'?uiText("컴퓨터 알림이 켜져 있습니다."):Notification.permission==='denied'?uiText("브라우저의 사이트 설정에서 알림을 허용해 주세요."):uiText("컴퓨터 알림을 켜면 다른 화면을 보고 있을 때도 알려드립니다.")}
  const hint=make('small');hint.textContent=uiText("메신저를 열어 둔 동안 알림을 받을 수 있습니다. 방해 금지는 모든 채널 알림을 잠시 끕니다.");
@@ -60,11 +60,11 @@
  settingsForm.onsubmit=async e=>{e.preventDefault();saveSettings.disabled=true;try{if(sound.checked)prepareSound();const account=loginName,value=await api(base+'/notification-preferences','POST',{mode:mode.value,sound:sound.checked,quiet_until:quiet.value==='keep'?(prefs?.quiet_until||0):Number(quiet.value)?Math.floor(Date.now()/1000)+Number(quiet.value):0});if(account!==loginName)return;prefs=value;settings.close();$('#status').textContent=uiText("알림 설정을 저장했습니다.")}catch(err){settingsStatus.textContent=err.message}finally{saveSettings.disabled=false}};
  const selfButton=navButton(uiText("나와의 대화"));selfButton.onclick=async()=>{selfButton.disabled=true;const account=loginName;try{const r=await api(base+'/personal-conversation','POST',{});if(account!==loginName)return;await reloadLists();selectRoom(r.id)}catch(e){$('#status').textContent=e.message}finally{selfButton.disabled=false}};
  const toolbar=make('div');toolbar.className='featureTools';$('.top').after(toolbar);
- const mediaButton=button(uiText("사진·파일 모아보기"),()=>openMediaList()),channelNotice=button(uiText("이 대화 알림"),()=>openChannelNotifications()),peopleButton=button(uiText("접속 상태"),()=>{renderPeople();peopleDialog.showModal()});toolbar.append(mediaButton,channelNotice,peopleButton);
+ const mediaButton=button(uiText("사진 및 파일"),()=>openMediaList()),channelNotice=button(uiText("이 대화 알림"),()=>openChannelNotifications()),peopleButton=button(uiText("멤버 상태"),()=>{renderPeople();peopleDialog.showModal()});toolbar.append(mediaButton,channelNotice,peopleButton);
  mediaButton.id='openConversationMedia';channelNotice.id='openConversationNotifications';peopleButton.id='openConversationPresence';
- setControlIcon(mediaButton,'image',uiText("사진·파일 모아보기"));setControlIcon(channelNotice,'bell',uiText("이 대화 알림 설정"));setControlIcon(peopleButton,'users',uiText("접속 상태"));
+ setControlIcon(mediaButton,'image',uiText("사진 및 파일"));setControlIcon(channelNotice,'bell',uiText("이 대화 알림 설정"));setControlIcon(peopleButton,'users',uiText("멤버 상태"));
  const liveSummary=make('p'),typingSummary=make('p');liveSummary.id='liveSummary';typingSummary.id='typingSummary';typingSummary.setAttribute('aria-live','polite');toolbar.append(liveSummary);compose.before(typingSummary);
- const peopleDialog=dialog(uiText("참여자 접속 상태")),peopleList=make('div');peopleDialog.append(peopleList,button(uiText("닫기"),()=>peopleDialog.close()));
+ const peopleDialog=dialog(uiText("멤버 상태")),peopleList=make('div');peopleDialog.id='presenceDialog';peopleDialog.append(peopleList,button(uiText("닫기"),()=>peopleDialog.close()));
  function renderPeople(){peopleList.replaceChildren();for(const p of roomLive?.members||[]){const row=make('div'),name=make('span'),state=make('span');row.className='presenceRow';name.textContent=p.display_name+(p.id===roomLive.me?uiText(" (나)"):'');state.dataset.state=p.presence;state.textContent={online:uiText("● 온라인"),away:uiText("자리 비움"),offline:uiText("오프라인")}[p.presence];row.append(name,state);peopleList.append(row)}}
  function renderLive(data){
    roomLive=data;const others=data.members.filter(p=>p.id!==data.me),typing=others.filter(p=>p.typing),room=rooms.find(r=>r.id===current);
@@ -83,11 +83,12 @@
    }
    if(peopleDialog.open)renderPeople()
  }
- const channelDialog=dialog(uiText("이 대화 알림")),channelMode=select([['inherit',uiText("기본 알림 설정 따르기")],...modes]),channelStatus=make('p');let notifyRoom=null;
+ const channelDialog=dialog(uiText("이 대화 알림")),channelMode=select([['inherit',uiText("기본 알림 설정 따르기")],...modes]),channelStatus=make('p');let notifyRoom=null;channelDialog.id='conversationNotifications';
  const channelSave=button(uiText("저장"),async()=>{if(!notifyRoom)return;channelSave.disabled=true;const account=loginName;try{const p=await api(base+'/conversations/'+notifyRoom+'/notifications','POST',{mode:channelMode.value});if(account!==loginName)return;prefs=p;channelDialog.close();$('#status').textContent=uiText("이 대화의 알림 설정을 저장했습니다.")}catch(e){channelStatus.textContent=e.message}finally{channelSave.disabled=false}});
- channelDialog.append(label(uiText("알림 받기"),channelMode),channelStatus,channelSave,button(uiText("닫기"),()=>channelDialog.close()));
+  const channelControls=make('div');channelControls.className='controls';channelControls.append(channelSave,button(uiText("닫기"),()=>channelDialog.close()));
+  channelDialog.append(label(uiText("알림 받기"),channelMode),channelStatus,channelControls);
  async function openChannelNotifications(){notifyRoom=current;channelStatus.textContent='';channelMode.value=prefs?.channels[String(current)]||'inherit';channelDialog.showModal()}
- const mediaDialog=dialog(uiText("사진·파일 모아보기")),filters=make('div'),grid=make('div'),mediaStatus=make('p');filters.className='controls';grid.className='mediaGrid';mediaStatus.setAttribute('role','status');
+ const mediaDialog=dialog(uiText("사진 및 파일")),filters=make('div'),grid=make('div'),mediaStatus=make('p');mediaDialog.id='sharedMedia';filters.className='controls';grid.className='mediaGrid';mediaStatus.setAttribute('role','status');
  let mediaRoom=null,mediaType='all',mediaNext=null,mediaGeneration=0;
  for(const [value,text]of [['all',uiText("전체")],['image',uiText("사진")],['file',uiText("파일")]]){const b=button(text,()=>{mediaType=value;loadMedia(false)});b.dataset.kind=value;filters.append(b)}
  const mediaMore=button(uiText("더 보기"),()=>loadMedia(true));mediaMore.hidden=true;mediaDialog.append(filters,mediaStatus,grid,mediaMore,button(uiText("닫기"),()=>mediaDialog.close()));mediaDialog.onclose=()=>{mediaGeneration++};
