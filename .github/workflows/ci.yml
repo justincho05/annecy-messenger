@@ -46,6 +46,7 @@ jobs:
         run: |
           node scripts/check-javascript.mjs
           node scripts/test-ui-language.mjs
+          node scripts/test-ui-links.mjs
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'

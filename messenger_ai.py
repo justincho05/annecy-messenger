@@ -475,6 +475,9 @@ def handle_get(db, path, query, uid):
 def handle_post(db, path, uid, raw):
     if ids := api.resource_ids("conversations/"+api.ID+"/ai/history", path):
         return save_room_summary(db,*ids,uid,raw)
+    if ids := api.resource_ids('ai/search', path):
+        from messenger_ai_search import ask
+        return 200, ask(db, ids[0], uid, raw)
     if ids := api.resource_ids('ai/preferences', path):
         data = api.fields(raw, 'language', 'auto_translate')
         if not isinstance(data['language'], str) or data['language'] not in LANGUAGES or type(data['auto_translate']) is not bool:

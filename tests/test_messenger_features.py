@@ -73,6 +73,70 @@ class MessengerFeaturesTest(unittest.TestCase):
         self.assertEqual(self.get(1,"notification-preferences")[1]["mode"],"all")
         self.assertEqual(self.post(2,"notification-preferences",settings,csrf="bad")[0],403)
 
+    def test_master_mute_overrides_rooms_preserves_rules_and_unread(self):
+        public=api.create_channel(self.db,1,1,'Other','public')['id']
+        self.post(2,f'conversations/{self.room}/notifications',{'mode':'off'})
+        self.post(2,f'conversations/{public}/notifications',{'mode':'all'})
+        self.send('master-private')
+        wanted=self.send('master-public',room=public)
+        status,settings=self.post(2,'notification-preferences',{'mode':'off','sound':True,'quiet_until':0})
+        self.assertEqual(status,200)
+        self.assertEqual(self.get(2,'notifications?after=0')[1]['items'],[])
+        server.initialize()
+        self.assertEqual(self.get(2,'notification-preferences')[1],settings)
+        self.assertEqual(self.get(1,'notification-preferences')[1]['mode'],'all')
+        self.post(2,'notification-preferences',{'mode':'all','sound':True,'quiet_until':0})
+        self.assertEqual([n['id'] for n in self.get(2,'notifications?after=0')[1]['items']],[wanted])
+        self.assertEqual(self.get(2,'notification-preferences')[1]['channels'],{str(self.room):'off',str(public):'all'})
+        with api.transaction(self.db,writing=False) as conn:
+            self.assertEqual(conn.execute('SELECT count(*) FROM conversation_reads WHERE user_id=2').fetchone()[0],0)
+
+    def test_directory_contains_active_workspace_members_and_minimal_profiles(self):
+        with api.write(self.db) as conn:
+            conn.execute("INSERT INTO employee_profiles(user_id,department,job,phone,email) VALUES(1,'경영지원팀','매니저','private-phone','private-email')")
+            conn.execute("UPDATE workspace_members SET status='inactive' WHERE user_id=3")
+            conn.execute("INSERT INTO users VALUES(4,'outsider','외부 직원','private-password')")
+            conn.execute("INSERT INTO workspaces VALUES(2,'Other')")
+            conn.execute("INSERT INTO workspace_members VALUES(2,4,'active')")
+        status,result=self.get(2,'directory')
+        self.assertEqual(status,200)
+        self.assertEqual(result['company'],'주식회사 아네시')
+        self.assertEqual(result['me'],2)
+        self.assertIn(('대표이사','실장','베트남지사'),result['departments'])
+        self.assertNotIn(('대표이사','실장','베트남지사(IZEZE)'),result['departments'])
+        self.assertEqual({p['id'] for p in result['items']},{1,2})
+        for person in result['items']:
+            self.assertEqual(set(person),{'id','display_name','department','job','presence'})
+        first=next(p for p in result['items'] if p['id']==1)
+        self.assertEqual((first['department'],first['job']),('경영지원팀','매니저'))
+        self.assertEqual(self.get(3,'directory')[0],404)
+        self.assertEqual(self.get(4,'directory')[0],404)
+        self.assertEqual(self.get(2,'directory?user_id=4')[0],422)
+        self.assertEqual(api.route_get(self.db,'/api/workspaces/1/directory',None)[0],401)
+
+    def test_directory_department_updates_and_reuses_direct_chat(self):
+        profile={'display_name':'Minh','department':'베트남지사','job':'매니저','phone':'','email':'','portrait':''}
+        self.assertEqual(self.post(2,'my-profile/details',profile)[0],200)
+        person=next(p for p in self.get(1,'directory')[1]['items'] if p['id']==2)
+        self.assertEqual((person['display_name'],person['department']),('Minh','베트남지사'))
+        first=self.post(1,'direct-conversations',{'peer_id':2})
+        second=self.post(2,'direct-conversations',{'peer_id':1})
+        self.assertEqual(first[1]['id'],second[1]['id'])
+        self.assertEqual(self.post(1,'direct-conversations',{'peer_id':2},csrf='bad')[0],403)
+        with api.write(self.db) as conn:conn.execute("UPDATE workspace_members SET status='inactive' WHERE user_id=2")
+        self.assertEqual(self.post(1,'direct-conversations',{'peer_id':2})[0],404)
+        self.assertNotIn(2,{p['id'] for p in self.get(1,'directory')[1]['items']})
+
+    def test_directory_presence_does_not_depend_on_room_membership(self):
+        with patch('messenger_features.time.time',return_value=1000):
+            self.post(3,'presence',{'client_id':'directory-12345678','conversation_id':None,'active':True,'typing':False})
+            member=next(p for p in self.get(2,'directory')[1]['items'] if p['id']==3)
+            self.assertEqual(member['presence'],'online')
+        with patch('messenger_features.time.time',return_value=1050):
+            self.assertEqual(next(p for p in self.get(2,'directory')[1]['items'] if p['id']==3)['presence'],'away')
+        with patch('messenger_features.time.time',return_value=1100):
+            self.assertEqual(next(p for p in self.get(2,'directory')[1]['items'] if p['id']==3)['presence'],'offline')
+
     def test_notification_pagination_does_not_drop_unread_events(self):
         for n in range(105): self.send(str(n))
         _,first=self.get(2,"notifications?after=0")

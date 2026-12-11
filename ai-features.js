@@ -224,9 +224,9 @@
     if (text === item.body) return;
     const wrap = make('div'), translated = make('div'), meta = make('div'), original = make('div');
     wrap.className = 'aiTranslation'; translated.className = 'aiTranslatedText'; translated.dir = 'auto'; translated.lang = prefs.language;
-    translated.textContent = text; meta.className = 'aiTranslationMeta';
+    window.MessengerLinks.set(translated,text); meta.className = 'aiTranslationMeta';
     const label = make('span'); label.textContent = 'AI · ' + (prefs.languages[prefs.language] || prefs.language).split(' · ')[0];
-    original.id = 'ai-original-' + item.kind + '-' + item.id; original.className = 'aiOriginal'; original.dir = 'auto'; original.textContent = item.body; original.hidden = true;
+    original.id = 'ai-original-' + item.kind + '-' + item.id; original.className = 'aiOriginal'; original.dir = 'auto'; window.MessengerLinks.set(original,item.body); original.hidden = true;
     const toggle = button(words(prefs.language)[4], () => {
       original.hidden = !original.hidden; toggle.textContent = words(prefs.language)[original.hidden ? 4 : 5]; toggle.setAttribute('aria-expanded', String(!original.hidden));
     }); toggle.className = 'aiOriginalToggle'; toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-controls', original.id);
