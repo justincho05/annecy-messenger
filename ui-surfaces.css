@@ -157,6 +157,39 @@ html.noteWindow dialog.saiDialog{position:relative;inset:auto;width:100%;height:
 #roomActionsMenu #renameChannel{border-top:1px solid #e8edf4;border-radius:0 0 7px 7px;margin-top:3px;padding-top:11px}
 #roomActionsMenu #liveSummary{font-size:11px;color:#718099;padding:8px 10px 3px;margin:4px 0 0;border-top:1px solid #e8edf4}
 
+/* Replies stay attached to their parent without repeating its quoted bubble. */
+#messengerShell #messages .inlineReply{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;margin:7px 0 7px 4px;padding:4px 0 4px 10px;border-left:2px solid #cfddf0;min-width:0;max-width:65ch}
+#messengerShell #messages .inlineReply>strong{grid-column:1;grid-row:1;font-size:11px;font-weight:650;line-height:20px;color:#63758f}
+#messengerShell #messages .inlineReply>p{grid-column:1;grid-row:2;margin:0;padding:0;max-width:100%;font-size:14px;line-height:1.5;background:none;border:0;border-radius:0;box-shadow:none}
+#messengerShell #messages .inlineReply>.manageButton{grid-column:2;grid-row:1;margin:0;width:26px;height:26px;min-width:26px;min-height:26px;padding:5px;justify-self:end}
+#messengerShell #messages .inlineReply>.reactionStrip{grid-column:2;grid-row:2;justify-self:end;justify-content:flex-end;margin:0;max-width:138px}
+#messengerShell #messages .inlineReply .reactionStrip>.saiControl{width:26px;height:26px;min-height:26px;min-width:26px;padding:5px}
+#messengerShell #messages .inlineReply .aiTranslation{grid-column:1;grid-row:2}
+#messengerShell #messages .inlineReply .aiTranslatedText{padding:0;margin:0;font-size:14px;line-height:1.5;border:0;background:none;box-shadow:none}
+#messengerShell #messages .inlineReply .aiTranslationMeta{margin:0;font-size:10px;gap:4px}
+#messengerShell #messages .inlineReply .aiOriginalToggle{font-size:11px;min-height:24px;padding:2px}
+#messengerShell #messages .inlineComposer{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:end;margin:8px 0;padding:8px 10px;border:1px solid #cfddf0;border-left:2px solid #6e96da;border-radius:9px;background:#f7faff;max-width:65ch;min-width:0}
+#messengerShell .inlineComposer blockquote{grid-column:1/-1;margin:0;padding:0;border:0;color:#718099;font-size:11px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#messengerShell .inlineComposer textarea{min-height:36px;max-height:110px;margin:0;padding:7px 9px;resize:none;border-radius:7px;line-height:20px;font-size:14px;box-sizing:border-box}
+#messengerShell #messages .inlineComposer button.saiControl{width:32px;min-width:32px;height:36px;min-height:36px;margin:0;padding:7px}
+#messengerShell #messages .inlineComposer button[type=submit]{background:#356bd8;color:white}
+#ai-summary.saiDialog{width:min(420px,calc(100vw - 32px));max-height:min(640px,calc(100dvh - 100px))}
+#ai-summary .aiSummaryDates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ai-summary .aiSummaryDates[hidden]{display:none}
+#ai-summary .surfaceBody>label,#ai-summary .aiSummaryDates label{margin:0 0 10px;gap:5px}
+#ai-summary .aiHint{font-size:11px;line-height:1.6;margin:6px 0 10px}
+#ai-summary .aiSummaryHelp{font-size:11px;color:#718099;margin:0 0 14px}
+#ai-summary .aiSummaryHelp summary{cursor:pointer;width:fit-content;padding:3px 0}
+#ai-summary .aiSummaryRange{font-size:12px;font-weight:650;color:#45658f;margin:12px 0 2px}
+#ai-summary .aiSummaryContent section{display:block;min-height:0;padding:0;margin:14px 0 0;border:0;background:none;overflow:visible}
+#ai-summary .aiSummaryContent h3{font-size:13px;font-weight:700;margin:0 0 5px}
+#ai-summary .aiSummaryContent ul{margin:0;padding-inline-start:18px}
+#ai-summary .aiSummaryContent li{font-size:13px;line-height:1.7;margin:5px 0}
+#ai-summary .aiSummaryContent .aiCitation{padding:0 4px;min-height:24px;font-size:11px;border:0;background:#eff4fc;border-radius:5px;margin-inline-start:4px}
+@media(pointer:coarse){
+  #messengerShell #messages .inlineReply>.manageButton,#messengerShell #messages .inlineReply .reactionStrip>.saiControl,#messengerShell #messages .inlineComposer button.saiControl{min-width:36px;min-height:36px;width:36px;height:36px}
+}
+
 /* Apple HIG-inspired feedback: brief, reversible, and reduced-motion aware.
    These easing values are our web implementation, not Apple system constants. */
 :root{--motion-enter:220ms;--motion-press:110ms;--motion-ease:cubic-bezier(.2,.8,.2,1)}

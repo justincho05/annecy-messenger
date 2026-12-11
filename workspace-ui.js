@@ -37,7 +37,7 @@
   });
   const summaryCard = make('div'); summaryCard.className = 'aiMenuItem';
   const service = toolbar.querySelector('.aiServiceState'), retry = $('#retryAITranslation');
-  summaryCard.append(summary, hint(uiText("안 읽은 대화의 핵심 내용을 한눈에 확인하세요.")), service, retry);
+  summaryCard.append(summary, hint([uiText("안 읽은 메시지"), uiText("오늘"), uiText("최근 7일"), uiText("기간 선택")].join(' · ')), service, retry);
   panel.append(languageCard, summaryCard); document.body.append(panel);
   // Ordinary chat tools remain available from the channel's More menu.
   toolbar.hidden = true;

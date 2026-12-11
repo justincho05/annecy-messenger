@@ -630,13 +630,12 @@ function syncActivity(data){
    if(!parent)continue;
    const previous=document.getElementById('inline-reply-'+row.id);
    if(previous){previous.querySelector('p').dataset.removed=String(Boolean(row.removed));messageBody(previous.querySelector('p'),row.body);previous.querySelector('.manageButton').hidden=Boolean(row.removed);continue}
-   const item=make('div'),quote=make('blockquote'),author=make('strong'),body=make('p');
+   const item=make('div'),author=make('strong'),body=make('p');
    item.id='inline-reply-'+row.id;item.className='inlineReply';
-   quote.textContent=parent.querySelector('b').textContent+' · '+parent.querySelector('p').textContent.slice(0,80);
    author.textContent=row.author;messageBody(body,row.body);
    body.dataset.removed=String(Boolean(row.removed));
    const manage=manageButton(room,'replies',row.id,row.author,Date.parse(row.created_at.replace(' ','T')+'Z')/1000);
-   manage.hidden=Boolean(row.removed);item.append(quote,author,body,reactionStrip(room,'replies',row.id),manage);parent.lastElementChild.append(item)
+   manage.hidden=Boolean(row.removed);item.append(author,body,reactionStrip(room,'replies',row.id),manage);parent.lastElementChild.append(item)
  }
  for(const [kind,rows] of [['messages',data.message_reactions],['replies',data.reply_reactions]]){
    const byId=new Map();
@@ -656,15 +655,16 @@ function inlineComposer(room,id){
  document.querySelector('.inlineComposer')?.remove();
  const form=make('form'),quote=make('blockquote'),input=make('textarea'),send=make('button'),cancel=make('button');
  form.className='inlineComposer';quote.textContent=parent.querySelector('p').textContent.slice(0,80);
- input.setAttribute('aria-label',uiText("답장 내용"));input.maxLength=4000;input.required=true;input.value=drafts[key]||'';
- input.oninput=()=>saveDraft(key,input.value);send.textContent=uiText("답장 보내기");cancel.type='button';setControlIcon(cancel,'close',uiText("닫기"));cancel.onclick=()=>form.remove();
+ input.setAttribute('aria-label',uiText("답장 내용"));input.placeholder=uiText("답장 내용");input.rows=1;input.maxLength=4000;input.required=true;input.value=drafts[key]||'';
+ const resize=()=>{input.style.height='auto';input.style.height=Math.min(110,input.scrollHeight)+'px'};
+ input.oninput=()=>{saveDraft(key,input.value);resize()};setControlIcon(send,'send',uiText("답장 보내기"));send.type='submit';cancel.type='button';setControlIcon(cancel,'close',uiText("닫기"));cancel.onclick=()=>form.remove();
  let retry=null;form.onsubmit=async e=>{e.preventDefault();const body=input.value,author=user;if(send.disabled||!body.trim())return;
    if(retry?.body!==body)retry={body,key:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')};
    send.disabled=true;input.readOnly=true;
    try{await api(base+'/conversations/'+room+'/messages/'+id+'/reply','POST',retry);
      if(user===author&&drafts[key]===body)saveDraft(key,'');form.remove();await refresh()}
    catch(err){$('#status').textContent=err.message}finally{send.disabled=false;input.readOnly=false}};
- attachMentions(input);enableReplyEnter(input);form.append(quote,input,send,cancel);parent.lastElementChild.append(form);input.focus()
+ attachMentions(input);enableReplyEnter(input);form.append(quote,input,send,cancel);parent.lastElementChild.append(form);resize();input.focus()
 }
 const threadDialog=$('#thread'),replyInput=$('#replyForm textarea');
 let activeThread=null;
