@@ -112,14 +112,28 @@ def content(conn, wid, cid, uid, kind, item):
 
 def render(db,wid,cid,uid,data):
     args = (wid,cid,uid,data["kind"],api.user_id(data["id"]))
+    return render_content(db, content, args)
+
+
+def note_content(conn, wid, nid, uid):
+    api.require_active_member(conn, wid, uid)
+    row = conn.execute("""SELECT n.body FROM notes n JOIN note_recipients r ON r.note_id=n.id
+                          WHERE n.workspace_id=? AND n.id=? AND r.recipient_id=?""",
+                       (wid, nid, uid)).fetchone()
+    if row is None:
+        raise api.not_found()
+    return row[0], preference(conn, uid)
+
+
+def render_content(db, reader, args):
     with api.transaction(db,writing=False) as conn:
-        original,language=content(conn,*args)
+        original,language=reader(conn,*args)
     try:
         with engine_lock:
             translated=translate(original,language)
     except (ImportError,KeyError,OSError,RuntimeError,ValueError):
         raise api.ApiError(503,"TRANSLATION_UNAVAILABLE","번역을 사용할 수 없습니다.") from None
     with api.transaction(db,writing=False) as conn:
-        if content(conn,*args)!=(original,language):
+        if reader(conn,*args)!=(original,language):
             raise api.ApiError(409,"CONTENT_CHANGED","메시지 또는 언어가 변경되었습니다.")
     return {"original":original,"translated":translated,"language":language}
