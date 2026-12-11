@@ -1,25 +1,31 @@
-# 메신저 AI 작업자 지침
+# 고현우 개인 실험 버전의 메신저 AI 작업자 지침
 
-규칙은 [CONTRIBUTING.md](CONTRIBUTING.md), 명령은 [작업 안내](docs/workflow-branch.md)를 따른다. Codex와 Claude Code에 같은 규칙을 적용한다.
+사용자는 **고현우**, GitHub 계정은 **go6613**이다. `main`은 조규진님과 함께 쓰는 공동 버전이며, 고현우의 개인 실험 버전은 `experiment/go6613`이다. Codex와 Claude Code에 같은 규칙을 적용한다.
 
-## 두 작업자에게 적용되는 기본값
+공통 안전·검사 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md), 참고 명령은 [작업 안내](docs/workflow-branch.md)를 따른다. 단, 두 문서의 `main` 기본 작업 흐름보다 **이 파일의 개인 기준 브랜치·PR 대상·공동 반영 조건을 우선한다.** 이 지침을 기록하는 변경부터 아래 절차를 적용한다.
 
-이 저장소를 연 두 작업자의 Codex 세션은 수정 요청을 받을 때마다 아래 작업 흐름을 기본으로 적용한다. 작업자는 바꿀 내용만 요청하면 된다. 각 컴퓨터에서는 작업자 본인의 쓰기 권한이 있는 GitHub 계정으로 PR을 올린다.
+## 개인 실험 버전의 기본 규칙
+
+1. 일반적인 기능 수정이나 최신화 요청의 기준 브랜치는 `experiment/go6613`이다. 최신화는 이 브랜치를 받는 것이며, `main`이나 다른 사람의 실험 변경을 자동으로 합치는 뜻이 아니다.
+2. 수정할 때는 최신 `origin/experiment/go6613`에서 `feature/`, `fix/`, `chore/` 작업용 브랜치를 만든다. PR의 대상(`base`)을 반드시 `experiment/go6613`으로 명시하고 생성 결과에서도 확인한다. PR 작성 계정은 `go6613`을 사용한다.
+3. 해당 PR의 **최신 head 커밋**에서 CI `test`가 통과하고 최신 대상 브랜치가 반영되어 있으면 squash 병합한다. 직후 이 컴퓨터의 `experiment/go6613`도 최신화하고 로컬·GitHub 커밋이 같은지 확인한다.
+4. 사용자가 **“공동 버전에 반영해줘”**라고 명시했을 때만 합의한 변경으로 `main` 대상 PR을 만든다. 이때 최신 `origin/main`에서 별도 작업 브랜치를 만들고 합의한 변경만 옮긴다. 개인 실험 브랜치 전체나 이 개인 작업 규칙을 자동으로 공동 버전에 합치지 않는다. 조규진님의 `experiment/justin`은 수정·병합·push·삭제하지 않는다.
 
 ## 승인과 완료 기준
 
-- 사용자는 요청한 수정을 검증하고 GitHub 공동 버전에 반영하는 작업을 계속 승인했다. 최신 main 받기 → 작업 브랜치 → 검사 → PR → 검사 성공 확인 → squash 병합 → 로컬 main 동기화까지 진행한다. 매번 업로드나 병합 허락을 다시 요청하지 않는다.
-- 기존 main 직접 push 방식은 PR 방식으로 대체한다. 보호 설정이 없어도 직접 push하거나 실패한 검사를 우회하지 않는다.
-- 실행 코드가 바뀌면 공동 작업자 컴퓨터의 테스트 서버 http://172.30.1.98:18769/ 에도 반영하고 확인해야 한다. 접근·재시작 방식이 없으면 GitHub 반영과 서버 미반영 상태를 구분해 보고한다. 로컬 미리보기를 이 서버의 배포 성공으로 설명하지 않는다.
+- 요청한 개인 변경은 작업 브랜치 → 검사 → `experiment/go6613` 대상 PR → 최신 커밋 CI 성공 확인 → squash 병합 → 로컬 `experiment/go6613` 동기화까지 진행한다. 이 범위의 업로드나 병합 허락을 매번 다시 요청하지 않는다. 이전의 공동 버전 자동 반영 승인은 위의 명시적 요청 조건으로 대체한다.
+- `main`과 `experiment/go6613`에 수정 커밋을 직접 push하지 않는다. 보호 설정이 없어도 실패한 검사를 우회하지 않는다. 개인 기준 브랜치가 아직 없을 때만 최신 `origin/main`에서 `experiment/go6613`을 만들어 최초로 GitHub에 올린다. 이미 있으면 그대로 사용하고 다시 만들거나 덮어쓰지 않는다.
+- 개인 실험 변경은 공동 테스트 서버 http://172.30.1.98:18769/ 에 자동 배포하지 않는다. 명시적으로 승인된 공동 버전의 실행 코드 변경은 테스트 서버에도 반영하고 확인한다. 접근·재시작 방식이 없으면 GitHub 반영과 서버 미반영 상태를 구분해 보고한다. 로컬 미리보기를 이 서버의 배포 성공으로 설명하지 않는다.
 - 직원용 운영 서버 연결은 추후 별도 요청 때 진행한다. 서버 접근·실행 방식이 확인되지 않은 상태에서 임의로 배포하지 않는다.
 
 ## 작업 흐름
 
-- 시작 때 `git status --short --branch`, `git fetch origin`으로 공동 작업자의 변경을 확인한다. 미커밋 작업을 보존하고 최신 main에서 feature/·fix/·chore/ 브랜치를 만든다.
+- 시작 때 `git status --short --branch`와 현재 브랜치를 확인하고 `git fetch origin`으로 최신 브랜치 목록을 받는다. 미커밋 작업·미추적 파일·로컬의 미공유 커밋을 보존하고 강제 초기화나 덮어쓰기로 최신화하지 않는다. 다른 작업이 남아 있으면 별도 worktree 등으로 분리한다.
+- `experiment/go6613`으로 이동해 `git pull --ff-only origin experiment/go6613`을 실행한 뒤 최신 개인 기준에서 작업 브랜치를 만든다. 단순 최신화만 요청되어 수정할 내용이 없으면 빈 커밋이나 빈 PR을 만들지 않는다.
 - 작업 하나에 브랜치 하나. 요청하지 않은 리팩터링·일괄 서식 변경을 섞지 않는다. 공용 파일 변경을 최소화하고 새 기능은 가능하면 별도 파일에 둔다.
-- PR 직전에 최신 origin/main을 반영하고 CONTRIBUTING의 안전 검사·Python 테스트·JavaScript 검사·diff 검사를 실행한다. 공개한 브랜치는 merge로 갱신한다.
-- PR에는 결과, 검증, DB·배포 영향, 충돌 해결을 적는다. 정확한 커밋의 GitHub test 성공과 최신 main 반영을 확인한 뒤 squash 병합한다.
-- 병합 직후 `git switch main`, `git pull --ff-only origin main`을 실행하고 로컬 HEAD와 원격 main이 같은지 확인한다. 테스트 서버 확인은 [서버 안내](docs/test-server.md)를 따른다.
+- PR 직전에 최신 `origin/experiment/go6613`을 반영한다. 공개한 작업 브랜치는 merge로 갱신한다. 요청한 파일만 커밋한 뒤 `python -X utf8 scripts/check_pr_guards.py --base origin/experiment/go6613`, Python 테스트, JavaScript 검사, `git diff --check`를 실행한다. 공동 반영을 명시적으로 요청받은 PR에만 `origin/main`을 기준으로 검사한다.
+- PR에는 결과, 검증, DB·배포 영향, 충돌 해결과 대상 브랜치를 적는다. 병합 직전에 PR base, 최신 head SHA, 해당 SHA의 GitHub `test` 성공, 최신 base 반영 여부를 다시 확인한다. 새 커밋을 push했다면 이전 커밋의 검사 성공으로 병합하지 않는다.
+- 개인 PR 병합 직후 `git switch experiment/go6613`, `git pull --ff-only origin experiment/go6613`을 실행한다. `git rev-parse HEAD`와 `git ls-remote origin refs/heads/experiment/go6613`의 SHA를 비교하고 현재 브랜치, PR 링크, 일치 여부를 사용자에게 알려준다.
 - 이 흐름은 작업 시작·완료 때 동기화한다. 다른 사람 PC의 미커밋 코드까지 실시간으로 공유된다고 설명하지 않는다.
 
 ## 충돌과 DB
