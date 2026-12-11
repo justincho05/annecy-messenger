@@ -8,7 +8,7 @@ for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi))
   new vm.Script(match[2], { filename: `index.html script ${++count}` });
 }
 if (!count) throw new Error('No inline application script found');
-for (const file of ['features.js', 'ui-icons.js', 'ai-features.js', 'ui-language.js', 'workspace-ui.js', 'ui-surfaces.js']) {
+for (const file of ['features.js', 'ui-icons.js', 'ai-features.js', 'ui-language.js', 'workspace-ui.js', 'ui-surfaces.js', 'team-directory.js', 'ai-search.js', 'ui-links.js']) {
   new vm.Script(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), { filename: file });
 }
 console.log(`JavaScript syntax OK: ${count} inline script(s) and all application scripts`);

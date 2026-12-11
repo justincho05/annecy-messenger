@@ -396,7 +396,7 @@ class Chat(BaseHTTPRequestHandler):
         }
         if path in bundled_assets:
             return self.reply(200, (ROOT / path[1:]).read_bytes(), content_type=bundled_assets[path])
-        if path in ("/features.js", "/ui-icons.js", "/ai-features.js", "/ui-language.js", "/workspace-ui.js", "/ui-surfaces.js"):
+        if path in ("/features.js", "/ui-icons.js", "/ai-features.js", "/ui-language.js", "/workspace-ui.js", "/ui-surfaces.js", "/team-directory.js", "/ai-search.js", "/ui-links.js"):
             return self.reply(200, (ROOT/path[1:]).read_bytes(), content_type="text/javascript; charset=utf-8")
         note_file=re.fullmatch(r"/api/workspaces/1/note-files/([1-9][0-9]{0,17})",path)
         if note_file:return self.download_note_file(int(note_file[1]))

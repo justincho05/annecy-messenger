@@ -146,6 +146,16 @@
         "name": "file-text",
         "url": "https://raw.githubusercontent.com/lucide-icons/lucide/1.90.0/icons/file-text.svg",
         "sha256": "52ca55846c202335fb870c8aa23e9345630ec10489303756d62e750f7109605c"
+      },
+      {
+        "name": "copy",
+        "url": "https://raw.githubusercontent.com/lucide-icons/lucide/1.90.0/icons/copy.svg",
+        "sha256": "ea80e566c7a12628a447cb53179b19aea4f60b9143e2becd0d0f20bf260e5718"
+      },
+      {
+        "name": "minus",
+        "url": "https://raw.githubusercontent.com/lucide-icons/lucide/1.90.0/icons/minus.svg",
+        "sha256": "a0c743ab6dbf545d8a6e19ef3874f48ede686ce68d25e231bd81f540d97b1f19"
       }
     ]
   },

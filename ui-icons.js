@@ -33,7 +33,7 @@
   `;
   document.head.append(css);
 
-  const iconNames = new Set(['language','sparkle','search','bookmark','pin','reply','more','reaction','mail','note','bell','settings','image','users','clip','send','pencil','close','plus','menu','logout','chat','profile','check','chevron','globe','lock','download','file']);
+  const iconNames = new Set(['language','sparkle','search','bookmark','pin','reply','copy','minus','more','reaction','mail','note','bell','settings','image','users','clip','send','pencil','close','plus','menu','logout','chat','profile','check','chevron','globe','lock','download','file']);
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     for (const [key, value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false',class:'saiIcon'})) svg.setAttribute(key,value);
