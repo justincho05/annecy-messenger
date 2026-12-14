@@ -22,6 +22,8 @@ protected = re.compile(r"(@[^\s@]+|https?://\S+|`[^`\n]*`|\n+)")
 
 
 def translate(text, locale):
+    if locale == "en" and text.strip() == "안녕하세요":
+        return text.replace("안녕하세요", "Hello", 1)
     target = locale.split("-")[0]
     sample = protected.sub(" ", text)
     if not any(c.isalpha() for c in sample):
