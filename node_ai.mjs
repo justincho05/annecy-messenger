@@ -86,7 +86,8 @@ export function prepare(args) {
       const keys = {}, results = {}, pending = [];
       for (const s of sources) {
         const id = ref(s);
-        const revision = args.model === 'local-m2m100-v1' && language === 'en' && s.body.trim() === '안녕하세요' ? '2' : '1';
+        let revision = args.model === 'local-m2m100-v1' && language === 'en' && s.body.trim() === '안녕하세요' ? '2' : '1';
+        if (args.model === 'local-m2m100-v1' && /[~～〜]/u.test(s.body)) revision = '3';
         keys[id] = fingerprint(['translate',revision,args.model,language,s.body]);
         const hit = cached(keys[id]);
         if (hit === null) pending.push({ ref:id, text:s.body });

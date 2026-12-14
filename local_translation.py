@@ -18,12 +18,10 @@ vocabulary = json.loads((folder / "shared_vocabulary.json").read_text())
 supported = {s[2:-2] for s in vocabulary if re.fullmatch(r"__[a-z]+__", s)}
 identifier.set_languages(sorted(supported.intersection(identifier.nb_classes)))
 chinese = {"zh-CN": OpenCC("t2s"), "zh-TW": OpenCC("s2t")}
-protected = re.compile(r"(@[^\s@]+|https?://\S+|`[^`\n]*`|\n+)")
+protected = re.compile(r"(@[^\s@]+|https?://\S+|`[^`\n]*`|[~～〜]+|\n+)")
 
 
 def translate(text, locale):
-    if locale == "en" and text.strip() == "안녕하세요":
-        return text.replace("안녕하세요", "Hello", 1)
     target = locale.split("-")[0]
     sample = protected.sub(" ", text)
     if not any(c.isalpha() for c in sample):
@@ -35,6 +33,9 @@ def translate(text, locale):
     for i in range(0, len(parts), 2):
         part = parts[i]
         if not any(c.isalpha() for c in part):
+            continue
+        if locale == "en" and part.strip() == "안녕하세요":
+            parts[i] = part.replace("안녕하세요", "Hello", 1)
             continue
         if source == target:
             parts[i] = chinese[locale].convert(part)
