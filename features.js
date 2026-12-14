@@ -51,7 +51,7 @@
    if(!item.reply_id||!allowed(room.id,true))return;
    showNotice(uiText("나를 부른 답장 · {0}", title(room)),uiText("{0}님이 나를 불렀습니다.", item.author),'reply-'+item.reply_id,()=>openMention(item))
  };
- const settings=dialog(uiText("알림 설정")),settingsForm=make('form'),mode=select(modes),sound=make('input'),quiet=select([['keep',uiText("현재 설정 유지")],['0',uiText("방해 금지 해제")],['3600',uiText("1시간 동안 끄기")],['28800',uiText("8시간 동안 끄기")]]);
+ const settings=dialog(uiText("설정")),settingsForm=make('form'),mode=select(modes),sound=make('input'),quiet=select([['keep',uiText("현재 설정 유지")],['0',uiText("방해 금지 해제")],['3600',uiText("1시간 동안 끄기")],['28800',uiText("8시간 동안 끄기")]]);
  settings.id='notificationSettings';sound.type='checkbox';const quietState=make('p'),permissionState=make('p'),settingsStatus=make('p');settingsStatus.setAttribute('role','status');
  const permission=button(uiText("컴퓨터 알림 켜기"),async()=>{try{prepareSound();if(!('Notification'in window)||!window.isSecureContext)throw Error(uiText("컴퓨터 알림은 보안 접속(HTTPS)에서 켤 수 있어요. 화면 안 알림은 계속 사용할 수 있습니다."));await Notification.requestPermission();renderPermission()}catch(e){settingsStatus.textContent=e.message}});
  function renderPermission(){permissionState.textContent=!('Notification'in window)?uiText("이 브라우저에서는 컴퓨터 알림을 지원하지 않습니다."):Notification.permission==='granted'?uiText("컴퓨터 알림이 켜져 있습니다."):Notification.permission==='denied'?uiText("브라우저의 사이트 설정에서 알림을 허용해 주세요."):uiText("컴퓨터 알림을 켜면 다른 화면을 보고 있을 때도 알려드립니다.")}
@@ -111,7 +111,7 @@
  document.addEventListener('visibilitychange',()=>{heartbeat();checkVersion()});window.addEventListener('focus',()=>{heartbeat();tick()});window.addEventListener('blur',()=>heartbeat());
  const notificationBar=make('div'),master=button('',toggleAll),roomBell=button('',()=>toggleRoom(current)),roomHeading=make('div');
  notificationBar.id='notificationMaster';master.id='toggleAllNotifications';master.setAttribute('role','switch');
- setControlIcon(notificationSettingsButton,'settings',uiText("알림 설정"));notificationBar.append(master,notificationSettingsButton);$('aside .self').before(notificationBar);
+ setControlIcon(notificationSettingsButton,'settings',uiText("설정"),true);notificationBar.append(master,notificationSettingsButton);$('aside .self').before(notificationBar);
  roomBell.id='toggleRoomNotifications';roomHeading.className='roomTitleGroup';$('#title').before(roomHeading);roomHeading.append($('#title'),roomBell);
  function enabled(){return Boolean(prefs&&prefs.mode!=='off'&&prefs.quiet_until<=Date.now()/1000)}
  function remembered(key,value){const storage='sai:notification-resume:'+base+':'+loginName+':'+key;try{if(value!==undefined)localStorage.setItem(storage,value);return localStorage.getItem(storage)}catch{return null}}

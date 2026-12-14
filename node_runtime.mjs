@@ -52,7 +52,7 @@ export function loadSettings() {
   const stat = fs.lstatSync(file,{throwIfNoEntry:false});
   if (!stat?.isFile() || stat.size>65536) return;
   for (const line of fs.readFileSync(file,'utf8').split(/\r?\n/)) {
-    const m = /^(?:export\s+)?(OPENAI_API_KEY|CHAT_AI_MODEL|CHAT_AI_ENABLED|CHAT_AI_DAILY_REQUEST_LIMIT)\s*=\s*(.*)$/.exec(line.trim());
+    const m = /^(?:export\s+)?(CHAT_TRANSLATION_MODEL|CHAT_TRANSLATION_PYTHON|OPENAI_API_KEY|CHAT_AI_MODEL|CHAT_AI_ENABLED|CHAT_AI_DAILY_REQUEST_LIMIT)\s*=\s*(.*)$/.exec(line.trim());
     if (m && !Object.hasOwn(process.env,m[1])) {
       const value = m[2].trim().replace(/^(['"])(.*)\1$/,'$2');
       if (value && !value.includes('\0')) process.env[m[1]] = value;

@@ -47,11 +47,13 @@
   controls.append(save, button(uiText("닫기"), () => settings.close()));
   form.append(language, paragraph(uiText("원하는 언어를 눌러 선택한 뒤 저장하세요. 메뉴와 안내도 선택한 언어로 바뀝니다. 아래로 내리면 더 많은 언어가 있어요."), 'aiHint'), autoLabel,
     paragraph(uiText("나에게 보이는 언어만 바뀝니다. 원래 메시지는 바뀌지 않아요."), 'aiHint'),
-    paragraph(uiText("자동 번역을 켜거나 요약을 누르면 해당 메시지의 텍스트가 OpenAI로 전송됩니다. 첨부파일 내용은 보내지 않습니다."), 'aiHint'),
+    paragraph(uiText("자동 번역을 켜거나 요약을 누르면 해당 메시지의 텍스트가 OpenAI로 전송됩니다. 첨부파일 내용은 보내지 않습니다."), 'aiHint providerNotice'),
     settingsStatus, controls); settings.append(form);
   const nav = button(uiText("언어 및 번역"), openSettings); nav.className = 'featureNav'; setControlIcon(nav, 'language', uiText("언어 및 번역"), true);
   nav.id = 'openLanguageSettings';
   $('.workspaceNav').insertBefore(nav, $('#openSearch'));
+  const settingsEntry = button(uiText("언어 및 번역"), openSettings);
+  $('#notificationSettings form').prepend(settingsEntry);
   const summaryButton = button(uiText("대화 요약"), openSummary); setControlIcon(summaryButton, 'sparkle', uiText("대화 요약"), true);
   summaryButton.id = 'summarizeUnread';
   const serviceState = make('span'); serviceState.className = 'aiServiceState'; serviceState.setAttribute('role', 'status');
@@ -104,7 +106,7 @@
     const gen = generation;
     const request = api(base + '/ai/preferences').then(value => {
       if (gen !== generation) return null;
-      prefs = value; serviceState.textContent = value.auto_translate && !value.available ? uiText(value.reason) : '';
+      prefs = value; serviceState.textContent = value.auto_translate && !value.available && !value.local_translation ? uiText(value.reason) : '';
       document.dispatchEvent(new CustomEvent('messenger:language-preferences', {detail:{auto_translate:value.auto_translate}}));
       updateSummary(); schedule(); return value;
     }).finally(() => { if (prefRequest === request) prefRequest = null; });
@@ -120,8 +122,11 @@
         choice.className = 'aiLanguageChoice'; radio.type = 'radio'; radio.name = 'ai-language'; radio.value = code;
         radio.checked = code === value.language; text.textContent = name.split(' · ')[0]; radio.setAttribute('aria-label', text.textContent); choice.append(radio, text); return choice;
       }));
-      auto.checked = value.auto_translate; ready = true;
-      settingsStatus.textContent = value.available ? '' : uiText(value.reason);
+      const notice = form.querySelector('.providerNotice');
+      notice.hidden = value.local_translation;
+      auto.checked = true;
+      language.onchange = () => { auto.checked = true; }; ready = true;
+      settingsStatus.textContent = value.available || value.local_translation ? '' : uiText(value.reason);
     } catch (e) { settingsStatus.textContent = e.message; }
     finally { save.disabled = !ready; language.disabled = !ready; auto.disabled = !ready; }
   }
@@ -145,7 +150,7 @@
       }
       generation++; prefs = value; cache.clear(); restore(); cooldown = 0; retry.hidden = true;
       document.dispatchEvent(new CustomEvent('messenger:language-preferences', {detail:{auto_translate:value.auto_translate}}));
-      serviceState.textContent = value.auto_translate && !value.available ? uiText(value.reason) : '';
+      serviceState.textContent = value.auto_translate && !value.available && !value.local_translation ? uiText(value.reason) : '';
       summaryDialog.close(); summaryBusy = false; settings.close(); updateSummary(); schedule();
     } catch (e) { if (gen === generation) settingsStatus.textContent = e.message; }
     finally { save.disabled = false; language.disabled = false; auto.disabled = false; }
@@ -166,7 +171,7 @@
   function candidates() {
     const items = [];
     for (const node of $('#messages').querySelectorAll('article[id^="message-"], .inlineReply[id^="inline-reply-"]')) {
-      const p = node.querySelector('p'); if (!p) continue;
+      const p = node.classList.contains('inlineReply') ? node.querySelector(':scope > p') : node.querySelector('.bubbleLine > p'); if (!p) continue;
       const kind = node.classList.contains('inlineReply') ? 'reply' : 'message';
       if (kind === 'reply' && node.closest('article')?.querySelector('p')?.dataset.removed === 'true') continue;
       const id = Number(node.id.slice(kind === 'reply' ? 13 : 8)), body = p.textContent;
@@ -198,13 +203,14 @@
       p.classList.remove('aiSourceHidden'); item.node.remove(); rendered.delete(p);
     }
     for (const item of all) if (cache.has(item.key)) showTranslation(item, cache.get(item.key));
-    if (!prefs.available || translating || Date.now() < cooldown || current === null || document.hidden) return;
+    if ((!prefs.available && !prefs.local_translation) || translating || Date.now() < cooldown || current === null || document.hidden) return;
     const rect = $('#feed').getBoundingClientRect(), batch = []; let size = 0;
     for (const item of all) {
       const box = item.node.getBoundingClientRect();
       if (cache.has(item.key) || box.bottom < rect.top - 250 || box.top > rect.bottom + 250) continue;
-      if (batch.length >= 12 || size + item.body.length > 8000) break;
-      batch.push(item); size += item.body.length;
+      if (batch.length >= 12) break;
+      if (size + [...item.body].length > 12000) continue;
+      batch.push(item); size += [...item.body].length;
     }
     if (!batch.length) return;
     const gen = generation, roomVisit = visit, cid = current; translating = true;

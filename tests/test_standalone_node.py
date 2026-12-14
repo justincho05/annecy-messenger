@@ -23,7 +23,7 @@ class StandaloneNodeTest(direct.NodeChatFixture):
         env = dict(os.environ, HOST="127.0.0.1", PORT="0", CHAT_DB=str(self.db),
                    OPENAI_API_KEY="test-fixture", CHAT_AI_ENABLED="1", CHAT_INVITE_CODE="test-invite",
                    CHAT_BACKUP_ENABLED="0", CHAT_AI_DAILY_REQUEST_LIMIT="500", NODE_OPTIONS="--import=" + mock,
-                   PATH="")
+                   CHAT_TRANSLATION_MODEL="", PATH="")
         self.proc = subprocess.Popen([shutil.which("node"), "server.mjs"], cwd=root, env=env,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         line = self.proc.stdout.readline()

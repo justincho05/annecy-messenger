@@ -1,3 +1,4 @@
+import {localTranslation} from './local_translation.mjs';
 import { randomBytes,createHmac,timingSafeEqual } from 'node:crypto';
 import { sql,transaction,requireAccess,requireMember,ApiError } from './node_store.mjs';
 import * as ai from './node_ai.mjs';
@@ -51,7 +52,7 @@ export function unreadToken(ctx,after,through) {
 }
 export function preferences(uid) {
   const row=sql('SELECT language,auto_translate FROM ai_preferences WHERE user_id=?').get(uid);
-  return {language:row?.language??'ko',auto_translate:!!row?.auto_translate};
+  return {language:row?.language??'ko',auto_translate:row ? !!row.auto_translate : localTranslation()};
 }
 let active=0;
 const recent=new Map();
@@ -152,14 +153,15 @@ export async function aiRoute(method,route,ctx) {
       if(typeof language!=='string'||!Object.hasOwn(languages,language)||typeof auto_translate!=='boolean') invalid();
       sql('INSERT INTO ai_preferences VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET language=excluded.language, auto_translate=excluded.auto_translate').run(uid,language,Number(auto_translate));
     }
-    return [200,{...preferences(uid),...await ai.availability(),languages}];
+    return [200,{...preferences(uid),...await ai.availability(),local_translation:localTranslation(),languages}];
   }
   if(method!=='POST') return;
   if(route==='ai/search') return ask(ctx,model);
   const task={'conversations/#/ai/translations':'translation','conversations/#/ai/period-summary':'period_summary','conversations/#/ai/unread-summary':'unread_summary'}[route];
   if(!task) return;
   requireAccess(ctx);
-  const args={wid,cid,uid,model,task};
+  const local = task==='translation' && localTranslation();
+  const args={wid,cid,uid,model:local?'local-m2m100-v1':model,task};
   if(task==='translation') {
     const {items}=fields(data,'items');
     if(!Array.isArray(items)||!items.length||items.length>12) invalid();
@@ -172,7 +174,7 @@ export async function aiRoute(method,route,ctx) {
   } else args.window=task==='period_summary'?period(ctx):unwrap(fields(data,'snapshot').snapshot,wid,cid,uid,'unread');
   const [,plan]=ai.prepare(args);
   const finish=()=>ai.complete({args,plan,languageName:languages[plan.language]});
-  const response=plan.needs_provider?await withBudget(uid,finish):await finish();
+  const response=plan.needs_provider&&!local?await withBudget(uid,finish):await finish();
   const page=response[1];
   if(page.partial) {
     const last=page.sources.at(-1);

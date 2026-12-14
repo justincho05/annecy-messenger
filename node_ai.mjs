@@ -1,3 +1,4 @@
+import {localTranslation,translateLocally} from './local_translation.mjs';
 import { createHash } from 'node:crypto';
 import { ApiError, notFound, requireAccess, sql, transaction, visible, withReplies } from './node_store.mjs';
 
@@ -117,6 +118,7 @@ export async function availability() {
   return {available:true, reason:''};
 }
 async function generate(args, plan, languageName) {
+  if (args.task === 'translation' && localTranslation()) return translateLocally(plan.language,plan.pending);
   const state = await availability();
   if (!state.available) throw new ApiError(503,'AI_NOT_CONFIGURED',state.reason);
   const translating = args.task === 'translation';
