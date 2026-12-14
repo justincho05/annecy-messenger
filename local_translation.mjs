@@ -9,7 +9,11 @@ const pending = [];
 const failed = () => new ApiError(503,'TRANSLATION_UNAVAILABLE','번역을 사용할 수 없습니다.');
 
 function start() {
-  const proc = spawn(process.env.CHAT_TRANSLATION_PYTHON, [fileURLToPath(new URL('./local_translation.py',import.meta.url))], {stdio:['pipe','pipe','ignore']});
+  // Node writes UTF-8 JSON even when Windows uses a legacy code page for pipes.
+  const script = fileURLToPath(new URL('./local_translation.py',import.meta.url));
+  const proc = spawn(process.env.CHAT_TRANSLATION_PYTHON, ['-X','utf8',script], {
+    stdio:['pipe','pipe','ignore'], windowsHide:true
+  });
   function stop() {
     if (worker !== proc) return;
     worker = null;

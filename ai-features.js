@@ -124,8 +124,8 @@
       }));
       const notice = form.querySelector('.providerNotice');
       notice.hidden = value.local_translation;
-      auto.checked = true;
-      language.onchange = () => { auto.checked = true; }; ready = true;
+      auto.checked = value.auto_translate;
+      ready = true;
       settingsStatus.textContent = value.available || value.local_translation ? '' : uiText(value.reason);
     } catch (e) { settingsStatus.textContent = e.message; }
     finally { save.disabled = !ready; language.disabled = !ready; auto.disabled = !ready; }
