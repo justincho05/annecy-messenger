@@ -64,3 +64,5 @@ Node.js 24.10 이상에서 저장소 루트의 `npm ci --ignore-scripts`로 시�
    - macOS에서는 `CHAT_DB="$HOME/annecy-test.sqlite3" HOST=127.0.0.1 PORT=18770 node server.mjs`를 사용합니다.
    - Windows PowerShell에서는 `$env:CHAT_DB="$HOME\annecy-test.sqlite3"; $env:HOST="127.0.0.1"; $env:PORT="18770"; node server.mjs`를 사용합니다. 번역기는 Windows에서도 UTF-8로 실행됩니다.
 5. 두 테스트 계정이 참여한 방에서 한쪽이 ‘안녕하세요~’를 보내면 영어 수신 화면에 ‘Hello~’가 뜹니다. ‘Show original’로 한국어를 확인할 수 있습니다. ‘직원 이름 + 지각’은 등록된 이름을 유지하고 ‘is late.’로 표시합니다.
+
+짧은 한국어 채팅을 영어로 읽을 때는 Qwen2.5-7B-Instruct Q4_K_M을 선택할 수 있습니다. 위 가상환경에 `llama-cpp-python==0.3.16`을 설치하고 [고정된 공식 GGUF 배포본](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/tree/bb5d59e06d9551d752d08b292a50eb208b07ab1f)의 q4_k_m 조각 두 개를 같은 폴더에 받습니다. `.env.local`의 `CHAT_TRANSLATION_KO_EN_GGUF`에 첫 번째 조각의 절대 경로를 넣고 Node 서버를 재시작합니다. 180자 이내의 한국어→영어 대화에 적용하며, 멘션·URL·코드·여러 줄과 그 밖의 언어 조합은 기존 번역기로 처리합니다. 기존 인사말·근태 표현 보정도 적용됩니다. 이 설정을 제거하고 재시작하면 기존 모델로 돌아갑니다.

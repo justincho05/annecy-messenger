@@ -94,9 +94,17 @@ export function prepare(args) {
         }
         let revision = args.model === 'local-m2m100-v1' && language === 'en' && s.body.trim() === '안녕하세요' ? '2' : '1';
         if (args.model === 'local-m2m100-v1' && /[~～〜]/u.test(s.body)) revision = '3';
+        let names;
+        if (args.model === 'local-m2m100-v1' && process.env.CHAT_TRANSLATION_KO_EN_GGUF && language === 'en' && /[가-힣]/u.test(s.body) && length(s.body.trim()) <= 180) {
+          names = sql(`SELECT DISTINCT u.display_name AS name FROM users u
+            JOIN workspace_members m ON m.user_id=u.id WHERE m.workspace_id=?
+            AND length(u.display_name)>=2 AND instr(?,u.display_name)>0
+            ORDER BY length(u.display_name) DESC,u.display_name`).all(args.wid,s.body).map(row=>row.name);
+          revision = ['qwen2.5-7b-chat-v1',names];
+        }
         keys[id] = fingerprint(['translate',revision,args.model,language,s.body]);
         const hit = cached(keys[id]);
-        if (hit === null) pending.push({ ref:id, text:s.body });
+        if (hit === null) pending.push(names ? {ref:id,text:s.body,names} : {ref:id,text:s.body});
         else results[id] = hit;
       }
       return [200,{ ...state, keys, results, pending, needs_provider: pending.length>0 }];

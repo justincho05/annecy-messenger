@@ -8,6 +8,7 @@ from pathlib import Path
 import ctranslate2
 import sentencepiece
 from opencc import OpenCC
+from local_chat_english import chat_english
 from langid.langid import LanguageIdentifier, model
 
 folder = Path(os.environ["CHAT_TRANSLATION_MODEL"])
@@ -21,7 +22,7 @@ chinese = {"zh-CN": OpenCC("t2s"), "zh-TW": OpenCC("s2t")}
 protected = re.compile(r"(@[^\s@]+|https?://\S+|`[^`\n]*`|[~～〜]+|\n+)")
 
 
-def translate(text, locale):
+def translate(text, locale, names=()):
     target = locale.split("-")[0]
     sample = protected.sub(" ", text)
     if not any(c.isalpha() for c in sample):
@@ -29,7 +30,15 @@ def translate(text, locale):
     source = "ko" if re.search("[가-힣]", sample) else identifier.classify(sample)[0]
     if source == target and locale not in chinese:
         return text
-    parts = protected.split(text)
+    if source == "ko" and target == "en":
+        english = chat_english(text, names)
+        if english is not None:
+            return english
+    span_pattern = protected
+    if names:
+        options = "|".join(re.escape(name) for name in names)
+        span_pattern = re.compile("(" + protected.pattern[1:-1] + "|" + options + ")")
+    parts = span_pattern.split(text)
     for i in range(0, len(parts), 2):
         part = parts[i]
         if not any(c.isalpha() for c in part):
@@ -54,7 +63,7 @@ def translate(text, locale):
 for line in sys.stdin:
     try:
         request = json.loads(line)
-        items = [{"ref": item["ref"], "text": translate(item["text"], request["target"])}
+        items = [{"ref": item["ref"], "text": translate(item["text"], request["target"], item.get("names", ()))}
                  for item in request["items"]]
         print(json.dumps({"items": items}), flush=True)
     except Exception:
