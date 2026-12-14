@@ -86,6 +86,12 @@ export function prepare(args) {
       const keys = {}, results = {}, pending = [];
       for (const s of sources) {
         const id = ref(s);
+        // A terse Korean attendance update omits the subject particle and verb.
+        const attendance = language === 'en' && /^([^\r\n]+?) +지각([.!~～〜]*)$/u.exec(s.body.trim());
+        if (attendance && sql('SELECT 1 FROM users u JOIN workspace_members m ON m.user_id=u.id WHERE m.workspace_id=? AND u.display_name=?').get(args.wid,attendance[1])) {
+          results[id] = attendance[1] + ' is late' + (attendance[2] || '.');
+          continue;
+        }
         let revision = args.model === 'local-m2m100-v1' && language === 'en' && s.body.trim() === '안녕하세요' ? '2' : '1';
         if (args.model === 'local-m2m100-v1' && /[~～〜]/u.test(s.body)) revision = '3';
         keys[id] = fingerprint(['translate',revision,args.model,language,s.body]);
