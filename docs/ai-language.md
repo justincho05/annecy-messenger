@@ -52,3 +52,13 @@ Docker 이미지에는 SDK를 설치한다. Compose는 기존 `deploy.env`의 AI
 `migrations/20261211090000_ai_language.sql`은 개인 설정·캐시·사용량 표만 추가한다. 기존 메시지·회원·읽음 표를 변경하지 않으므로 이전 버전은 추가 표를 무시할 수 있다. 이전 SQL은 수정하지 않는다.
 
 Python 3.9 호환 공식 SDK `openai==2.48.0`을 고정했다. CI는 Python 3.9와 3.12에서 SDK를 설치하고 테스트하며, 실제 API 키나 외부 요청을 사용하지 않는다. 권한 확인, 캐시·원문 유지, 응답 검증, 요청 중 삭제·권한 변경, 요약 범위, 사용 한도와 공식 SDK 요청 형식은 가짜 응답으로 검증한다.
+
+### 고현우님 인계 · 로컬 자동 번역 실행
+
+Node.js 24.10 이상에서 저장소 루트의 `npm ci --ignore-scripts`로 시작합니다. 아래는 macOS에서 확인한 구성입니다. 대화 DB와 직원 자료는 각 서버에서 별도로 관리합니다.
+
+1. Python 3.9 가상환경을 저장소 밖에 만듭니다. 그 환경에 `python -m pip install ctranslate2==4.9.2 sentencepiece==0.2.2 langid==1.1.6 opencc-python-reimplemented==0.1.7 numpy==2.0.2`를 실행합니다.
+2. [M2M100 모델의 고정 버전](https://huggingface.co/jncraton/m2m100_418M-ct2-int8/tree/7c1b2620a4e58dacecbd8bf89cfd6da7eb9eb7b0)에서 config.json, shared_vocabulary.json, sentencepiece.bpe.model, model.bin을 저장소 밖의 한 폴더에 받습니다.
+3. 저장소 루트의 로컬 전용 `.env.local`에 `CHAT_TRANSLATION_MODEL`은 위 모델 폴더의 절대 경로, `CHAT_TRANSLATION_PYTHON`은 가상환경의 python 실행 파일 절대 경로로 지정합니다. 로컬 번역만 사용할 때 OpenAI 키는 필요하지 않습니다.
+4. 별도 테스트 DB로 `CHAT_DB="$HOME/annecy-test.sqlite3" HOST=127.0.0.1 PORT=18770 node server.mjs`를 실행하고 브라우저에서 해당 포트를 엽니다. 설정 → 언어 및 번역에서 영어를 선택하고 저장합니다.
+5. 두 테스트 계정이 참여한 방에서 한쪽이 ‘안녕하세요~’를 보내면 영어 수신 화면에 ‘Hello~’가 뜹니다. ‘Show original’로 한국어를 확인할 수 있습니다. ‘직원 이름 + 지각’은 등록된 이름을 유지하고 ‘is late.’로 표시합니다.
