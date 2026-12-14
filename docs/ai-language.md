@@ -24,11 +24,11 @@
 
 ## 서버 연결
 
-일반 채팅은 Python 표준 라이브러리만으로 계속 실행할 수 있다. 실제 AI 기능은 아래 공식 SDK를 추가 설치한다.
+개인 실험 서버는 Node.js로 실행한다. 처음 한 번 의존성을 설치하면 공식 OpenAI SDK도 함께 설치된다.
 
 ```sh
-python -m pip install -r requirements-ai.txt
-python server.py
+npm ci
+npm start
 ```
 
 서버 환경 변수 `OPENAI_API_KEY`를 사용한다. 로컬에서는 저장소의 **Git에서 제외된 `.env.local`**에 안전한 키 설정 흐름으로 저장한 값을 서버 시작 시 읽는다. 이미 설정된 환경 변수가 우선한다. 이 파일을 브라우저·GitHub·채팅에 올리지 않는다. 키 저장 또는 설정 변경 후 서버를 재시작한다.

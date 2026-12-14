@@ -42,12 +42,15 @@ class NodeChatFixture(unittest.TestCase):
         patcher = patch.object(server, "DB", self.db)
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.http = server.MessengerHTTPServer(("127.0.0.1", 0), server.Chat, use_node=True)
-        self.thread = threading.Thread(target=self.http.serve_forever, daemon=True)
-        self.thread.start()
+        self.start_server()
         self.addCleanup(self.stop_server)
         self.root = "/api/workspaces/1"
         self.room = self.root + "/conversations/" + str(self.cid)
+
+    def start_server(self):
+        self.http = server.MessengerHTTPServer(("127.0.0.1", 0), server.Chat, use_node=True)
+        self.thread = threading.Thread(target=self.http.serve_forever, daemon=True)
+        self.thread.start()
 
     def stop_server(self):
         self.http.shutdown()

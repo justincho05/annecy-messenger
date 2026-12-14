@@ -46,6 +46,12 @@ function noteRecord({ wid, uid, note }) {
   return { id };
 }
 
+export function sendTextNote(wid,uid,note) {
+  const record = noteRecord({wid,uid,note});
+  if (record.old?.length) throw new ApiError(409,'KEY_CONFLICT','다른 쪽지에 사용된 요청 키입니다.');
+  return [record.old ? 200 : 201,{id:record.id}];
+}
+
 function chatRecord({ wid, cid, uid, key }, files, album) {
   requireAccess({ wid, cid, uid });
   const prior = sql('SELECT id FROM messages WHERE workspace_id=? AND conversation_id=? AND sender_id=? AND client_message_id=?').get(wid,cid,uid,key);
