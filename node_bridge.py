@@ -58,7 +58,10 @@ class NodeBackend:
                 self.pending.pop(number, None)
                 raise NodeUnavailable() from None
         try:
-            return future.result(timeout=30)
+            # The caller owns the spool until the worker closes it. Large albums
+            # can take longer than an ordinary JSON request on a busy disk.
+            timeout = 50 if operation == "aiComplete" else 30
+            return future.result(timeout=None if operation in ("upload", "download") else timeout)
         except TimeoutError:
             with self.lock:
                 self.pending.pop(number, None)

@@ -202,7 +202,7 @@ def source_items(conn, wid, cid, uid, items):
     return result
 
 
-def translations(db, wid, cid, uid, raw):
+def translation_items(raw):
     items = api.fields(raw, 'items')['items']
     if not isinstance(items, list) or not 1 <= len(items) <= 12:
         raise api.invalid('한 번에 최대 12개 메시지를 번역할 수 있습니다.')
@@ -212,6 +212,11 @@ def translations(db, wid, cid, uid, raw):
             raise api.invalid('번역할 메시지를 확인하세요.')
     if len({(i['kind'], i['id']) for i in items}) != len(items):
         raise api.invalid('중복된 메시지입니다.')
+    return items
+
+
+def translations(db, wid, cid, uid, raw):
+    items = translation_items(raw)
     with api.transaction(db, writing=False) as conn:
         sources = source_items(conn, wid, cid, uid, items)
         pref = preferences(conn, uid)
@@ -396,17 +401,56 @@ def summarize(db, wid, cid, uid, raw, period=False):
             'next_snapshot': (next_period_snapshot(state, sources[-1]) if period else sign_snapshot(wid, cid, uid, sources[-1]['id'], through)) if partial else None}
 
 
-def handle_get(db, path, query, uid):
+def node_ai_request(backend, db, wid, cid, uid, raw, task):
+    """Keep signed ranges and the OpenAI request budget shared with Python AI search."""
+    args = dict(wid=wid, cid=cid, uid=uid, task=task, model=model())
+    if task == 'translation':
+        args['items'] = translation_items(raw)
+    elif task == 'unread_summary':
+        after, through = read_snapshot(api.fields(raw, 'snapshot')['snapshot'], wid, cid, uid)
+        args['window'] = dict(after=after, through=through)
+    else:
+        with api.transaction(db, writing=False) as conn:
+            api.require_access(conn, wid, cid, uid)
+            args['window'] = period_state(conn, wid, cid, uid, raw)
+    status, plan = backend.call('aiPrepare', **args)
+    if status != 200:
+        return status, plan
+    def finish():
+        return backend.call('aiComplete', args=args, plan=plan, languageName=LANGUAGES[plan['language']])
+    if plan['needs_provider']:
+        state = backend.call('aiAvailability')[1]
+        if not state['available']:
+            raise api.ApiError(503, 'AI_NOT_CONFIGURED', state['reason'])
+        if not SLOTS.acquire(blocking=False):
+            raise api.ApiError(429, 'AI_BUSY', 'AI가 다른 요청을 처리 중입니다. 잠시 후 다시 시도해 주세요.')
+        try:
+            reserve_request(db, uid)
+            status, result = finish()
+        finally:
+            SLOTS.release()
+    else:
+        status, result = finish()
+    if status == 200 and result.get('partial'):
+        last = result['sources'][-1]
+        result['next_snapshot'] = (next_period_snapshot(args['window'], last) if task == 'period_summary'
+                                   else sign_snapshot(wid, cid, uid, last['id'], args['window']['through']))
+    return status, result
+
+
+def handle_get(db, path, query, uid, node_backend=None):
     if ids := api.resource_ids('ai/preferences', path):
         if query:
             raise api.invalid('조회 조건을 확인하세요.')
         with api.transaction(db, writing=False) as conn:
             api.require_active_member(conn, ids[0], uid)
-            return 200, dict(preferences(conn, uid), **availability(), languages=LANGUAGES)
+            pref = preferences(conn, uid)
+        state = node_backend.call('aiAvailability')[1] if node_backend else availability()
+        return 200, dict(pref, **state, languages=LANGUAGES)
     return None
 
 
-def handle_post(db, path, uid, raw):
+def handle_post(db, path, uid, raw, node_backend=None):
     if ids := api.resource_ids('ai/search', path):
         from messenger_ai_search import ask
         return 200, ask(db, ids[0], uid, raw)
@@ -419,11 +463,19 @@ def handle_post(db, path, uid, raw):
             conn.execute('''INSERT INTO ai_preferences VALUES(?,?,?) ON CONFLICT(user_id)
                 DO UPDATE SET language=excluded.language,auto_translate=excluded.auto_translate''',
                 (uid, data['language'], int(data['auto_translate'])))
-            return 200, dict(preferences(conn, uid), **availability(), languages=LANGUAGES)
+            pref = preferences(conn, uid)
+        state = node_backend.call('aiAvailability')[1] if node_backend else availability()
+        return 200, dict(pref, **state, languages=LANGUAGES)
     if ids := api.resource_ids('conversations/'+api.ID+'/ai/translations', path):
+        if node_backend:
+            return node_ai_request(node_backend, db, *ids, uid, raw, 'translation')
         return 200, translations(db, *ids, uid, raw)
     if ids := api.resource_ids('conversations/'+api.ID+'/ai/unread-summary', path):
+        if node_backend:
+            return node_ai_request(node_backend, db, *ids, uid, raw, 'unread_summary')
         return 200, summarize(db, *ids, uid, raw)
     if ids := api.resource_ids('conversations/'+api.ID+'/ai/period-summary', path):
+        if node_backend:
+            return node_ai_request(node_backend, db, *ids, uid, raw, 'period_summary')
         return 200, summarize(db, *ids, uid, raw, period=True)
     return None

@@ -38,9 +38,9 @@ python3 server.py
 
 ### 개인 실험 버전의 Node.js 실행
 
-Node.js 24와 Python이 설치된 컴퓨터에서 `python -X utf8 server.py --node`로 실행하세요.
-기존 로그인, 1:1 대화방 열기, 메시지 조회·전송·읽음 처리는 Node.js가 담당합니다.
-화면·가입·세션 확인·채널·첨부파일·AI 기능은 기존 Python 서버를 함께 사용합니다.
+Node.js 24와 Python이 설치된 컴퓨터에서 `npm ci` 후 `python -X utf8 server.py --node`로 실행하세요.
+Node.js가 로그인, 개인·채널 대화, 첨부파일 업로드·다운로드, 자동 번역과 두 가지 대화 요약을 처리합니다.
+기존 서버의 언어 설정과 OpenAI 연결을 사용합니다. 웹 화면·세션·채널 관리·AI 검색은 Python과 함께 동작합니다.
 두 프로그램은 같은 SQLite 파일을 사용하며 현재 비밀번호로 로그인할 수 있습니다.
 테스트할 때는 SQLite 백업으로 만든 복사본을 `CHAT_DB`에 지정하세요.
 기본 실행 명령 `python server.py`와 배포용 컨테이너는 Python 모드로 실행됩니다.

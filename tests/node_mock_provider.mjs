@@ -1,0 +1,13 @@
+// Test-only transport for the official SDK. Every request stays in this process.
+globalThis.fetch = async (url, init) => {
+  if (String(url) !== 'https://api.openai.com/v1/responses') throw Error('Unexpected endpoint');
+  const { model,input,instructions,text,store } = JSON.parse(init.body);
+  if (store !== false || !instructions.includes('untrusted') || !text.format.strict) throw Error('Unexpected request');
+  const rows = JSON.parse(input);
+  const reply = text.format.name === 'translation'
+    ? { items:rows.map(r=>({ref:r.ref, text:'Translated '+r.text})) }
+    : { highlights:[{text:'Meeting summary',message_ids:rows.map(r=>r.id).slice(-3)}],decisions:[],actions:[],open_questions:[] };
+  if (rows.some(r=>r.text === 'bad-response')) reply.items = [];
+  return Response.json({id:'test-response',object:'response',model,status:'completed',output:[
+    {type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:JSON.stringify(reply),annotations:[]}]}]});
+};
