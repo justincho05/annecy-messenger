@@ -1,39 +1,12 @@
-import { DatabaseSync } from 'node:sqlite';
+import { sql, visible, transaction, requireAccess, requireMember, notFound, ApiError } from './node_store.mjs';
 import { pbkdf2, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createInterface } from 'node:readline';
+import { upload, download, media } from './node_files.mjs';
+import { activity, changeContent, syncMentions, thread } from './node_chat_actions.mjs';
+import * as ai from './node_ai.mjs';
 import { promisify } from 'node:util';
 
 const deriveKey = promisify(pbkdf2);
-const db = new DatabaseSync(process.argv[2]);
-db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000');
-function sql(query) {
-  const statement = db.prepare(query);
-  statement.setReadBigInts(true);
-  return statement;
-}
-
-class ApiError extends Error {
-  constructor(status, code, message) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
-function notFound() {
-  throw new ApiError(404, 'RESOURCE_NOT_FOUND', '요청한 항목을 찾을 수 없습니다.');
-}
-function transaction(write, work) {
-  db.exec(write ? 'BEGIN IMMEDIATE' : 'BEGIN');
-  try {
-    const value = work();
-    db.exec('COMMIT');
-    return value;
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
-}
-
 const activeLogin = sql(`
   SELECT u.id, u.password_hash FROM users u JOIN workspace_members w ON w.user_id=u.id
   WHERE u.login_id=? AND w.workspace_id=1 AND w.status='active'`);
@@ -70,17 +43,6 @@ function openDirect({ wid, uid, peer }) {
   return [existing ? 200 : 201, { id, kind: 'direct', peer: recipient }];
 }
 
-// Bind the viewer on each query so edits and private deletions match the existing history.
-const visible = `WITH visible AS (
-  SELECT m.id,m.created_at,m.sender_id,m.client_message_id,
-    CASE WHEN h.item_id IS NOT NULL THEN '나에게서 삭제한 메시지입니다.'
-         WHEN c.item_id IS NOT NULL AND c.body IS NULL THEN '삭제된 메시지입니다.'
-         ELSE coalesce(c.body,m.body) END AS body,
-    (h.item_id IS NOT NULL OR (c.item_id IS NOT NULL AND c.body IS NULL)) AS removed
-  FROM messages m LEFT JOIN content_changes c ON c.kind='messages' AND c.item_id=m.id
-  LEFT JOIN hidden_content h ON h.kind='messages' AND h.item_id=m.id AND h.user_id=$uid
-  WHERE m.workspace_id=$wid AND m.conversation_id=$cid
-) `;
 function message(row, cid) {
   return { id: row.id, conversation_id: cid, sender: { id: row.sender_id, display_name: row.display_name },
     body: row.body, created_at: row.created_at.replace(' ', 'T') + 'Z' };
@@ -131,21 +93,6 @@ function history({ wid, cid, uid, limit, before_id, after_id }) {
   return [200, pageResult];
 }
 
-function mentions(cid, uid, id, body) {
-  if (!body.includes('@')) return;
-  const rows = sql(`SELECT u.display_name,u.id FROM users u JOIN conversation_access a
-    ON u.id=a.user_id WHERE a.conversation_id=? ORDER BY length(u.display_name) DESC`).all(cid);
-  const people = new Map(rows.map(row => [row.display_name, row.id]));
-  const names = [...people.keys()].map(name => RegExp.escape(name)).join('|');
-  const pattern = new RegExp('(?<![\\p{L}\\p{N}_@])@(' + names + ')(?![\\p{L}\\p{N}_])', 'gu');
-  for (const match of body.matchAll(pattern)) {
-    const recipient = people.get(match[1]);
-    if (recipient !== BigInt(uid)) {
-      sql('INSERT OR IGNORE INTO mentions(parent_id,reply_id,recipient) VALUES(?,0,?)').run(id, recipient);
-    }
-  }
-}
-
 function send({ wid, uid, cid, key, body }) {
   const old = sql('SELECT id,body FROM messages WHERE workspace_id=? AND conversation_id=? AND sender_id=? AND client_message_id=?')
     .get(wid, cid, uid, key);
@@ -154,7 +101,7 @@ function send({ wid, uid, cid, key, body }) {
   }
   const id = old?.id ?? sql(`INSERT INTO messages(workspace_id,conversation_id,sender_id,client_message_id,body)
     VALUES(?,?,?,?,?) RETURNING id`).get(wid,cid,uid,key,body).id;
-  if (!old) mentions(cid, uid, id, body);
+  if (!old) syncMentions(cid, uid, id, 0, body);
   const row = sql(visible + 'SELECT m.*,u.display_name FROM visible m JOIN users u ON u.id=m.sender_id WHERE m.id=$id')
     .get({ wid, uid, cid, id });
   return [old ? 200 : 201, { ...message(row, cid), client_message_id: key }];
@@ -167,17 +114,28 @@ function markRead({ wid, uid, cid, mid }) {
     RETURNING last_read_id`).get(cid,uid,mid)];
 }
 
-const handlers = { history, send, markRead };
+const handlers = { history, send, markRead, thread, activity, changeContent };
 function dispatch(op, args) {
+  if (op === 'aiAvailability') return ai.availability().then(state => [200,state]);
+  if (op === 'aiPrepare') return ai.prepare(args);
+  if (op === 'aiComplete') return ai.complete(args);
+  if (op === 'upload') return upload(args);
+  if (op === 'download') return download(args);
+  if (op === 'media') return media(args);
   if (op === 'ready') return [200, {}];
   if (op === 'login') return login(args);
   if (op === 'openDirect') return transaction(true, () => openDirect(args));
-  const { wid, cid, uid } = args;
-  const room = sql('SELECT kind FROM conversations WHERE workspace_id=? AND id=?').get(wid, cid);
-  if (room?.kind !== 'direct') return null;  // Channels keep using the Python handler.
-  return transaction(op !== 'history', () => {
-    if (!sql('SELECT 1 FROM conversation_access WHERE workspace_id=? AND conversation_id=? AND user_id=?')
-      .get(wid,cid,uid)) notFound();
+  if (op === 'createChannel') return transaction(true, () => {
+    const { wid, uid, name, visibility } = args;
+    requireMember(wid, uid);
+    const kind = visibility === 'private' ? 'private_channel' : 'public_channel';
+    const row = sql('INSERT INTO conversations(workspace_id,created_by,kind,name) VALUES(?,?,?,?) RETURNING id,kind,name')
+      .get(wid, uid, kind, name);
+    return [201, { ...row, visibility, my_role: visibility === 'private' ? 'manager' : null }];
+  });
+  const readOnly = op === 'history' || op === 'activity' || (op === 'thread' && !args.action);
+  return transaction(!readOnly, () => {
+    requireAccess(args);
     return handlers[op](args);
   });
 }

@@ -96,7 +96,7 @@ def live_conversation(db, wid, cid, uid):
         return {"me": uid, "members": [dict(r) for r in members]}
 
 
-def media_page(db, wid, cid, uid, query):
+def media_page(db, wid, cid, uid, query, node_backend=None):
     pairs = parse_qsl(query, keep_blank_values=True)
     options = dict(pairs)
     if len(options) != len(pairs) or options.keys() - {"type", "before"}:
@@ -108,6 +108,11 @@ def media_page(db, wid, cid, uid, query):
     if before and not re.fullmatch(r"[1-9]\d{0,17}:(?:-1|\d{1,6})", before):
         raise api.invalid("파일 조회 위치를 확인하세요.")
     mid, position = map(int, before.split(":")) if before else (api.MAX_ID, 1000000)
+    if node_backend:
+        status, result = node_backend.call("media", wid=wid, cid=cid, uid=uid, kind=kind, mid=mid, position=position)
+        if status != 200:
+            raise api.ApiError(status, result["error"]["code"], result["error"]["message"])
+        return result
     with api.transaction(db, writing=False) as conn:
         api.require_access(conn, wid, cid, uid)
         api.visible_content(conn, uid)
@@ -132,9 +137,9 @@ def media_page(db, wid, cid, uid, query):
         return {"items": items, "next": f"{items[-1]['message_id']}:{items[-1]['position']}" if len(rows)>30 else None}
 
 
-def handle_get(db, path, query, uid):
+def handle_get(db, path, query, uid, node_backend=None):
     from messenger_ai import handle_get as ai_get
-    result = ai_get(db, path, query, uid)
+    result = ai_get(db, path, query, uid, node_backend=node_backend)
     if result is not None:
         return result
     if ids := api.resource_ids("directory", path):
@@ -148,13 +153,13 @@ def handle_get(db, path, query, uid):
     if ids := api.resource_ids("conversations/"+api.ID+"/live", path):
         return 200, live_conversation(db, *ids, uid)
     if ids := api.resource_ids("conversations/"+api.ID+"/media", path):
-        return 200, media_page(db, *ids, uid, query)
+        return 200, media_page(db, *ids, uid, query, node_backend=node_backend)
     return None
 
 
-def handle_post(db, path, uid, raw):
+def handle_post(db, path, uid, raw, node_backend=None):
     from messenger_ai import handle_post as ai_post
-    result = ai_post(db, path, uid, raw)
+    result = ai_post(db, path, uid, raw, node_backend=node_backend)
     if result is not None:
         return result
     if ids := api.resource_ids("notification-preferences", path):

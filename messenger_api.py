@@ -748,7 +748,7 @@ def resource_ids(pattern, path):
     return None
 
 
-def send_note(db, wid, uid, data, attachments=()):
+def validate_note(data, uid, attachments):
     body, key, recipients = data["body"],data["key"],data["recipients"]
     if not isinstance(body,str) or (not body.strip() and not attachments) or len(body)>4000:
         raise invalid("쪽지는 1~4,000자로 입력해 주세요.")
@@ -761,6 +761,11 @@ def send_note(db, wid, uid, data, attachments=()):
     targets = {user_id(value) for value in recipients}
     if uid in targets:
         raise invalid("다른 직원을 선택하세요.")
+    return body, key, targets
+
+
+def send_note(db, wid, uid, data, attachments=()):
+    body, key, targets = validate_note(data, uid, attachments)
     with write(db) as conn:
         require_active_member(conn,wid,uid)
         prior = conn.execute("SELECT id,body FROM notes WHERE workspace_id=? AND sender_id=? AND request_key=?",
@@ -834,7 +839,7 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body, node_backe
     message_path = "conversations/" + ID + "/messages/" + ID
     if method == "GET":
         from messenger_features import handle_get
-        feature = handle_get(db_path, path, query, uid)
+        feature = handle_get(db_path, path, query, uid, node_backend=node_backend)
         if feature is not None:
             return feature
         if ids := resource_ids("my-profile/details",path):
@@ -866,6 +871,8 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body, node_backe
                 """, ids)
                 return 200, {"items": [dict(row, is_self=row["id"] == uid) for row in rows]}
         if ids := resource_ids("conversations/" + ID + "/activity", path):
+            if node_backend:
+                return node_backend.call("activity", wid=ids[0], cid=ids[1], uid=uid)
             return 200, inline_activity(db_path, *ids, uid)
         if ids := resource_ids("mentions", path):
             return 200, mention_inbox(db_path,ids[0],uid)
@@ -878,6 +885,8 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body, node_backe
                     JOIN thread_replies r ON r.parent_id=m.id WHERE m.conversation_id=? GROUP BY m.id""", (ids[1],))
                 return 200, dict(counts)
         if ids := resource_ids(message_path + "/thread", path):
+            if node_backend:
+                return node_backend.call("thread", wid=ids[0], cid=ids[1], mid=ids[2], uid=uid)
             return thread(db_path, *ids, uid)
         if ids := resource_ids("saved", path):
             return 200, marked_messages(db_path, ids[0], uid)
@@ -916,7 +925,7 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body, node_backe
     if not csrf_header or not hmac.compare_digest(csrf_header.encode(), session.csrf_token.encode()):
         raise ApiError(403, "CSRF_CHECK_FAILED", "요청을 확인할 수 없습니다.")
     from messenger_features import handle_post
-    feature = handle_post(db_path, path, uid, raw_body)
+    feature = handle_post(db_path, path, uid, raw_body, node_backend=node_backend)
     if feature is not None:
         return feature
     if ids := resource_ids("notes/"+ID+"/read",path):
@@ -946,6 +955,9 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body, node_backe
         for operation in ("edit","hide","delete"):
             if ids := resource_ids("conversations/"+ID+"/"+entity+"/"+ID+"/"+operation,path):
                 data = fields(raw_body,"body") if operation=="edit" else fields(raw_body)
+                if node_backend:
+                    return node_backend.call("changeContent", wid=ids[0], cid=ids[1], id=ids[2], uid=uid,
+                                             kind=kind, action=operation, body=data.get("body"))
                 return 200, modify_content(db_path,*ids,uid,kind,operation,data)
     if ids := resource_ids("conversations/" + ID + "/replies/" + ID + "/reaction", path):
         wid,cid,rid = ids
@@ -953,6 +965,8 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body, node_backe
         emoji,enabled = data["emoji"],data["enabled"]
         if not isinstance(emoji,str) or emoji not in REACTIONS or type(enabled) is not bool:
             raise invalid("반응을 확인하세요.")
+        if node_backend:
+            return node_backend.call("thread", wid=wid, cid=cid, mid=rid, uid=uid, action="reply-reaction", data=data)
         with write(db_path) as conn:
             require_access(conn,wid,cid,uid)
             if not conn.execute("""SELECT 1 FROM thread_replies r JOIN messages m ON m.id=r.parent_id
@@ -993,7 +1007,12 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body, node_backe
         return 200, {}
     for action, names in (("thread-read", ("reply_id",)), ("reply", ("body","key")), ("reaction", ("emoji","enabled"))):
         if ids := resource_ids(message_path + "/" + action, path):
-            return thread(db_path, *ids, uid, action, fields(raw_body,*names))
+            data = fields(raw_body,*names)
+            if node_backend:
+                if action == "thread-read":
+                    user_id(data["reply_id"])
+                return node_backend.call("thread", wid=ids[0], cid=ids[1], mid=ids[2], uid=uid, action=action, data=data)
+            return thread(db_path, *ids, uid, action, data)
     for kind in ("saved", "pins"):
         if ids := resource_ids("conversations/" + ID + "/messages/" + ID + "/" + kind, path):
             enabled = fields(raw_body, "enabled")["enabled"]
@@ -1055,6 +1074,8 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body, node_backe
         name, visibility = data["name"], data["visibility"]
         if not isinstance(name, str) or not name.strip() or visibility not in ("public", "private"):
             raise invalid("채널 이름과 공개 범위를 확인하세요.")
+        if node_backend:
+            return node_backend.call("createChannel", wid=ids[0], uid=uid, name=name.strip(), visibility=visibility)
         return 201, create_channel(db_path, *ids, uid, name.strip(), visibility)
     if ids := resource_ids("channels/" + ID + "/invitations", path):
         invitee = user_id(fields(raw_body, "invitee_id")["invitee_id"])

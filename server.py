@@ -221,7 +221,13 @@ class Chat(BaseHTTPRequestHandler):
                     return self.reply(403,"세션을 확인하세요.")
                 with transaction(DB,writing=False) as conn:
                     require_access(conn,1,cid,uid)
+                if self.server.node_backend:
+                    from node_file_http import upload
+                    return upload(self, uid, cid=cid, max_file=MAX_FILE)
                 return self.upload(cid,uid)
+            if self.server.node_backend:
+                from node_file_http import download as send_file
+                return send_file(self, uid, cid=cid, mid=mid, position=position, attachment=download)
             with transaction(DB,writing=False) as conn:
                 require_access(conn,1,cid,uid)
                 visible_content(conn,uid)
@@ -346,6 +352,9 @@ class Chat(BaseHTTPRequestHandler):
         session,_=self.identity()
         if not session or not hmac.compare_digest(session.csrf_token.encode(),self.headers.get("X-CSRF-Token","").encode()):
             return self.reply(403,"세션을 확인하세요.")
+        if self.server.node_backend:
+            from node_file_http import upload
+            return upload(self, session.user_id, max_file=MAX_FILE)
         try:
             length=int(self.headers.get("Content-Length","0"))
             meta_size=int(self.headers.get("X-Note-Metadata-Length","0"))
@@ -377,6 +386,9 @@ class Chat(BaseHTTPRequestHandler):
     def download_note_file(self,file_id):
         session,_=self.identity()
         if not session:return self.reply(401,"로그인이 필요합니다.")
+        if self.server.node_backend:
+            from node_file_http import download
+            return download(self, session.user_id, note_file=file_id, attachment=True)
         with transaction(DB,writing=False) as conn:
             row=conn.execute("""SELECT f.filename,f.content FROM note_files f JOIN notes n ON n.id=f.note_id
                 WHERE n.workspace_id=1 AND f.id=? AND (n.sender_id=? OR EXISTS(
@@ -513,7 +525,7 @@ class Chat(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     from messenger_ai import load_local_settings
     parser = argparse.ArgumentParser()
-    parser.add_argument("--node", action="store_true", help="Use Node.js 24+ for login and direct messages")
+    parser.add_argument("--node", action="store_true", help="Use Node.js 24+ for chat, file attachments, translations and summaries")
     args = parser.parse_args()
     load_local_settings(Path(__file__).resolve().parent)
     initialize()

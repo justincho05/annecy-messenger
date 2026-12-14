@@ -17,7 +17,7 @@ from messenger_ai import read_snapshot
 
 
 @unittest.skipUnless(shutil.which("node"), "Node.js 24 is required for the experimental backend")
-class NodeDirectChatTest(unittest.TestCase):
+class NodeChatFixture(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -73,6 +73,8 @@ class NodeDirectChatTest(unittest.TestCase):
         self.assertEqual(status, 200)
         return cookie, session["csrf"]
 
+
+class NodeDirectChatTest(NodeChatFixture):
     def test_existing_accounts_exchange_and_reopen_direct_chat(self):
         one, two = self.login("민"), self.login("An")
         for actor, peer in ((one, 2), (two, 1)):
