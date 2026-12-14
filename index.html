@@ -104,6 +104,7 @@ function setControlIcon(control,name,label,visible=false){
 }
 const field=$('textarea'),compose=$('footer form'),auth=$('#auth'),base='/api/workspaces/1';
 let loginName="";
+let sessionUserId=null;
 let joining=false,user='',csrf='',current=null,cursor=0,lastDay='',rooms=[],drafts={},peers=[],sending=false,version=0,loading=false,signature='',action='';
 $('#switch').onclick=()=>{joining=!joining;$('#inviteLabel').hidden=!joining;auth.elements.invite.required=joining;auth.elements.password.minLength=joining?8:1;auth.elements.password.autocomplete=joining?'new-password':'current-password';auth.querySelector('button').textContent=joining?uiText("가입하기"):uiText("로그인");$('#intro').textContent=joining?uiText("초대 코드로 팀에 참여하세요."):uiText("팀 워크스페이스에 로그인하세요.");$('#switch').textContent=joining?uiText("기존 계정으로 로그인"):uiText("초대 코드로 가입");$('#error').textContent=''};
 let tagPattern=null,tagRoomKey='';
@@ -161,7 +162,17 @@ function append([id,name,body,stamp,attachment,senderId]){
  const date=new Date(stamp*1000),day=date.toLocaleDateString(uiLocale,{year:'numeric',month:'long',day:'numeric'});
  if(day!==lastDay){const rule=make('div');rule.className='date';rule.textContent=day;$('#messages').append(rule);lastDay=day}
  const article=make('article'),avatar=make('button'),box=make('div'),author=make('b'),time=make('time'),text=make('p');
- article.classList.toggle('ownMessage',name===user);article.id='message-'+id;article.dataset.senderId=senderId;avatar.className='av';avatar.type='button';avatar.setAttribute('aria-label',uiText("{0} 직원 정보", name));avatar.onclick=()=>showMembers(senderId);attachAvatar(avatar,senderId);author.textContent=name+(name===user?uiText(" (나)"):'');time.textContent=date.toLocaleTimeString(uiLocale,{hour:'numeric',minute:'2-digit'});messageBody(text,body);box.append(author,time,text,reactionStrip(current,'messages',id),messageActions(current,id),manageButton(current,"messages",id,name,stamp));if(attachment?.files){
+ const mine=senderId===sessionUserId;
+ article.classList.toggle('ownMessage',mine);
+ article.id='message-'+id;
+ article.dataset.senderId=senderId;
+ box.className='messageContent';
+ avatar.className='av';avatar.type='button';avatar.setAttribute('aria-label',uiText("{0} 직원 정보", name));avatar.onclick=()=>showMembers(senderId);attachAvatar(avatar,senderId);
+ author.textContent=name+(mine?uiText(" (나)"):'');
+ time.textContent=date.toLocaleTimeString(uiLocale,{hour:'numeric',minute:'2-digit'});
+ messageBody(text,body);
+ box.append(author,time,text,reactionStrip(current,'messages',id),messageActions(current,id),manageButton(current,"messages",id,mine,stamp));
+ if(attachment?.files){
    const gallery=make('div');gallery.className='attachment batchFiles';
    for(const file of attachment.files)gallery.append(filePreview(current,id,file));
    text.dataset.autoLabel='첨부 파일 '+attachment.files.length+'개';text.after(gallery)
@@ -176,6 +187,7 @@ function append([id,name,body,stamp,attachment,senderId]){
    let group=Array.from(list.getElementsByClassName('attachmentBatch')).find(item=>item.dataset.batch===key);
    if(!group){
      group=make('div');group.className='attachmentBatch';group.dataset.batch=key;
+     group.classList.toggle('ownMessage',mine);
      const header=make('div');header.className='batchAuthor';header.append(avatar,author.cloneNode(true),time.cloneNode(true));
      const files=make('div');files.className='batchFiles';
      const menu=make('details'),summary=make('summary');menu.className='batchTools';summary.textContent=uiText("이전 첨부 관리");menu.append(summary);
@@ -256,6 +268,7 @@ function clearRoom(id){
  $('#directory').close();$('#manageMessage').close();current=id;renderOutbox();cursor=0;lastDay='';$('#messages').replaceChildren();field.value=drafts[id]||'';
 }
 function gate(){
+ sessionUserId=null;
  window.messengerAISearch?.reset();
  window.messengerAI?.reset();
  window.messengerDirectory?.reset();window.messengerNotifications?.reset();
@@ -603,10 +616,10 @@ function messageActions(room,id){
  group.append(reply,copyMessageButton('messages',id));
  return group
 }
-function manageButton(room,kind,id,author,stamp){
- const button=make('button');button.className='manageButton';setControlIcon(button,'more',author===user?uiText("메시지 수정·삭제"):uiText("메시지 삭제 옵션"));
+function manageButton(room,kind,id,mine,stamp){
+ const button=make('button');button.className='manageButton';setControlIcon(button,'more',mine?uiText("메시지 수정·삭제"):uiText("메시지 삭제 옵션"));
  button.onclick=()=>{
-   const dialog=$('#manageMessage'), mine=author===user;
+   const dialog=$('#manageMessage');
    const container=document.getElementById((kind==='messages'?'message-':'inline-reply-')+id);
    $('#manageForm').hidden=!mine;$('#deleteMessage').hidden=!mine;
    const expired=Date.now()>stamp*1000+300000;
@@ -663,9 +676,11 @@ function syncActivity(data){
    if(previous){previous.querySelector('p').dataset.removed=String(Boolean(row.removed));messageBody(previous.querySelector('p'),row.body);previous.querySelector('.manageButton').hidden=Boolean(row.removed);previous.querySelector('.copyMessage').hidden=Boolean(row.removed);continue}
    const item=make('div'),author=make('strong'),body=make('p');
    item.id='inline-reply-'+row.id;item.className='inlineReply';
+   const mine=row.author_id===sessionUserId;
+   item.classList.toggle('ownReply',mine);
    author.textContent=row.author;messageBody(body,row.body);
    body.dataset.removed=String(Boolean(row.removed));
-   const manage=manageButton(room,'replies',row.id,row.author,Date.parse(row.created_at.replace(' ','T')+'Z')/1000);
+   const manage=manageButton(room,'replies',row.id,mine,Date.parse(row.created_at.replace(' ','T')+'Z')/1000);
    const copy=copyMessageButton('replies',row.id),reactions=reactionStrip(room,'replies',row.id);copy.hidden=Boolean(row.removed);reactions.prepend(copy);
    manage.hidden=Boolean(row.removed);item.append(author,body,reactions,manage);parent.lastElementChild.append(item)
  }
@@ -724,6 +739,7 @@ document.addEventListener('click',event=>{
 threadDialog.oncancel=()=>{activeThread=null};
 function threadMessage(row){
  const item=make('div'),author=make('strong'),body=make('p');
+ item.className='threadMessage';item.classList.toggle('ownReply',row.author_id===sessionUserId);
  author.textContent=row.author;messageBody(body,row.body);
  item.append(author,body);return item
 }
@@ -932,7 +948,7 @@ $('#myProfile').onclick=async()=>{
 $('#memberCount').onclick=()=>showMembers();
 $('#closeDirectory').onclick=()=>directory.close();
 directory.onclose=()=>{directoryVersion++;content.replaceChildren();note.textContent=''};
-async function start(){const s=await api('/session');csrf=s.csrf;user=s.me;loginName=s.login||s.me;$('#workspaceRole').hidden=!s.workspace_admin;
+async function start(){const s=await api('/session');csrf=s.csrf;user=s.me;sessionUserId=s.id;loginName=s.login||s.me;$('#workspaceRole').hidden=!s.workspace_admin;
  if(composeWindow){
    const heading=replyTarget?uiText("쪽지 답장"):uiText("쪽지 보내기");$('#noteReplyTitle').textContent=heading;document.title=heading+' · Annecy Talk';document.documentElement.classList.add('noteWindow');
    $('#gate').hidden=true;noteOwner=user;
