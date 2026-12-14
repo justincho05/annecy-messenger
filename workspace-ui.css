@@ -102,7 +102,23 @@ body:has(#messengerShell:not([hidden])) #workspaceMasthead{display:flex}
   align-items: flex-end;
   gap: 2px;
 }
-#messengerShell .ownMessage .bubbleLine > .messageMeta {
+#messengerShell .outgoingBubbleFooter {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px 6px;
+}
+#messengerShell #messages .outgoingBubbleFooter > .reactionStrip {
+  max-width: 100%;
+  justify-content: flex-end;
+  margin: 0;
+}
+#messengerShell #messages .outgoingBubbleFooter > .reactionStrip:not(.choosing):not(:has(.used)) {
+  display: none;
+}
+#messengerShell .outgoingBubbleFooter > .messageMeta {
   flex-direction: row;
   align-items: baseline;
   gap: 5px;
