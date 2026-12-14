@@ -1,6 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
+import { basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const db = new DatabaseSync(process.argv[2]);
+process.umask(0o077);
+const filename = basename(process.argv[1] ?? '') === 'node_worker.mjs' ? process.argv[2] : process.env.CHAT_DB;
+export const db = new DatabaseSync(filename || fileURLToPath(new URL('./workspace.sqlite3', import.meta.url)));
 db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000');
 export function sql(query) {
   const statement = db.prepare(query);

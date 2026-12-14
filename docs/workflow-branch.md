@@ -10,7 +10,7 @@ cd annecy-messenger
 python -X utf8 -m unittest discover -s tests -v
 ```
 
-Python 표준 라이브러리만 사용한다. JavaScript 검사에는 Node.js 24가 필요하다. 로컬 실행은 `python -X utf8 server.py`다. 로컬 DB를 테스트 서버에 덮어쓰지 않는다.
+개인 실험 버전은 Node.js 24.10 이상에서 `npm ci` 후 `npm start`로 실행한다. 호환성 비교 테스트에는 Python도 사용한다. 로컬 DB를 테스트 서버에 덮어쓰지 않는다.
 
 ## 작업 시작
 

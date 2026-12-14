@@ -1,25 +1,24 @@
 import { sql, visible, transaction, requireAccess, requireMember, notFound, ApiError } from './node_store.mjs';
 import { pbkdf2, randomBytes, timingSafeEqual } from 'node:crypto';
-import { createInterface } from 'node:readline';
 import { upload, download, media } from './node_files.mjs';
 import { activity, changeContent, syncMentions, thread } from './node_chat_actions.mjs';
 import * as ai from './node_ai.mjs';
 import { promisify } from 'node:util';
 
 const deriveKey = promisify(pbkdf2);
-const activeLogin = sql(`
+const activeLogin = () => sql(`
   SELECT u.id, u.password_hash FROM users u JOIN workspace_members w ON w.user_id=u.id
   WHERE u.login_id=? AND w.workspace_id=1 AND w.status='active'`);
 async function login({ name, password }) {
   const denied = [403, '이름과 비밀번호를 확인하세요.'];
-  const user = activeLogin.get(name);
+  const user = activeLogin().get(name);
   if (!user) return denied;
   const [salt, hash] = user.password_hash.split(':');
   const digest = await deriveKey(password, Buffer.from(salt, 'hex'), 600000, 32, 'sha256');
   const expected = Buffer.from(hash, 'hex');
   if (expected.length !== digest.length || !timingSafeEqual(expected, digest)) return denied;
   return transaction(true, () => {
-    const current = activeLogin.get(name);
+    const current = activeLogin().get(name);
     if (current?.id !== user.id || current.password_hash !== user.password_hash) return denied;
     const token = randomBytes(32).toString('base64url');
     sql('INSERT INTO sessions(token,user_id,csrf,expires) VALUES(?,?,?,?)')
@@ -115,7 +114,7 @@ function markRead({ wid, uid, cid, mid }) {
 }
 
 const handlers = { history, send, markRead, thread, activity, changeContent };
-function dispatch(op, args) {
+export function dispatch(op, args) {
   if (op === 'aiAvailability') return ai.availability().then(state => [200,state]);
   if (op === 'aiPrepare') return ai.prepare(args);
   if (op === 'aiComplete') return ai.complete(args);
@@ -139,22 +138,3 @@ function dispatch(op, args) {
     return handlers[op](args);
   });
 }
-
-const requests = createInterface({ input: process.stdin, crlfDelay: Infinity });
-requests.on('line', async line => {
-  const [id, operation, args] = JSON.parse(line, (_key, value, context) =>
-    typeof value === 'number' && !Number.isSafeInteger(value) ? BigInt(context.source) : value);
-  let result;
-  try {
-    result = await dispatch(operation, args);
-  } catch (error) {
-    let { status = 500, code = 'NODE_BACKEND_ERROR', message } = error instanceof ApiError ? error : {};
-    if ([5, 6].includes(error.errcode & 255)) {
-      status = 503;
-      code = 'DATABASE_BUSY';
-    }
-    result = [status, { error: { code, message: message ?? '잠시 후 다시 시도해 주세요.' } }];
-  }
-  process.stdout.write(JSON.stringify({ id, result }, (_key, value) =>
-    typeof value === 'bigint' ? JSON.rawJSON(value.toString()) : value) + '\n');
-});

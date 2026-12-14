@@ -13,7 +13,7 @@ class NodeUnavailable(Exception):
 
 class NodeBackend:
     def __init__(self, db):
-        script = Path(__file__).with_name("node_dm.mjs")
+        script = Path(__file__).with_name("node_worker.mjs")
         self.process = subprocess.Popen(
             ["node", str(script), str(Path(db).resolve())],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8",

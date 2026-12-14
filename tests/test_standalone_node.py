@@ -1,0 +1,135 @@
+"""Drive the Node HTTP entry point against a backup created by the previous server."""
+import json
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+import time
+from contextlib import closing
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import quote
+
+import messenger_api as api
+import test_node_channels as channels
+import test_node_dm as direct
+
+
+class StandaloneNodeTest(direct.NodeChatFixture):
+    def start_server(self):
+        root = Path(__file__).resolve().parents[1]
+        mock = (root / "tests" / "node_mock_provider.mjs").as_uri()
+        env = dict(os.environ, HOST="127.0.0.1", PORT="0", CHAT_DB=str(self.db),
+                   OPENAI_API_KEY="test-fixture", CHAT_AI_ENABLED="1", CHAT_INVITE_CODE="test-invite",
+                   CHAT_BACKUP_ENABLED="0", CHAT_AI_DAILY_REQUEST_LIMIT="500", NODE_OPTIONS="--import=" + mock,
+                   PATH="")
+        self.proc = subprocess.Popen([shutil.which("node"), "server.mjs"], cwd=root, env=env,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        line = self.proc.stdout.readline()
+        if not line:
+            self.fail("Startup failed: " + self.proc.stderr.read().decode("utf8", "replace"))
+        self.http = SimpleNamespace(server_port=int(re.search(rb"(\d+)\s*$", line)[1]))
+
+    def halt(self):
+        self.proc.terminate()
+        self.proc.wait(timeout=10)
+        self.proc.stdout.close()
+        self.proc.stderr.close()
+
+    def stop_server(self):
+        self.halt()
+        with closing(sqlite3.connect(self.source)) as source:
+            self.assertTrue(list(source.iterdump()) == self.original_dump, "Original database changed")
+
+    def setUp(self):
+        super().setUp()
+        self.one, self.two = self.login("민"), self.login("An")
+        self.channel_path = self.root + "/conversations/" + str(self.channel)
+
+    binary = channels.NodeChannelsTest.binary
+    test_authorization_and_legacy_history = direct.NodeDirectChatTest.test_authorization_and_legacy_history
+    test_channel_files_old_new_album_range_and_notes = channels.NodeChannelsTest.test_channel_files_old_new_album_range_and_notes
+    test_cached_translation_summaries_replies_and_permissions = channels.NodeChannelsTest.test_cached_translation_summaries_replies_and_permissions
+    test_channel_reply_edit_and_reactions_match_python = channels.NodeChannelsTest.test_channel_reply_edit_and_reactions_match_python
+    test_period_continuation_and_existing_python_cache = channels.NodeChannelsTest.test_period_continuation_and_existing_python_cache
+
+    def test_join_search_locale_and_restart(self):
+        status, _, _ = self.request("/join", {"name": "Léa", "password": self.password, "invite": "test-invite"})
+        self.assertEqual(status, 200)
+        fresh = self.login("Léa")
+        self.assertEqual(self.request("/session", session=fresh)[1]["me"], "Léa")
+        self.assertEqual(self.request(self.root + "/ai/preferences", {"language": "fr", "auto_translate": True}, fresh)[0], 200)
+        answer = self.request(self.root + "/ai/search", {"messages": [{"role": "user", "content": "test question"}]}, fresh)
+        self.assertEqual((answer[0], answer[1]["language"], answer[1]["citations"][0]["url"]), (200, "fr", "https://example.org/"))
+        self.halt()
+        self.start_server()
+        self.assertEqual(self.request("/session", session=fresh)[0], 200)
+        self.assertEqual(self.request(self.room + "/messages", session=self.two)[1]["items"][0]["id"], self.old_id)
+        self.assertIn(b'"language":"fr"', self.binary("/ui-language-data.js", fresh)[1])
+        self.assertEqual(self.request("/logout", {}, fresh)[0], 200)
+        self.assertEqual(self.request("/session", session=fresh)[0], 401)
+
+    def test_existing_session_and_verified_backups(self):
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("INSERT INTO sessions VALUES(?,?,?,?)", ("pre-migration-session",1,"fixture",int(time.time())+3600))
+            db.commit()
+        self.halt()
+        self.start_server()
+        self.assertEqual(self.request("/session",session=("chat=pre-migration-session","fixture"))[1]["id"],1)
+        directory = self.db.parent / "backups"
+        root = Path(__file__).resolve().parents[1]
+        script = ("import {initialize,backupDatabase} from './node_runtime.mjs'; initialize();"
+                  "for(let i=0;i<3;i++) await backupDatabase(process.argv[1],2);")
+        subprocess.run([shutil.which("node"),"--input-type=module","-e",script,str(directory)], cwd=root,
+                       env=dict(os.environ,CHAT_DB=str(self.db)), check=True, capture_output=True)
+        files = list(directory.glob("*.sqlite3"))
+        self.assertEqual(len(files),2)
+        with closing(sqlite3.connect(self.db)) as db:
+            current = list(db.iterdump())
+        for item in files:
+            with closing(sqlite3.connect(item)) as copy:
+                self.assertEqual(copy.execute("PRAGMA quick_check").fetchone()[0],"ok")
+                self.assertTrue(list(copy.iterdump())==current,"Backup contents differ")
+
+    def test_fresh_database_bootstrap(self):
+        self.halt()
+        self.db = self.db.with_name("new.sqlite3")
+        self.start_server()
+        self.assertEqual(self.request("/join",{"name":"QA","password":self.password,"invite":"test-invite"})[0],200)
+        actor = self.login("QA")
+        channels = self.request(self.root+"/conversations",session=actor)[1]["items"]
+        self.assertEqual({r["name"] for r in channels},{"팀-라운지","공지사항","프로젝트","디자인"})
+
+    def test_workspace_reads_and_writes_match_legacy(self):
+        for route, data, session in [
+            ("/my-profile/details", dict(display_name="An", department="구매팀", job="매니저", email="", phone="", portrait=""), self.two),
+            ("/presence", dict(client_id="standalone-client-test", conversation_id=self.cid, active=True, typing=True), self.two),
+            ("/notes", dict(recipients=[2], key="note", body="test note"), self.one),
+            ("/notification-preferences", dict(mode="all", quiet_until=0, sound=True), self.two),
+            ("/conversations/%d/notifications" % self.cid, dict(mode="mentions"), self.two),
+            ("/channels/%d/my-name" % self.channel, dict(name="alias"), self.two),
+            ("/conversations/%d/messages/%d/saved" % (self.cid,self.old_id), dict(enabled=True), self.two),
+            ("/conversations/%d/messages/%d/pins" % (self.cid,self.old_id), dict(enabled=True), self.two),
+        ]:
+            with self.subTest(write=route):
+                self.assertIn(self.request(self.root + route, data, session)[0], (200,201))
+        paths = ["directory","my-profile/details","conversations","invitations","notes/inbox","notes/sent",
+                 "mentions","unread-threads","notifications?after=0","notification-preferences","saved",
+                 "search?q="+quote("이전"),"conversations/%d/members/1" % self.cid]
+        paths += ["conversations/%d/%s" % (self.cid, item) for item in ("live","members","pins","thread-counts")]
+        for route in paths:
+            with self.subTest(read=route):
+                endpoint = self.root + "/" + route
+                expected = api.route_get(self.db, endpoint, api.Session(2,"test"))
+                actual = self.request(endpoint, session=self.two)
+                self.assertEqual(actual[:2], (expected[0],json.loads(json.dumps(expected[1]))))
+        note = self.request(self.root + "/notes/inbox", session=self.two)[1]["items"][0]["id"]
+        self.assertEqual(self.request(self.root + "/notes/%d/read" % note, {}, self.two)[1]["unread_notes"], 0)
+        channel = self.request(self.root+"/channels", {"name":"private"},self.one)[1]["id"]
+        room = self.root+"/channels/%d" % channel
+        invitation = self.request(room+"/invitations", {"invitee_id":2},self.one)[1]["id"]
+        status, _, _ = self.binary(self.root+"/invitations/%d/accept" % invitation, self.two, b"", **{"Content-Type":"application/json"})
+        self.assertEqual(status,200)
+        self.assertEqual(self.request(room+"/remove-member", {"member_id":2},self.one)[0],200)
+        self.assertEqual(self.request(self.root+"/conversations/%d/members" % channel,session=self.two)[0],404)
