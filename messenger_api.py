@@ -6,6 +6,7 @@ import sqlite3
 from urllib.parse import parse_qsl
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
+from node_bridge import NodeUnavailable
 
 
 @dataclass(frozen=True)
@@ -825,7 +826,7 @@ def note_page(db,wid,uid,sent,query):
         return {"items":items,"next":items[-1]["id"] if len(rows)>30 else None}
 
 
-def dispatch(method, db_path, target, session, csrf_header, raw_body):
+def dispatch(method, db_path, target, session, csrf_header, raw_body, node_backend=None):
     if session is None:
         raise ApiError(401, "AUTH_REQUIRED", "로그인이 필요합니다.")
     uid = session.user_id
@@ -900,7 +901,18 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
             raise not_found()
         if raw_body:
             raise invalid("조회 요청에는 본문을 보내지 마세요.")
-        return 200, list_messages(db_path, *ids, uid, **page_options(query))
+        pagination = page_options(query)
+        if node_backend:
+            result = node_backend.call("history", wid=ids[0], cid=ids[1], uid=uid, **pagination)
+            if result is not None:
+                status, page = result
+                if status == 200 and "snapshot_bounds" in page:
+                    from messenger_ai import sign_snapshot
+                    bounds = page.pop("snapshot_bounds")
+                    page["unread_snapshot"] = {"count": bounds["count"], "token":
+                        sign_snapshot(*ids, uid, bounds["after"], bounds["through"])}
+                return status, page
+        return 200, list_messages(db_path, *ids, uid, **pagination)
     if not csrf_header or not hmac.compare_digest(csrf_header.encode(), session.csrf_token.encode()):
         raise ApiError(403, "CSRF_CHECK_FAILED", "요청을 확인할 수 없습니다.")
     from messenger_features import handle_post
@@ -992,6 +1004,10 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
         value = fields(raw_body, "message_id")["message_id"]
         if type(value) is not int or not 1 <= value <= MAX_ID:
             raise invalid("메시지 ID를 확인하세요.")
+        if node_backend:
+            result = node_backend.call("markRead", wid=ids[0], cid=ids[1], uid=uid, mid=value)
+            if result is not None:
+                return result
         return 200, mark_read(db_path, *ids, uid, value)
     if ids := resource_ids("channels/" + ID + "/my-name", path):
         name = fields(raw_body, "name")["name"]
@@ -1045,6 +1061,8 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
         created, result = invite_member(db_path, *ids, uid, invitee)
     elif ids := resource_ids("direct-conversations", path):
         peer = user_id(fields(raw_body, "peer_id")["peer_id"])
+        if node_backend:
+            return node_backend.call("openDirect", wid=ids[0], uid=uid, peer=peer)
         created, result = open_dm(db_path, *ids, uid, peer)
     elif ids := resource_ids("invitations/" + ID + "/accept", path):
         if raw_body:
@@ -1057,15 +1075,21 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
             raise invalid("메시지는 1~4,000자로 입력해 주세요.")
         if not isinstance(key, str) or not key.strip():
             raise invalid("요청 키가 필요합니다.")
+        if node_backend:
+            result = node_backend.call("send", wid=ids[0], cid=ids[1], uid=uid, key=key, body=body)
+            if result is not None:
+                return result
         created, result = send_message(db_path, *ids, uid, key, body)
     else:
         raise not_found()
     return (201 if created else 200), result
 
 
-def handle(method, db_path, path, session, csrf_header=None, raw_body=b""):
+def handle(method, db_path, path, session, csrf_header=None, raw_body=b"", node_backend=None):
     try:
-        return dispatch(method, db_path, path, session, csrf_header, raw_body)
+        return dispatch(method, db_path, path, session, csrf_header, raw_body, node_backend)
+    except NodeUnavailable:
+        return 503, {"error": {"code": "NODE_UNAVAILABLE", "message": "잠시 후 다시 시도해 주세요."}}
     except ApiError as error:
         return error.status, {"error": {"code": error.code, "message": str(error)}}
     except sqlite3.OperationalError as error:
@@ -1074,9 +1098,9 @@ def handle(method, db_path, path, session, csrf_header=None, raw_body=b""):
         raise
 
 
-def route_post(db_path, path, session, csrf_header, raw_body=b""):
-    return handle("POST", db_path, path, session, csrf_header, raw_body)
+def route_post(db_path, path, session, csrf_header, raw_body=b"", *, node_backend=None):
+    return handle("POST", db_path, path, session, csrf_header, raw_body, node_backend)
 
 
-def route_get(db_path, path, session):
-    return handle("GET", db_path, path, session)
+def route_get(db_path, path, session, *, node_backend=None):
+    return handle("GET", db_path, path, session, node_backend=node_backend)

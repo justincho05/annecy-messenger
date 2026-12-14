@@ -9,7 +9,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parent
-VERSION_FILES = ("server.py", "messenger_api.py", "messenger_features.py", "maintenance.py",
+VERSION_FILES = ("server.py", "node_bridge.py", "node_dm.mjs", "messenger_api.py", "messenger_features.py", "maintenance.py",
                  "schema.sql", "feature_schema.sql", "index.html", "features.js", "ui-icons.js", "migration_runner.py",
                  "messenger_ai.py", "ai-features.js", "requirements-ai.txt", "ui_locale.py", "ui-language.js",
                  "workspace-ui.css", "workspace-ui.js", "ui-surfaces.css", "ui-surfaces.js", "team-directory.js", "messenger_ai_search.py", "ai-search.js", "ui-links.js")
