@@ -161,7 +161,7 @@ export async function aiRoute(method,route,ctx) {
   if(!task) return;
   requireAccess(ctx);
   const local = task==='translation' && localTranslation();
-  const args={wid,cid,uid,model:local?'local-m2m100-v1':model,task};
+  const args={wid,cid,uid,model:local?'local-qwen-node-v1':model,task};
   if(task==='translation') {
     const {items}=fields(data,'items');
     if(!Array.isArray(items)||!items.length||items.length>12) invalid();

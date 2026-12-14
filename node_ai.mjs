@@ -92,10 +92,9 @@ export function prepare(args) {
           results[id] = attendance[1] + ' is late' + (attendance[2] || '.');
           continue;
         }
-        let revision = args.model === 'local-m2m100-v1' && language === 'en' && s.body.trim() === '안녕하세요' ? '2' : '1';
-        if (args.model === 'local-m2m100-v1' && /[~～〜]/u.test(s.body)) revision = '3';
+        let revision = '1';
         let names;
-        if (args.model === 'local-m2m100-v1' && process.env.CHAT_TRANSLATION_KO_EN_GGUF && language === 'en' && /[가-힣]/u.test(s.body) && length(s.body.trim()) <= 180) {
+        if (args.model === 'local-qwen-node-v1') {
           names = sql(`SELECT DISTINCT u.display_name AS name FROM users u
             JOIN workspace_members m ON m.user_id=u.id WHERE m.workspace_id=?
             AND length(u.display_name)>=2 AND instr(?,u.display_name)>0

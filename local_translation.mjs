@@ -1,33 +1,28 @@
-import {spawn} from 'node:child_process';
-import {createInterface} from 'node:readline';
+import {fork} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {ApiError} from './node_store.mjs';
 
-export const localTranslation = () => Boolean(process.env.CHAT_TRANSLATION_MODEL && process.env.CHAT_TRANSLATION_PYTHON && process.env.CHAT_AI_ENABLED !== '0');
+export const localTranslation = () => Boolean((process.env.CHAT_TRANSLATION_GGUF ?? process.env.CHAT_TRANSLATION_KO_EN_GGUF) && process.env.CHAT_AI_ENABLED !== '0');
 let worker;
 const pending = [];
 const failed = () => new ApiError(503,'TRANSLATION_UNAVAILABLE','번역을 사용할 수 없습니다.');
 
 function start() {
-  // Node writes UTF-8 JSON even when Windows uses a legacy code page for pipes.
-  const script = fileURLToPath(new URL('./local_translation.py',import.meta.url));
-  const proc = spawn(process.env.CHAT_TRANSLATION_PYTHON, ['-X','utf8',script], {
-    stdio:['pipe','pipe','ignore'], windowsHide:true
-  });
+  const script = fileURLToPath(new URL('./translation_worker.mjs',import.meta.url));
+  const proc = fork(script, [], {stdio:['ignore','ignore','ignore','ipc'], execArgv:[]});
   function stop() {
     if (worker !== proc) return;
     worker = null;
     proc.kill();
     for (const job of pending.splice(0)) { clearTimeout(job.timer); job.reject(failed()); }
   }
-  proc.on('error',stop); proc.on('close',stop); proc.stdin.on('error',stop);
-  createInterface({input:proc.stdout}).on('line', line => {
+  proc.on('error',stop); proc.on('close',stop);
+  proc.on('message', result => {
     if (worker !== proc) return;
     const job = pending.shift();
     if (!job) return stop();
     clearTimeout(job.timer);
     try {
-      const result = JSON.parse(line);
       if (result.error) throw failed();
       job.resolve(result);
     } catch { job.reject(failed()); }
@@ -41,7 +36,7 @@ export function translateLocally(target,items) {
   const proc = worker;
   return new Promise((resolve,reject) => {
     pending.push({resolve,reject,timer:setTimeout(() => proc.kill(),120000)});
-    proc.stdin.write(JSON.stringify({target,items})+'\n');
+    proc.send({target,items}, error => { if (error) proc.kill(); });
   });
 }
 

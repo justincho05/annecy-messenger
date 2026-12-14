@@ -57,12 +57,6 @@ Python 3.9 호환 공식 SDK `openai==2.48.0`을 고정했다. CI는 Python 3.9�
 
 Node.js 24.10 이상에서 저장소 루트의 `npm ci --ignore-scripts`로 시작합니다. 대화 DB와 직원 자료는 각 서버에서 별도로 관리합니다.
 
-1. 저장소 밖에 Python 가상환경을 만듭니다. macOS에서는 3.9, Windows에서는 3.12를 사용했습니다. 그 환경에 `python -m pip install ctranslate2==4.9.2 sentencepiece==0.2.2 langid==1.1.6 opencc-python-reimplemented==0.1.7 numpy==2.0.2`를 실행합니다.
-2. [M2M100 모델의 고정 버전](https://huggingface.co/jncraton/m2m100_418M-ct2-int8/tree/7c1b2620a4e58dacecbd8bf89cfd6da7eb9eb7b0)에서 config.json, shared_vocabulary.json, sentencepiece.bpe.model, model.bin을 저장소 밖의 한 폴더에 받습니다.
-3. 저장소 루트의 로컬 전용 `.env.local`에 `CHAT_TRANSLATION_MODEL`은 위 모델 폴더의 절대 경로, `CHAT_TRANSLATION_PYTHON`은 가상환경의 python 실행 파일 절대 경로로 지정합니다. 로컬 번역만 사용할 때 OpenAI 키는 필요하지 않습니다.
-4. 별도 테스트 DB로 아래 명령을 실행하고 브라우저에서 `http://127.0.0.1:18770/`을 엽니다. 설정 → 언어 및 번역에서 영어를 선택하고 자동 번역을 체크한 뒤 저장합니다.
-   - macOS에서는 `CHAT_DB="$HOME/annecy-test.sqlite3" HOST=127.0.0.1 PORT=18770 node server.mjs`를 사용합니다.
-   - Windows PowerShell에서는 `$env:CHAT_DB="$HOME\annecy-test.sqlite3"; $env:HOST="127.0.0.1"; $env:PORT="18770"; node server.mjs`를 사용합니다. 번역기는 Windows에서도 UTF-8로 실행됩니다.
-5. 두 테스트 계정이 참여한 방에서 한쪽이 ‘안녕하세요~’를 보내면 영어 수신 화면에 ‘Hello~’가 뜹니다. ‘Show original’로 한국어를 확인할 수 있습니다. ‘직원 이름 + 지각’은 등록된 이름을 유지하고 ‘is late.’로 표시합니다.
-
-짧은 한국어 채팅을 영어로 읽을 때는 Qwen2.5-7B-Instruct Q4_K_M을 선택할 수 있습니다. 위 가상환경에 `llama-cpp-python==0.3.16`을 설치하고 [고정된 공식 GGUF 배포본](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/tree/bb5d59e06d9551d752d08b292a50eb208b07ab1f)의 q4_k_m 조각 두 개를 같은 폴더에 받습니다. `.env.local`의 `CHAT_TRANSLATION_KO_EN_GGUF`에 첫 번째 조각의 절대 경로를 넣고 Node 서버를 재시작합니다. 180자 이내의 한국어→영어 대화에 적용하며, 멘션·URL·코드·여러 줄과 그 밖의 언어 조합은 기존 번역기로 처리합니다. 기존 인사말·근태 표현 보정도 적용됩니다. 이 설정을 제거하고 재시작하면 기존 모델로 돌아갑니다.
+1. [공식 Qwen2.5-7B-Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/tree/bb5d59e06d9551d752d08b292a50eb208b07ab1f)의 Q4_K_M 두 조각을 저장소 밖 같은 폴더에 받습니다.
+2. 로컬 전용 `.env.local`에서 `CHAT_TRANSLATION_GGUF`를 첫 번째 조각의 절대 경로로 지정합니다. 기존 `CHAT_TRANSLATION_KO_EN_GGUF` 경로도 지원합니다. M2M100만 사용하던 서버는 GGUF를 먼저 설치해야 합니다.
+3. Node 서버를 재시작하고 설정에서 수신 언어와 자동 번역을 선택합니다. 모든 로컬 언어 조합은 Node 자식 프로세스에서 node-llama-cpp의 네이티브 바인딩으로 실행합니다. 번역 실패 시 원문을 유지합니다.
