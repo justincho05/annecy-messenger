@@ -1,3 +1,4 @@
+import {closeLocalTranslation} from './local_translation.mjs';
 import http from 'node:http';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
@@ -148,4 +149,4 @@ server.listen(Number(process.env.PORT??8766),process.env.HOST||'0.0.0.0',()=>{
   console.log('Annecy Talk | 포트 '+server.address().port);
   startBackups();
 });
-for(const signal of ['SIGTERM','SIGINT']) process.on(signal,()=>server.close());
+for(const signal of ['SIGTERM','SIGINT']) process.on(signal,()=>{closeLocalTranslation();server.close();});

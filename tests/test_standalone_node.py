@@ -17,13 +17,14 @@ import test_node_dm as direct
 
 
 class StandaloneNodeTest(direct.NodeChatFixture):
-    def start_server(self):
+    def start_server(self, **overrides):
         root = Path(__file__).resolve().parents[1]
         mock = (root / "tests" / "node_mock_provider.mjs").as_uri()
         env = dict(os.environ, HOST="127.0.0.1", PORT="0", CHAT_DB=str(self.db),
                    OPENAI_API_KEY="test-fixture", CHAT_AI_ENABLED="1", CHAT_INVITE_CODE="test-invite",
                    CHAT_BACKUP_ENABLED="0", CHAT_AI_DAILY_REQUEST_LIMIT="500", NODE_OPTIONS="--import=" + mock,
-                   PATH="")
+                   CHAT_TRANSLATION_MODEL="", PATH="")
+        env.update(overrides)
         self.proc = subprocess.Popen([shutil.which("node"), "server.mjs"], cwd=root, env=env,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         line = self.proc.stdout.readline()
@@ -53,6 +54,28 @@ class StandaloneNodeTest(direct.NodeChatFixture):
     test_cached_translation_summaries_replies_and_permissions = channels.NodeChannelsTest.test_cached_translation_summaries_replies_and_permissions
     test_channel_reply_edit_and_reactions_match_python = channels.NodeChannelsTest.test_channel_reply_edit_and_reactions_match_python
     test_period_continuation_and_existing_python_cache = channels.NodeChannelsTest.test_period_continuation_and_existing_python_cache
+
+    def test_local_translation_preferences_and_failure_stay_local(self):
+        self.halt()
+        self.start_server(CHAT_TRANSLATION_MODEL=str(self.db.parent / "model"),
+                          CHAT_TRANSLATION_PYTHON=str(self.db.parent / "missing-interpreter"))
+        prefs = self.root + "/ai/preferences"
+        default = self.request(prefs, session=self.two)[1]
+        self.assertTrue(default["local_translation"] and default["auto_translate"])
+        self.request(prefs, {"language": "en", "auto_translate": True}, self.two)
+        self.request(prefs, {"language": "ko", "auto_translate": False}, self.one)
+        self.assertFalse(self.request(prefs, session=self.one)[1]["auto_translate"])
+        for room, key in ((self.room, "late-dm"), (self.channel_path, "late-channel")):
+            message = self.request(room + "/messages", {"body": "민 지각~~", "client_message_id": key}, self.one)[1]
+            data = {"items": [{"kind": "message", "id": message["id"]}]}
+            status, result, _ = self.request(room + "/ai/translations", data, self.two)
+            self.assertEqual(status, 200)
+            item = result["items"][0]
+            self.assertEqual((item["body"], item["text"]), ("민 지각~~", "민 is late~~"))
+        # The cloud mock would return 200 if a local worker failure triggered a fallback.
+        status, _, _ = self.request(self.room + "/ai/translations",
+                                    {"items": [{"kind": "message", "id": self.old_id}]}, self.two)
+        self.assertEqual(status, 503)
 
     def test_join_search_locale_and_restart(self):
         status, _, _ = self.request("/join", {"name": "Léa", "password": self.password, "invite": "test-invite"})
