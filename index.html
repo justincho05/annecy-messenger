@@ -171,7 +171,9 @@ function append([id,name,body,stamp,attachment,senderId]){
  author.textContent=name+(mine?uiText(" (나)"):'');
  time.textContent=date.toLocaleTimeString(uiLocale,{hour:'numeric',minute:'2-digit'});
  messageBody(text,body);
- box.append(author,time,text,reactionStrip(current,'messages',id),messageActions(current,id),manageButton(current,"messages",id,mine,stamp));
+ const actions=messageActions(current,id);
+ const reactions=reactionStrip(current,'messages',id,mine && !attachment?.batch_id ? actions : null);
+ box.append(author,time,text,reactions,actions,manageButton(current,"messages",id,mine,stamp));
  if(attachment?.files){
    const gallery=make('div');gallery.className='attachment batchFiles';
    for(const file of attachment.files)gallery.append(filePreview(current,id,file));
@@ -201,8 +203,12 @@ function append([id,name,body,stamp,attachment,senderId]){
  }else{
    const line=make('div');line.className='bubbleLine';
    const preview=box.querySelector('.attachment');
-   if(preview){preview.before(line);line.append(preview,time)}
-   else{text.before(line);line.append(text,time)}
+   const content=preview||text;
+   content.before(line);line.append(content);
+   if(mine){
+     const footer=make('div');footer.className='outgoingBubbleFooter';
+     footer.append(time,reactions);line.append(footer)
+   }else line.append(time);
    list.append(article)
  }
  cursor=id
@@ -637,10 +643,14 @@ function manageButton(room,kind,id,mine,stamp){
  return button
 }
 $('#closeManage').onclick=()=>$('#manageMessage').close();
-function reactionStrip(room,kind,id){
+function reactionStrip(room,kind,id,actions=null){
  const strip=make('div');strip.className='reactionStrip';strip.id='react-'+kind+'-'+id;
  const toggle=setControlIcon(make('button'),'reaction',uiText("반응 추가"));toggle.setAttribute('aria-expanded','false');
- toggle.onclick=()=>{strip.classList.toggle('choosing');toggle.setAttribute('aria-expanded',String(strip.classList.contains('choosing')))};
+ toggle.setAttribute('aria-controls',strip.id);
+ toggle.onclick=()=>{
+   const choosing=strip.classList.toggle('choosing');toggle.setAttribute('aria-expanded',String(choosing));
+   if(choosing&&actions)strip.querySelector('[data-emoji]').focus({preventScroll:true})
+ };
  for(const emoji of ['👍','❤️','🎉','👀']){
    const b=make('button');b.dataset.emoji=emoji;b.textContent=emoji;b.setAttribute('aria-pressed','false');
    b.onclick=async()=>{b.disabled=true;
@@ -649,7 +659,8 @@ function reactionStrip(room,kind,id){
      catch(e){$('#status').textContent=e.message}finally{b.disabled=false}};
    strip.append(b)
  }
- strip.append(toggle);return strip
+ if(actions)actions.prepend(toggle);else strip.append(toggle);
+ return strip
 }
 let activitySnapshot='';
 function syncActivity(data){
