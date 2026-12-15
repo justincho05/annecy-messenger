@@ -41,3 +41,14 @@ test('workplace commitments retain action, object and time across variants', asy
     assert.deepEqual((await translateLocally('ko',french)).items.map(i=>i.text),['감사합니다. 읽을게요.','내일 확인할게요!']);
   } finally { closeLocalTranslation(); }
 });
+
+test('branch-office translations preserve old/new times, document type and completion', async () => {
+  const {officeUpdate}=await import('../office_updates.mjs');
+  for (const lang of ['ko','pl','ru','vi']) {
+    assert.deepEqual(officeUpdate('내일 회의를 09:15에서 16:45로 변경했어요!',lang).match(/\d+:\d+/g),['09:15','16:45']);
+  }
+  assert.equal(officeUpdate('Wyślę raport o 08:05.','vi'),'Tôi sẽ gửi báo cáo lúc 08:05.');
+  assert.equal(officeUpdate('Tôi sẽ gửi tài liệu lúc 17:40.','ru'),'Я отправлю материалы в 17:40.');
+  assert.equal(officeUpdate('Я получила материалы!','ko'),'자료를 받았어요!');
+  assert.equal(officeUpdate('Wyślę raport o 28:72.','ko'),undefined);
+});

@@ -1,3 +1,4 @@
+import {officeUpdate} from './office_updates.mjs';
 import {getLlama, LlamaChatSession} from 'node-llama-cpp';
 
 const path = process.env.CHAT_TRANSLATION_GGUF ?? process.env.CHAT_TRANSLATION_KO_EN_GGUF;
@@ -54,7 +55,7 @@ async function translate(text, target, names) {
     if (target === 'en' && body === '안녕하세요') return part.replace(body,'Hello');
     const meeting = target === 'fr' && /^내일 회의에서 봐요([.!]?)$/u.exec(body);
     if (meeting) return part.replace(body, 'On se voit demain à la réunion' + meeting[1]);
-    const phrase = workplacePhrase(body,target);
+    const phrase = officeUpdate(body,target) ?? workplacePhrase(body,target);
     if (phrase) return part.replace(body, () => phrase);
     if (!context) {
       const llama = await getLlama({build:'never',skipDownload:true});
