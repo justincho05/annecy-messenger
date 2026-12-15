@@ -88,11 +88,6 @@ export function prepare(args) {
       const keys = {}, results = {}, pending = [];
       for (const s of sources) {
         const id = ref(s);
-        // Do this before reading old translations as they may have paraphrased the original.
-        if (isTargetLanguage(s.body,language)) {
-          results[id] = s.body;
-          continue;
-        }
         // A terse Korean attendance update omits the subject particle and verb.
         const attendance = language === 'en' && /^([^\r\n]+?) +지각([.!~～〜]*)$/u.exec(s.body.trim());
         if (attendance && sql('SELECT 1 FROM users u JOIN workspace_members m ON m.user_id=u.id WHERE m.workspace_id=? AND u.display_name=?').get(args.wid,attendance[1])) {
@@ -106,7 +101,12 @@ export function prepare(args) {
             JOIN workspace_members m ON m.user_id=u.id WHERE m.workspace_id=?
             AND length(u.display_name)>=2 AND instr(?,u.display_name)>0
             ORDER BY length(u.display_name) DESC,u.display_name`).all(args.wid,s.body).map(row=>row.name);
-          revision = [['ko','ja','zh-CN','en'].includes(language) ? 'qwen2.5-office-v7' : ['pl','ru','vi','ko'].includes(language) ? 'qwen2.5-office-v6' : ['en','fr'].includes(language) ? 'qwen2.5-workplace-v5' : 'qwen2.5-7b-chat-v1',names];
+          revision = [language === 'en' ? 'qwen2.5-office-v8' : ['ko','ja','zh-CN'].includes(language) ? 'qwen2.5-office-v7' : ['pl','ru','vi'].includes(language) ? 'qwen2.5-office-v6' : language === 'fr' ? 'qwen2.5-workplace-v5' : 'qwen2.5-7b-chat-v1',names];
+        }
+        // Do this before reading old translations as they may have paraphrased the original.
+        if (isTargetLanguage(s.body,language,names)) {
+          results[id] = s.body;
+          continue;
         }
         keys[id] = fingerprint(['translate',revision,args.model,language,s.body]);
         const hit = cached(keys[id]);

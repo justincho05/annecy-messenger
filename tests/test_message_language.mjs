@@ -14,6 +14,9 @@ test('recognizes matching languages without translating mixed or foreign message
     assert.ok(!isTargetLanguage(body,target==='ko'?'en':'ko'),target);
   }
   assert.ok(!isTargetLanguage('Hello 민수','ko'));
+  assert.ok(isTargetLanguage('Hello 민수','en',['민수']));
+  assert.ok(isTargetLanguage('민수 will share the draft by Friday.','en',['민수']));
+  assert.ok(!isTargetLanguage('민수가 금요일 15시까지 시안을 공유할게요','en',['민수']));
   assert.ok(!isTargetLanguage('민수 please send this by Friday','ko'));
   assert.ok(!isTargetLanguage('Bonjour tout le monde !','en'));
   assert.ok(isTargetLanguage('👍 15:00 https://example.com','ko'));

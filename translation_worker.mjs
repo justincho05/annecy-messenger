@@ -97,6 +97,15 @@ async function translate(text, target, names) {
     start = match.index + match[0].length;
   }
   output += await span(text.slice(start));
+  // The protected name is outside the translated span. A Korean promise can make
+  // the model insert a second, first-person subject immediately after that name.
+  if (target==='en') {
+    const name=names.find(n=>text.startsWith(n) && /^[이가은는]\s/u.test(text.slice(n.length)));
+    if (name && output.startsWith(name)) {
+      const rest=output.slice(name.length).trimStart().replace(/^(?:I|we)(?:['’]ll\b|\s+will\b)/i,'will');
+      output=name+' '+rest;
+    }
+  }
   return suffix ? output.replace(/[~～〜?!！？，,.。…\s]+$/u,'') + suffix : output;
 }
 

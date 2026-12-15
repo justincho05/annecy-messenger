@@ -10,8 +10,12 @@ const greetings = new Map([
   ['pl', /^(?:cześć|dzięki|dziękuję|tak|nie)$/iu]
 ]);
 
-export function isTargetLanguage(body, target) {
-  const text = body.normalize('NFC').replace(opaque,' ').trim();
+export function isTargetLanguage(body, target, names=[]) {
+  let text = body.normalize('NFC').replace(opaque,' ').trim();
+  // A co-worker's name written in a different script does not change the language of a sentence.
+  for (const name of names) {
+    text = text.replace(new RegExp('(?<![\\p{L}\\p{N}])'+RegExp.escape(name)+'(?![\\p{L}\\p{N}])','gu'),' ');
+  }
   if (!/\p{L}/u.test(text)) return true;
   const language = target.split('-')[0];
   const words = text.replace(/[^\p{L}\p{M}]+/gu,' ').trim();
