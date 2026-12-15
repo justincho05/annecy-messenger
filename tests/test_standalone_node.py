@@ -23,7 +23,7 @@ class StandaloneNodeTest(direct.NodeChatFixture):
         env = dict(os.environ, HOST="127.0.0.1", PORT="0", CHAT_DB=str(self.db),
                    OPENAI_API_KEY="test-fixture", CHAT_AI_ENABLED="1", CHAT_INVITE_CODE="test-invite",
                    CHAT_BACKUP_ENABLED="0", CHAT_AI_DAILY_REQUEST_LIMIT="500", NODE_OPTIONS="--import=" + mock,
-                   CHAT_TRANSLATION_MODEL="", PATH="")
+                   CHAT_TRANSLATION_GGUF="", PATH="")
         env.update(overrides)
         self.proc = subprocess.Popen([shutil.which("node"), "server.mjs"], cwd=root, env=env,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -57,8 +57,7 @@ class StandaloneNodeTest(direct.NodeChatFixture):
 
     def test_local_translation_preferences_and_failure_stay_local(self):
         self.halt()
-        self.start_server(CHAT_TRANSLATION_MODEL=str(self.db.parent / "model"),
-                          CHAT_TRANSLATION_PYTHON=str(self.db.parent / "missing-interpreter"))
+        self.start_server(CHAT_TRANSLATION_GGUF=str(self.db.parent / "missing.gguf"))
         prefs = self.root + "/ai/preferences"
         default = self.request(prefs, session=self.two)[1]
         self.assertTrue(default["local_translation"] and default["auto_translate"])

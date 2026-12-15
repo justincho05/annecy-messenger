@@ -8,6 +8,7 @@
     "start": "node server.mjs"
   },
   "dependencies": {
+    "node-llama-cpp": "3.22.4",
     "openai": "7.74.0"
   }
 }

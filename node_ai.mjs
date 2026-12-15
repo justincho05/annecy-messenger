@@ -1,4 +1,4 @@
-import {localTranslation,translateLocally} from './local_translation.mjs';
+import {localTranslation,translateLocally,summarizeLocally} from './local_translation.mjs';
 import { createHash } from 'node:crypto';
 import { ApiError, notFound, requireAccess, sql, transaction, visible, withReplies } from './node_store.mjs';
 
@@ -72,6 +72,7 @@ function collect(args) {
   const sources = [];
   for (const row of rows) {
     chars += length(row.body);
+    if (args.model==='local-qwen-summary-v4' && sources.length && (chars>4500 || sources.length>=32)) break;
     if (chars > 48000) break;
     sources.push(row);
   }
@@ -92,11 +93,18 @@ export function prepare(args) {
           results[id] = attendance[1] + ' is late' + (attendance[2] || '.');
           continue;
         }
-        let revision = args.model === 'local-m2m100-v1' && language === 'en' && s.body.trim() === '안녕하세요' ? '2' : '1';
-        if (args.model === 'local-m2m100-v1' && /[~～〜]/u.test(s.body)) revision = '3';
+        let revision = '1';
+        let names;
+        if (args.model === 'local-qwen-node-v1') {
+          names = sql(`SELECT DISTINCT u.display_name AS name FROM users u
+            JOIN workspace_members m ON m.user_id=u.id WHERE m.workspace_id=?
+            AND length(u.display_name)>=2 AND instr(?,u.display_name)>0
+            ORDER BY length(u.display_name) DESC,u.display_name`).all(args.wid,s.body).map(row=>row.name);
+          revision = [['ko','ja','zh-CN','en'].includes(language) ? 'qwen2.5-office-v7' : ['pl','ru','vi','ko'].includes(language) ? 'qwen2.5-office-v6' : ['en','fr'].includes(language) ? 'qwen2.5-workplace-v5' : 'qwen2.5-7b-chat-v1',names];
+        }
         keys[id] = fingerprint(['translate',revision,args.model,language,s.body]);
         const hit = cached(keys[id]);
-        if (hit === null) pending.push({ ref:id, text:s.body });
+        if (hit === null) pending.push(names ? {ref:id,text:s.body,names} : {ref:id,text:s.body});
         else results[id] = hit;
       }
       return [200,{ ...state, keys, results, pending, needs_provider: pending.length>0 }];
@@ -127,6 +135,12 @@ export async function availability() {
 }
 async function generate(args, plan, languageName) {
   if (args.task === 'translation' && localTranslation()) return translateLocally(plan.language,plan.pending);
+  if (args.model==='local-qwen-summary-v4' && args.task!=='translation') {
+    const result=await summarizeLocally(plan.language,plan.sources);
+    return Object.fromEntries(sections.map(section=>[section,result[section].map(({text,source})=>({
+      text,message_ids:[plan.sources[Number(source)-1]?.id]
+    }))]));
+  }
   const state = await availability();
   if (!state.available) throw new ApiError(503,'AI_NOT_CONFIGURED',state.reason);
   const translating = args.task === 'translation';

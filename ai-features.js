@@ -3,6 +3,9 @@
   if (isMailWindow || composeWindow) return;
   const style = make('style');
   style.textContent = `
+    .aiWait{display:none}
+    #messages.aiWaitEnabled article:not(.ownMessage) .bubbleLine > p:not([hidden]):not([data-removed="true"]):not(.aiResolved){display:none!important}
+    #messages.aiWaitEnabled article:not(.ownMessage) .bubbleLine:has(>p:not([hidden]):not([data-removed="true"]):not(.aiResolved)) > .aiWait{display:inline}
     .aiSourceHidden{display:none!important}.aiTranslation{min-width:0;max-width:100%;overflow-wrap:anywhere}
     .aiTranslatedText{white-space:pre-wrap;padding:10px 14px;background:#eef4fb;border-radius:10px;line-height:1.55}
     .aiTranslationMeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:#52677e;margin:3px 0}
@@ -85,7 +88,12 @@
   range.onchange = () => { setRangeDates(); clearSummary(); };
   startDate.onchange = endDate.onchange = clearSummary;
 
+  function syncWait() {
+    $('#messages').classList.toggle('aiWaitEnabled', !prefs || Boolean(prefs.auto_translate && (prefs.available || prefs.local_translation)));
+  }
   function restore() {
+    for (const el of $('#messages').querySelectorAll('.aiResolved')) el.classList.remove('aiResolved');
+    syncWait();
     for (const [p, item] of rendered) { p.classList.remove('aiSourceHidden'); item.node.remove(); }
     rendered.clear();
   }
@@ -106,7 +114,7 @@
     const gen = generation;
     const request = api(base + '/ai/preferences').then(value => {
       if (gen !== generation) return null;
-      prefs = value; serviceState.textContent = value.auto_translate && !value.available && !value.local_translation ? uiText(value.reason) : '';
+      prefs = value; syncWait(); serviceState.textContent = value.auto_translate && !value.available && !value.local_translation ? uiText(value.reason) : '';
       document.dispatchEvent(new CustomEvent('messenger:language-preferences', {detail:{auto_translate:value.auto_translate}}));
       updateSummary(); schedule(); return value;
     }).finally(() => { if (prefRequest === request) prefRequest = null; });
@@ -166,7 +174,7 @@
   function page(data, cid) {
     if (!ensureAccount() || cid !== current) return;
     if (!snapshot && data.unread_snapshot) snapshot = data.unread_snapshot;
-    updateSummary(); loadPrefs().then(schedule).catch(() => {}); schedule();
+    updateSummary(); loadPrefs().then(schedule).catch(() => { if (!prefs) $('#messages').classList.remove('aiWaitEnabled'); }); schedule();
   }
   function candidates() {
     const items = [];
@@ -181,6 +189,7 @@
     return items;
   }
   function showTranslation(item, text) {
+    item.p.classList.add('aiResolved');
     const old = rendered.get(item.p); if (old?.key === item.key) return;
     if (old) { old.node.remove(); rendered.delete(item.p); item.p.classList.remove('aiSourceHidden'); }
     if (text === item.body) return;
@@ -248,13 +257,13 @@
   function summaryReady() {
     let valid = Boolean(snapshot?.count);
     if (range.value !== 'unread') { try { periodRequest(); valid = true; } catch { valid = false; } }
-    summarizeButton.disabled = summaryBusy || !prefs?.available || !valid;
+    summarizeButton.disabled = summaryBusy || !(prefs?.available || prefs?.local_summary) || !valid;
     for (const input of [range, startDate, endDate]) input.disabled = summaryBusy;
   }
   function clearSummary() {
     summaryCount = 0; summaryContent.replaceChildren(); resultRange.textContent = ''; nextButton.hidden = true;
     rangeHint.textContent = range.value === 'unread' ? uiText("이 대화방에 들어올 때 안 읽었던 메시지를 요약합니다.") : uiText("{0} ~ {1} · 내 기기의 시간대 기준 · 답글 포함", startDate.value, endDate.value);
-    summaryStatus.textContent = prefs && !prefs.available ? uiText(prefs.reason) : range.value === 'unread' ? (snapshot?.count ? uiText("안 읽었던 메시지 {0}개 · 내 언어로 요약합니다.", snapshot.count) : words()[6]) : '';
+    summaryStatus.textContent = prefs && !prefs.available && !prefs.local_summary ? uiText(prefs.reason) : range.value === 'unread' ? (snapshot?.count ? uiText("안 읽었던 메시지 {0}개 · 내 언어로 요약합니다.", snapshot.count) : words()[6]) : '';
     if (range.value !== 'unread') { try { periodRequest(); } catch (e) { summaryStatus.textContent = e.message; } }
     summaryReady();
   }
@@ -265,6 +274,7 @@
     summaryStatus.textContent = uiText("설정을 확인하는 중…"); summarizeButton.disabled = true;
     try {
       const value = await loadPrefs(true); if (!value || !summaryDialog.open) return;
+      summaryHelp.hidden = Boolean(value.local_summary);
       clearSummary();
     } catch (e) { summaryStatus.textContent = e.message; }
   }
@@ -317,6 +327,7 @@
   }
   $('#feed').addEventListener('scroll', schedule, { passive: true });
   document.addEventListener('visibilitychange', schedule);
+  syncWait();
   window.messengerAI = { page, leaveRoom, reset };
   updateSummary();
 })();
