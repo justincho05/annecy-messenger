@@ -72,7 +72,7 @@ function collect(args) {
   const sources = [];
   for (const row of rows) {
     chars += length(row.body);
-    if (args.model==='local-qwen-summary-v2' && sources.length && (chars>4500 || sources.length>=32)) break;
+    if (args.model==='local-qwen-summary-v4' && sources.length && (chars>4500 || sources.length>=32)) break;
     if (chars > 48000) break;
     sources.push(row);
   }
@@ -135,7 +135,7 @@ export async function availability() {
 }
 async function generate(args, plan, languageName) {
   if (args.task === 'translation' && localTranslation()) return translateLocally(plan.language,plan.pending);
-  if (args.model==='local-qwen-summary-v2' && args.task!=='translation') {
+  if (args.model==='local-qwen-summary-v4' && args.task!=='translation') {
     const result=await summarizeLocally(plan.language,plan.sources);
     return Object.fromEntries(sections.map(section=>[section,result[section].map(({text,source})=>({
       text,message_ids:[plan.sources[Number(source)-1]?.id]
