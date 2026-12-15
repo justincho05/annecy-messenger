@@ -137,7 +137,7 @@
     const id = row.id.split('-').pop();
     const strip = document.getElementById('react-' + (reply ? 'replies-' : 'messages-') + id);
     // Older file batches keep each file's controls in a separate details panel.
-    const tools = reply ? row : document.getElementById('manage-' + id)?.parentElement || row.querySelector('.messageContent');
+    const tools = reply ? row : document.getElementById('manage-' + id)?.parentElement || row.querySelector('.messageTools');
     const manage = tools?.querySelector(':scope > .manageButton');
     const body = row.querySelector('p');
     const valid = () => row.isConnected && body?.dataset.removed !== 'true' && !manage?.hidden;

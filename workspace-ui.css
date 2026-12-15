@@ -46,11 +46,11 @@ body:has(#messengerShell:not([hidden])) #workspaceMasthead{display:flex}
 #messengerShell .channelHeading .hero{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #messengerShell .desc{color:#6c7d94;font-size:11px;margin:0 0 22px}
 #messengerShell #channelPins{margin:0 20px 12px;border-color:#e0eaf7;background:#edf3fc;border-radius:12px;font-size:12px}
-#messengerShell .date{font-size:10px;color:#6c7d94;margin:23px 0}
+#messengerShell .date{font-size:10px;color:#6c7d94;margin:13px 0}
 #messengerShell .date:before,#messengerShell .date:after{background:#e9eff7}
 #messengerShell #messages article>div{min-width:0}
 #messengerShell .bubbleLine{flex-wrap:nowrap}
-#messengerShell #messages article{gap:10px;margin:19px 0}
+#messengerShell #messages article{gap:9px;margin:14px 0}
 #messengerShell #messages .av{width:32px;height:32px;border-radius:11px;background:#e6edf8}
 #messengerShell #messages article b{color:#65768e;font-size:12px;font-weight:600}
 #messengerShell .bubbleLine>p,#messengerShell .inlineReply>p,#messengerShell .aiTranslatedText,
@@ -71,16 +71,44 @@ body:has(#messengerShell:not([hidden])) #workspaceMasthead{display:flex}
 }
 #messages > article.ownMessage { position: relative; }
 #messages > article.ownMessage > .av { position: absolute; right: 0; top: 0; }
-#messages > article.ownMessage > .messageContent > b {
-  display: block;
-  padding-right: 40px;
+#messages .messageHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  direction: ltr;
+}
+#messages .messageHeading > b { overflow-wrap: anywhere; }
+#messages .ownMessage .messageHeading {
+  flex-direction: row-reverse;
+  padding-right: 39px;
   min-height: 32px;
-  line-height: 32px;
+}
+#messages .messageTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+#messengerShell #messages .messageTools :is(.messageActions,.manageButton) {
+  margin: 0;
+}
+@media (hover:hover) and (pointer:fine) {
+  #messages .messageTools { margin-top: -4px; }
+  #messengerShell #messages .messageTools .saiControl.saiIconOnly { height: 28px; min-height: 28px; }
+}
+@media (max-width:480px) {
+  #messages .messageHeading { column-gap: 4px; }
+  #messages .ownMessage .messageHeading { padding-right: 34px; min-height: 28px; }
+  #messengerShell #messages .messageTools,
+  #messengerShell #messages .messageTools .messageActions { gap: 0; }
+  #messengerShell #messages .messageTools .saiControl.saiIconOnly { width: 28px; min-width: 28px; }
 }
 :root[dir="rtl"] .messageContent {
   direction: rtl;
 }
 #messengerShell .messageContent > .bubbleLine {
+  margin: 2px 0 0;
   width: fit-content;
   max-width: min(88%, 72ch);
   direction: ltr;
@@ -176,6 +204,7 @@ body:has(#messengerShell:not([hidden])) #workspaceMasthead{display:flex}
   justify-content: flex-end;
   margin: 0;
 }
+#messengerShell #messages > article > .messageContent > .reactionStrip:not(.choosing):not(:has(.used)),
 #messengerShell #messages .outgoingBubbleFooter > .reactionStrip:not(.choosing):not(:has(.used)) {
   display: none;
 }

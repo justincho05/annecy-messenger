@@ -172,7 +172,7 @@ function append([id,name,body,stamp,attachment,senderId]){
  time.textContent=date.toLocaleTimeString(uiLocale,{hour:'numeric',minute:'2-digit'});
  messageBody(text,body);
  const actions=messageActions(current,id);
- const reactions=reactionStrip(current,'messages',id,mine && !attachment?.batch_id ? actions : null);
+ const reactions=reactionStrip(current,'messages',id,attachment?.batch_id ? null : actions);
  box.append(author,time,text,reactions,actions,manageButton(current,"messages",id,mine,stamp));
  if(attachment?.files){
    const gallery=make('div');gallery.className='attachment batchFiles';
@@ -201,6 +201,10 @@ function append([id,name,body,stamp,attachment,senderId]){
    group.querySelector('.batchTools').append(tools);
    group.querySelector('.batchFiles').append(article)
  }else{
+   const heading=make('div'),tools=make('div');
+   heading.className='messageHeading';tools.className='messageTools';
+   author.before(heading);tools.append(actions,box.querySelector('.manageButton'));
+   heading.append(author,tools);
    const line=make('div');line.className='bubbleLine';
    const preview=box.querySelector('.attachment');
    const content=preview||text;
