@@ -1,4 +1,4 @@
-import {summaryStatements,koreanMeetingFact,koreanSourceFact} from './summary_facts.mjs';
+import {summaryStatements,koreanMeetingFact,koreanSourceFact,koreanSummaryNames} from './summary_facts.mjs';
 import {datedWorkplaceUpdate} from './dated_workplace_updates.mjs';
 import {officeUpdate} from './office_updates.mjs';
 import {getLlama, LlamaChatSession} from 'node-llama-cpp';
@@ -133,7 +133,7 @@ async function summarize(target,items) {
         text=text.replace(/(?:by |before )?(?:Thursday|Friday|목요일|금요일)(?:에)?\s*(?:at )?(?:noon|정오|(?:오전|오후)?\s*\d{1,2}(?:시|h)?)(?:까지| 전까지| 전|에)?/gi,'').trim();
         text=statement.deadline+' · '+text;
       }
-      if (target==='ko') text=koreanMeetingFact(statement,names) ?? text;
+      if (target==='ko') text=koreanSummaryNames(koreanMeetingFact(statement,names) ?? text,names);
       if (section==='open_questions' && /어떤 게 좋을까요/.test(statement.body)
           && statements.some(s=>s.category==='decisions' && /[A-Z]안/.test(s.body) && statement.body.includes(s.body.match(/[A-Z]안/)[0]))) return;
       if (!result[section].some(row=>row.text===text) && result[section].length<8) result[section].push({source:statement.source,text});

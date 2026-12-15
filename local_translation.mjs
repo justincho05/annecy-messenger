@@ -32,7 +32,7 @@ export function translateLocally(target,items) {
   return submit({target,items},failed);
 }
 
-export const localSummaryModel = 'local-qwen-summary-v5';
+export const localSummaryModel = 'local-qwen-summary-v6';
 export const localSummary = () => localTranslation() && Boolean(process.env.CHAT_TRANSLATION_GGUF || !process.env.OPENAI_API_KEY);
 export function summarizeLocally(target,sources) {
   return submit({task:'summary',target,items:sources.map(({author,body})=>({author,body}))},

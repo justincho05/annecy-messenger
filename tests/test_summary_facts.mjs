@@ -23,5 +23,5 @@ test('one message can confirm a choice and leave a separate question unresolved'
 test('strict French and inclusive English deadlines retain owner and time',()=>{
   const rows=summaryStatements([{author:'유진',body:'Je vérifierai la version française jeudi avant 17 h.'},{author:'Alex',body:'I will send the final banner files to Seoyeon by Friday at noon.'}]);
   assert.deepEqual(rows.map(r=>r.deadline),['목요일 17시 전','금요일 정오까지']);
-  assert.deepEqual(rows.map(r=>koreanMeetingFact(r,[])),['유진 · 목요일 17시 전 · 프랑스어 버전 검토','Alex · 금요일 정오까지 · Seoyeon에게 최종 배너 파일 전달']);
+  assert.deepEqual(rows.map(r=>koreanMeetingFact(r,['서연','Alex','유진'])),['유진 · 목요일 17시 전 · 프랑스어 버전 검토','Alex가 금요일 정오까지 서연에게 최종 배너 파일 전달']);
 });
