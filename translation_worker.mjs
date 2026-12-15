@@ -1,3 +1,4 @@
+import {datedWorkplaceUpdate} from './dated_workplace_updates.mjs';
 import {officeUpdate} from './office_updates.mjs';
 import {getLlama, LlamaChatSession} from 'node-llama-cpp';
 
@@ -42,6 +43,8 @@ function mixedScript(source, result, target) {
       : !source.includes(word) || /[가-힣]/u.test(source) && target === 'en' && /[\p{Script=Han}]/u.test(word));
 }
 async function translate(text, target, names) {
+  const update=datedWorkplaceUpdate(text.trim(),target,names);
+  if (update) return text.replace(text.trim(), () => update);
   const escaped = names.map(name => RegExp.escape(name));
   const protectedParts = new RegExp(['https?://\\S+', '@[^\\s@]+', '`[^`\\n]*`', '[~～〜]+', '\\r?\\n', ...escaped].join('|'), 'gu');
   const ending = text.match(/[~～〜][~～〜?!！？，,.。…]*\s*$/u);

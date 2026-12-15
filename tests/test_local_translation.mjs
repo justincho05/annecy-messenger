@@ -52,3 +52,13 @@ test('branch-office translations preserve old/new times, document type and compl
   assert.equal(officeUpdate('Я получила материалы!','ko'),'자료를 받았어요!');
   assert.equal(officeUpdate('Wyślę raport o 28:72.','ko'),undefined);
 });
+
+test('dated meetings and file handoffs keep the date, time, and participant roles', async () => {
+  const {datedWorkplaceUpdate: tr}=await import('../dated_workplace_updates.mjs');
+  assert.equal(tr('회의가 12월 31일 23:40에서 1월 2일 09:00으로 연기됐어요.','en'),
+    'The meeting was postponed from December 31 at 23:40 to January 2 at 09:00.');
+  assert.equal(tr('08:25にAlexに資料を送りました。','zh-CN',['Alex']),'我在08:25把资料发给了Alex。');
+  assert.equal(tr('我在10:35收到了Alex发来的会议纪要。','ko',['Alex']),'10:35에 Alex 님이 보낸 회의록을 받았어요.');
+  assert.equal(tr('I emailed the budget spreadsheet to 美咲 at 11:15.','ja',['美咲']),'11:15に美咲さんに予算表をメールで送りました。');
+  assert.equal(tr('I emailed the revised agenda to someone at 18:00.','ja',[]),undefined);
+});
