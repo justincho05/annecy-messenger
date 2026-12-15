@@ -1,4 +1,4 @@
-import {localTranslation} from './local_translation.mjs';
+import {localTranslation,localSummary} from './local_translation.mjs';
 import { randomBytes,createHmac,timingSafeEqual } from 'node:crypto';
 import { sql,transaction,requireAccess,requireMember,ApiError } from './node_store.mjs';
 import * as ai from './node_ai.mjs';
@@ -56,9 +56,9 @@ export function preferences(uid) {
 }
 let active=0;
 const recent=new Map();
-async function withBudget(uid,work) {
+async function withBudget(uid,work,local=false) {
   const status=await ai.availability();
-  if(!status.available) throw new ApiError(503,'AI_NOT_CONFIGURED',status.reason);
+  if(!local && !status.available) throw new ApiError(503,'AI_NOT_CONFIGURED',status.reason);
   if(active>=2) throw new ApiError(429,'AI_BUSY','AI가 다른 요청을 처리 중입니다.');
   const now=seconds();
   for(const [who,times] of recent) {
@@ -153,7 +153,7 @@ export async function aiRoute(method,route,ctx) {
       if(typeof language!=='string'||!Object.hasOwn(languages,language)||typeof auto_translate!=='boolean') invalid();
       sql('INSERT INTO ai_preferences VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET language=excluded.language, auto_translate=excluded.auto_translate').run(uid,language,Number(auto_translate));
     }
-    return [200,{...preferences(uid),...await ai.availability(),local_translation:localTranslation(),languages}];
+    return [200,{...preferences(uid),...await ai.availability(),local_translation:localTranslation(),local_summary:localSummary(),languages}];
   }
   if(method!=='POST') return;
   if(route==='ai/search') return ask(ctx,model);
@@ -161,7 +161,8 @@ export async function aiRoute(method,route,ctx) {
   if(!task) return;
   requireAccess(ctx);
   const local = task==='translation' && localTranslation();
-  const args={wid,cid,uid,model:local?'local-qwen-node-v1':model,task};
+  const offlineSummary=task!=='translation' && localSummary();
+  const args={wid,cid,uid,model:local?'local-qwen-node-v1':offlineSummary?'local-qwen-summary-v2':model,task};
   if(task==='translation') {
     const {items}=fields(data,'items');
     if(!Array.isArray(items)||!items.length||items.length>12) invalid();
@@ -174,7 +175,7 @@ export async function aiRoute(method,route,ctx) {
   } else args.window=task==='period_summary'?period(ctx):unwrap(fields(data,'snapshot').snapshot,wid,cid,uid,'unread');
   const [,plan]=ai.prepare(args);
   const finish=()=>ai.complete({args,plan,languageName:languages[plan.language]});
-  const response=plan.needs_provider&&!local?await withBudget(uid,finish):await finish();
+  const response=plan.needs_provider&&!local?await withBudget(uid,finish,offlineSummary):await finish();
   const page=response[1];
   if(page.partial) {
     const last=page.sources.at(-1);

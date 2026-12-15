@@ -21,20 +21,30 @@ function start() {
     if (!job) return stop();
     clearTimeout(job.timer);
     try {
-      if (result.error) throw failed();
+      if (result.error) throw job.failure();
       job.resolve(result);
-    } catch { job.reject(failed()); }
+    } catch { job.reject(job.failure()); }
   });
   return proc;
 }
 
 export function translateLocally(target,items) {
+  return submit({target,items},failed);
+}
+
+export const localSummary = () => localTranslation() && !process.env.OPENAI_API_KEY;
+export function summarizeLocally(target,sources) {
+  return submit({task:'summary',target,items:sources.map(({author,body})=>({author,body}))},
+    () => new ApiError(503,'SUMMARY_UNAVAILABLE','로컬 AI 요약을 완료하지 못했습니다. 다시 시도해 주세요.'));
+}
+
+function submit(request,failure) {
   if (pending.length >= 16) throw new ApiError(429,'AI_BUSY','AI가 다른 요청을 처리 중입니다.');
   worker ??= start();
   const proc = worker;
   return new Promise((resolve,reject) => {
-    pending.push({resolve,reject,timer:setTimeout(() => proc.kill(),120000)});
-    proc.send({target,items}, error => { if (error) proc.kill(); });
+    pending.push({resolve,reject,failure,timer:setTimeout(() => proc.kill(),120000)});
+    proc.send(request, error => { if (error) proc.kill(); });
   });
 }
 
@@ -42,5 +52,5 @@ export function closeLocalTranslation() {
   const proc = worker;
   worker = null;
   proc?.kill();
-  for (const job of pending.splice(0)) { clearTimeout(job.timer); job.reject(failed()); }
+  for (const job of pending.splice(0)) { clearTimeout(job.timer); job.reject(job.failure()); }
 }

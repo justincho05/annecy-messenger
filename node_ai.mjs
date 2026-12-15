@@ -1,4 +1,4 @@
-import {localTranslation,translateLocally} from './local_translation.mjs';
+import {localTranslation,translateLocally,summarizeLocally} from './local_translation.mjs';
 import { createHash } from 'node:crypto';
 import { ApiError, notFound, requireAccess, sql, transaction, visible, withReplies } from './node_store.mjs';
 
@@ -72,6 +72,7 @@ function collect(args) {
   const sources = [];
   for (const row of rows) {
     chars += length(row.body);
+    if (args.model==='local-qwen-summary-v2' && sources.length && (chars>4500 || sources.length>=32)) break;
     if (chars > 48000) break;
     sources.push(row);
   }
@@ -134,6 +135,12 @@ export async function availability() {
 }
 async function generate(args, plan, languageName) {
   if (args.task === 'translation' && localTranslation()) return translateLocally(plan.language,plan.pending);
+  if (args.model==='local-qwen-summary-v2' && args.task!=='translation') {
+    const result=await summarizeLocally(plan.language,plan.sources);
+    return Object.fromEntries(sections.map(section=>[section,result[section].map(({text,source})=>({
+      text,message_ids:[plan.sources[Number(source)-1]?.id]
+    }))]));
+  }
   const state = await availability();
   if (!state.available) throw new ApiError(503,'AI_NOT_CONFIGURED',state.reason);
   const translating = args.task === 'translation';
