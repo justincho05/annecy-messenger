@@ -495,5 +495,22 @@
   "이 메시지를 나에게서만 삭제할까요?": "Bu xabarni faqat oʻzingiz uchun oʻchirmoqchimisiz?",
   "메시지 복사": "Xabardan nusxa olish",
   "복사했어요": "Nusxa olindi",
-  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "Nusxa olib boʻlmadi. Xabarni belgilab, undan qoʻlda nusxa oling."
+  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "Nusxa olib boʻlmadi. Xabarni belgilab, undan qoʻlda nusxa oling.",
+  "내 할 일": "Vazifalarim",
+  "내 할 일에 추가": "Vazifalarimga qo‘shish",
+  "할 일": "Vazifalar",
+  "완료": "Bajarildi",
+  "알림 시간": "Eslatma vaqti",
+  "1시간 후": "1 soatdan keyin",
+  "내일 오전 9시": "Ertaga 09:00 da",
+  "할 일 수정": "Vazifani tahrirlash",
+  "할 일이 없습니다.": "Vazifalar yo‘q.",
+  "다시 열기": "Qayta ochish",
+  "이 할 일을 삭제할까요?": "Bu vazifa o‘chirilsinmi?",
+  "할 일을 저장했습니다.": "Vazifa saqlandi.",
+  "현재보다 늦은 시간을 선택하세요.": "Kelajakdagi vaqtni tanlang.",
+  "이미 내 할 일에 있습니다.": "Bu vazifa ro‘yxatda bor.",
+  "할 일 알림": "Vazifa eslatmasi",
+  "전체 알림이 꺼져 있거나 방해 금지 중입니다.": "Bildirishnomalar o‘chiq yoki Bezovta qilmaslik rejimi yoqilgan.",
+  "메신저를 닫으면 다시 열 때 알려드려요.": "Ilovani yopsangiz, qayta ochganingizda eslatamiz."
 }

@@ -495,5 +495,22 @@
   "이 메시지를 나에게서만 삭제할까요?": "¿Eliminar este mensaje solo para ti?",
   "메시지 복사": "Copiar mensaje",
   "복사했어요": "Copiado",
-  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "No se pudo copiar. Selecciona el mensaje y cópialo manualmente."
+  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "No se pudo copiar. Selecciona el mensaje y cópialo manualmente.",
+  "내 할 일": "Mis tareas",
+  "내 할 일에 추가": "Añadir a mis tareas",
+  "할 일": "Pendientes",
+  "완료": "Completadas",
+  "알림 시간": "Hora del aviso",
+  "1시간 후": "En 1 hora",
+  "내일 오전 9시": "Mañana a las 9",
+  "할 일 수정": "Editar tarea",
+  "할 일이 없습니다.": "No hay tareas.",
+  "다시 열기": "Reabrir",
+  "이 할 일을 삭제할까요?": "¿Eliminar esta tarea?",
+  "할 일을 저장했습니다.": "Tarea guardada.",
+  "현재보다 늦은 시간을 선택하세요.": "Elige una hora futura.",
+  "이미 내 할 일에 있습니다.": "Ya está en tus tareas.",
+  "할 일 알림": "Recordatorio de tarea",
+  "전체 알림이 꺼져 있거나 방해 금지 중입니다.": "Las notificaciones están desactivadas o está activo el modo No molestar.",
+  "메신저를 닫으면 다시 열 때 알려드려요.": "Si cierras la aplicación, te avisaremos al volver a abrirla."
 }

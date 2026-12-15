@@ -1,7 +1,7 @@
 /* Consistent dialog chrome around the existing forms; no employee content is rewritten. */
 (() => {
   let serial = 0;
-  const sidePanels = new Set(['sharedMedia', 'presenceDialog', 'library', 'thread', 'ai-summary']);
+  const sidePanels = new Set(['sharedMedia', 'presenceDialog', 'library', 'thread', 'ai-summary', 'taskList']);
   function enhance(dialog) {
     if (dialog.dataset.surface || dialog.classList.contains('channelMenu')) return;
     const title = dialog.querySelector('h2');
@@ -28,7 +28,7 @@
     let actions = null;
     if (['ai-settings','notificationSettings','conversationNotifications','ai-summary'].includes(dialog.id)) actions = body.querySelector('.controls');
     if (dialog.id === 'channelNameDialog') actions = body.querySelector('.channelNameActions');
-    const form = actions?.closest('form') || body.querySelector('#action,#visibilityForm');
+    const form = actions?.closest('form') || body.querySelector('#action,#visibilityForm,#taskForm');
     if (form) {
       if (!form.id) form.id = dialog.id + '-form';
       const controls = actions ? [...actions.querySelectorAll('button')] : [...form.children].filter(e => e.tagName === 'BUTTON');
@@ -188,6 +188,7 @@
       menu.append(item);
       return item;
     }
+    if (window.messengerTasks?.available()) command('check', uiText("내 할 일에 추가"), commands.task);
     if (commands.mine) command('pencil', uiText("메시지 수정"), commands.edit);
     const hide = command('minus', uiText("나에게서만 삭제"), () => commands.remove(false));
     hide.classList.add('removeAction', 'firstRemove');

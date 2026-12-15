@@ -495,5 +495,22 @@
   "이 메시지를 나에게서만 삭제할까요?": "Eliminare questo messaggio solo per te?",
   "메시지 복사": "Copia messaggio",
   "복사했어요": "Copiato",
-  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "Impossibile copiare. Seleziona il messaggio e copialo manualmente."
+  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "Impossibile copiare. Seleziona il messaggio e copialo manualmente.",
+  "내 할 일": "Le mie attività",
+  "내 할 일에 추가": "Aggiungi alle mie attività",
+  "할 일": "Da fare",
+  "완료": "Completate",
+  "알림 시간": "Ora del promemoria",
+  "1시간 후": "Tra 1 ora",
+  "내일 오전 9시": "Domani alle 9",
+  "할 일 수정": "Modifica attività",
+  "할 일이 없습니다.": "Nessuna attività.",
+  "다시 열기": "Riapri",
+  "이 할 일을 삭제할까요?": "Eliminare questa attività?",
+  "할 일을 저장했습니다.": "Attività salvata.",
+  "현재보다 늦은 시간을 선택하세요.": "Scegli un orario futuro.",
+  "이미 내 할 일에 있습니다.": "Attività già in elenco.",
+  "할 일 알림": "Promemoria attività",
+  "전체 알림이 꺼져 있거나 방해 금지 중입니다.": "Notifiche disattivate o modalità Non disturbare attiva.",
+  "메신저를 닫으면 다시 열 때 알려드려요.": "Se chiudi l’app, ti avviseremo alla riapertura."
 }

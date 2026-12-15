@@ -495,5 +495,22 @@
   "이 메시지를 나에게서만 삭제할까요?": "Bạn có muốn xóa tin nhắn này chỉ ở phía bạn không?",
   "메시지 복사": "Sao chép tin nhắn",
   "복사했어요": "Đã sao chép",
-  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "Không thể sao chép. Hãy chọn tin nhắn rồi sao chép."
+  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "Không thể sao chép. Hãy chọn tin nhắn rồi sao chép.",
+  "내 할 일": "Việc của tôi",
+  "내 할 일에 추가": "Thêm vào việc của tôi",
+  "할 일": "Cần làm",
+  "완료": "Đã xong",
+  "알림 시간": "Giờ nhắc",
+  "1시간 후": "Sau 1 giờ",
+  "내일 오전 9시": "9 giờ sáng mai",
+  "할 일 수정": "Sửa công việc",
+  "할 일이 없습니다.": "Không có việc nào.",
+  "다시 열기": "Mở lại",
+  "이 할 일을 삭제할까요?": "Xóa việc này?",
+  "할 일을 저장했습니다.": "Đã lưu công việc.",
+  "현재보다 늦은 시간을 선택하세요.": "Hãy chọn thời điểm trong tương lai.",
+  "이미 내 할 일에 있습니다.": "Việc này đã có trong danh sách.",
+  "할 일 알림": "Nhắc việc",
+  "전체 알림이 꺼져 있거나 방해 금지 중입니다.": "Thông báo đang tắt hoặc chế độ không làm phiền đang bật.",
+  "메신저를 닫으면 다시 열 때 알려드려요.": "Nếu đóng ứng dụng, bạn sẽ được nhắc khi mở lại."
 }

@@ -1,5 +1,6 @@
 import { db,sql,notFound,requireAccess,ApiError } from './node_store.mjs';
 import { invalid,fields,length,id,maxId,options,numberParam } from './node_inputs.mjs';
+import { taskStatus, listTasks, claimReminder, writeTask } from './node_tasks.mjs';
 
 let viewer;
 export function installViewer() {
@@ -120,11 +121,14 @@ WHERE a.workspace_id=? AND a.user_id=? AND r.author_id<>a.user_id
       SELECT 1 FROM thread_replies mine WHERE mine.parent_id=m.id
       AND mine.author_id=a.user_id AND mine.id<r.id))
 GROUP BY m.id ORDER BY max(r.id) DESC`).all(wid,uid)};
+    case 'tasks': return listTasks(ctx);
     case 'notification-preferences': return prefs(uid);
     case 'notifications': {
       const {after}=options(query,['after']);
       const latest=count(`SELECT coalesce(max(id),0) FROM messages WHERE workspace_id=?`,wid), preferences=prefs(uid);
-      if(after===undefined) return {cursor:latest,items:[],preferences};
+      const {overdue,notified}=taskStatus(ctx);
+      const alerts=overdue?{tasks:{overdue,pending:!notified}}:{};
+      if(after===undefined) return {cursor:latest,items:[],preferences,tasks:alerts.tasks??{overdue:0,pending:false}};
       const cursor=numberParam(after,true);
       const rows=sql(`SELECT m.id,m.conversation_id,m.sender_id,u.display_name AS sender,m.body,
        coalesce(alias.name,c.name,u.display_name) AS room_name,
@@ -137,7 +141,7 @@ LEFT JOIN channel_aliases alias ON alias.conversation_id=c.id AND alias.user_id=
 LEFT JOIN channel_notifications n ON n.conversation_id=c.id AND n.user_id=a.user_id
 WHERE m.id>? AND NOT m.removed ORDER BY m.id LIMIT 100`).all(preferences.mode,uid,uid,wid,cursor);
       const items=preferences.mode==='off'||preferences.quiet_until>now?[]:rows.filter(r=>r.sender_id!==uid&&(r.mode==='all'||(r.mode==='mentions'&&r.mentioned))).map(r=>({...r,body:[...r.body].slice(0,160).join('')}));
-      return {cursor:rows.length===100?rows.at(-1).id:latest>cursor?latest:cursor,items,preferences};
+      return {cursor:rows.length===100?rows.at(-1).id:latest>cursor?latest:cursor,items,preferences,...alerts};
     }
     case 'saved': case 'conversations/#/pins': {
       const saved=route==='saved',source=saved?'saved_messages mark':'pinned_messages mark',condition=saved?'mark.user_id=?':'m.conversation_id=?';
@@ -209,6 +213,12 @@ export function postWorkspace(route,ctx) {
   const {uid,wid,cid,mid,data}=ctx;
   const now=Math.floor(Date.now()/1000);
   switch(route) {
+    case 'tasks/notify':
+      fields(data);
+      return claimReminder(ctx,prefs(uid));
+    case 'tasks':
+    case 'tasks/toggle':
+    case 'tasks/remove': return writeTask(route,ctx);
     case 'my-profile': case 'my-profile/details': {
       const detailed=route.endsWith('/details');
       const limits=detailed?{display_name:32,department:100,job:100,email:254,phone:40,portrait:50000}:{phone:40,email:254,job:100};

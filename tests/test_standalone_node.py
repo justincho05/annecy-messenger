@@ -55,6 +55,83 @@ class StandaloneNodeTest(direct.NodeChatFixture):
     test_channel_reply_edit_and_reactions_match_python = channels.NodeChannelsTest.test_channel_reply_edit_and_reactions_match_python
     test_period_continuation_and_existing_python_cache = channels.NodeChannelsTest.test_period_continuation_and_existing_python_cache
 
+    def test_personal_tasks_survive_restart_and_notify_once(self):
+        endpoint = self.root + "/tasks"
+        feed = self.root + "/notifications"
+        now = int(time.time()*1000)
+        data = dict(message_id=self.old_id, reply_id=0, title="Follow up", remind_at=now+60000, revision=None)
+        self.assertEqual(self.request(endpoint, dict(data, remind_at=now-1), self.two)[0], 422)
+        status, body, _ = self.request(endpoint, data, self.two)
+        self.assertEqual(status, 200, body)
+        task = body["items"][0]
+        self.assertEqual(self.request(endpoint, data, self.two)[0], 409)
+        self.assertEqual(self.request(endpoint, session=self.one)[1]["items"], [])
+        revision = dict(revision=task["revision"])
+        self.assertEqual(self.request(endpoint+"/remove", revision, self.one)[0], 404)
+        self.assertEqual(self.request(endpoint+"/notify", {}, self.two)[1], {})
+        self.halt()
+        self.start_server()
+        self.assertEqual(self.request(endpoint, session=self.two)[1]["items"], [task])
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("UPDATE message_tasks SET remind_at=?", (now-1,))
+            db.commit()
+        self.assertEqual(self.request(feed, session=self.one)[1]["tasks"], dict(overdue=0, pending=False))
+        self.assertEqual(self.request(feed, session=self.two)[1]["tasks"], dict(overdue=1, pending=True))
+        for mode in ("off", "all"):
+            self.request(self.root+"/notification-preferences", dict(mode=mode, quiet_until=0, sound=False), self.two)
+            result = self.request(endpoint+"/notify", {}, self.two)[1]
+            if mode == "off":
+                self.assertEqual(result, {})
+            else:
+                self.assertEqual(result["task"]["title"], data["title"])
+        self.assertEqual(self.request(endpoint+"/notify", {}, self.two)[1], {})
+        self.assertFalse(self.request(feed+"?after=0", session=self.two)[1]["tasks"]["pending"])
+        updated = self.request(endpoint, dict(data, **revision), self.two)[1]["items"][0]
+        self.assertNotEqual(task["revision"], updated["revision"])
+        self.assertEqual(self.request(endpoint+"/toggle", revision, self.two)[0], 404)
+        done = self.request(endpoint+"/toggle", dict(revision=updated["revision"]), self.two)[1]["items"][0]
+        self.assertEqual(done["completed"], 1)
+        self.assertEqual(self.request(feed, session=self.two)[1]["tasks"], dict(overdue=0, pending=False))
+        reopened = self.request(endpoint+"/toggle", dict(revision=done["revision"]), self.two)[1]["items"][0]
+        self.assertEqual(reopened["completed"], 0)
+        self.assertEqual(self.request(endpoint+"/remove", dict(revision=reopened["revision"]), self.two)[1]["items"], [])
+
+    def test_task_reply_and_message_visibility(self):
+        endpoint = self.root + "/tasks"
+        msg = self.room + "/messages/" + str(self.old_id)
+        self.request(msg+"/reply", {"body":"reply", "key":"task-reply"}, self.one)
+        reply = self.request(msg+"/thread", session=self.two)[1]["replies"][0]["id"]
+        data = dict(message_id=self.old_id, reply_id=reply, title="Private", remind_at=None, revision=None)
+        self.assertEqual(self.request(endpoint, data, self.login("Jo"))[0], 404)
+        self.assertEqual(self.request(endpoint, dict(data, reply_id=reply+999), self.two)[0], 404)
+        self.assertEqual(self.request(endpoint, data, self.two)[0], 200)
+        self.assertEqual(self.request(endpoint, dict(data, reply_id=0), self.two)[0], 200)
+        self.assertEqual(len(self.request(endpoint, session=self.two)[1]["items"]), 2)
+        self.assertEqual(self.request(msg+"/hide", {}, self.two)[0], 200)
+        self.assertEqual(self.request(endpoint, session=self.two)[1]["items"], [])
+        self.assertEqual(self.request(endpoint, data, self.two)[0], 404)
+
+    def test_message_task_cannot_notify_after_private_channel_removal(self):
+        channel = self.request(self.root+"/channels", {"name":"private"}, self.one)[1]["id"]
+        room = self.root+"/channels/%d" % channel
+        invitation = self.request(room+"/invitations", {"invitee_id":2}, self.one)[1]["id"]
+        self.assertEqual(self.binary(self.root+"/invitations/%d/accept" % invitation, self.two, b"",
+                                     **{"Content-Type":"application/json"})[0], 200)
+        path = self.root+"/conversations/%d/messages" % channel
+        mid = self.request(path, {"client_message_id":"task", "body":"test"}, self.one)[1]["id"]
+        endpoint = self.root+"/tasks"
+        data = dict(message_id=mid, reply_id=0, title="Private reminder", remind_at=None, revision=None)
+        status, page, _ = self.request(endpoint, data, self.two)
+        self.assertEqual(status, 200)
+        revision = page["items"][0]["revision"]
+        self.assertEqual(self.request(room+"/remove-member", {"member_id":2}, self.one)[0], 200)
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("UPDATE message_tasks SET remind_at=1")
+            db.commit()
+        self.assertEqual(self.request(endpoint, session=self.two)[1]["items"], [])
+        self.assertEqual(self.request(endpoint+"/notify", {}, self.two)[1], {})
+        self.assertEqual(self.request(endpoint+"/toggle", dict(revision=revision), self.two)[0], 404)
+
     def test_local_translation_preferences_and_failure_stay_local(self):
         self.halt()
         self.start_server(CHAT_TRANSLATION_GGUF=str(self.db.parent / "missing.gguf"))
