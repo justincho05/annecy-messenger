@@ -35,6 +35,34 @@ button,input,select,textarea,a{outline-offset:3px}button:focus-visible,a:focus-v
 #roomActionsMenu:popover-open{display:grid;gap:2px}#roomActionsMenu>button{width:100%;height:auto;min-height:40px;margin:0;padding:10px 12px;text-align:start;justify-content:flex-start;border-radius:7px;background:none;color:#344860;font-size:14px;font-weight:500;white-space:normal}
 #roomActionsMenu>button:hover{background:var(--ui-hover)}#roomActionsMenu #removePeer{color:#b42336}
 #roomActionsMenu #renameChannel .saiIcon{width:18px;height:18px}#roomActionsMenu::backdrop{background:transparent}
+#messageContextMenu {
+  position:fixed;inset:auto;margin:0;box-sizing:border-box;width:202px;max-width:calc(100vw - 16px);
+  max-height:calc(100dvh - 16px);overflow:auto;padding:6px;border:1px solid var(--ui-line);
+  border-radius:14px;background:#fff;color:var(--ui-text);box-shadow:0 10px 34px #233e6724,0 2px 6px #233e670c;
+}
+#messageContextMenu:popover-open{display:grid;gap:2px}
+#messageContextMenu button {
+  display:flex;align-items:center;justify-content:flex-start;gap:11px;min-height:34px;
+  width:100%;margin:0;padding:7px 10px;border:0;border-radius:8px;font-size:13px;
+  line-height:1.4;text-align:start;color:inherit;background:transparent;white-space:normal;
+}
+#messageContextMenu button:is(:hover,:focus-visible,[aria-pressed=true],[aria-expanded=true]){background:var(--ui-hover);color:var(--ui-accent)}
+#messageContextMenu button:focus-visible{outline-offset:-2px}
+#messageContextMenu button:disabled{opacity:.5}
+#messageContextMenu .saiIcon{width:17px;height:17px;color:#637d9f}
+#messageContextMenu button:is(:hover,:focus-visible,[aria-expanded=true]) .saiIcon{color:inherit}
+#messageContextMenu button[aria-expanded] .saiIcon:last-child{width:14px;margin-inline-start:auto}
+#messageContextMenu button[aria-expanded=true] .saiIcon:last-child{transform:rotate(90deg)}
+#messageContextMenu > button:last-child{margin-top:3px;position:relative}
+#messageContextMenu > button:last-child::before{content:"";position:absolute;inset:-3px 6px auto;height:1px;background:#e8edf4}
+#messageContextReactions:not([hidden]){display:flex;gap:3px}
+#messageContextReactions button{justify-content:center;padding:4px;font-size:19px}
+@media(prefers-reduced-motion:no-preference){
+  #messageContextMenu:popover-open{animation:openMessageMenu 140ms var(--motion-ease)}
+  @keyframes openMessageMenu{from{opacity:0;transform:translateY(-3px) scale(.98)}}
+  #messageContextMenu button{transition:background-color 100ms ease,scale var(--motion-press) var(--motion-ease)}
+  #messageContextMenu button:active{scale:.97}
+}
 #roomActionsMenu>button.saiControl{width:100%;height:auto;padding:10px 12px}
 
 /* All feature windows share a header, a scrolling body, and a separate action row. */

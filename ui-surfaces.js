@@ -103,3 +103,97 @@
   // Keep the familiar search entry at the top of the sidebar.
   $('.workspaceNav').prepend($('#openSearch'));
 })();
+
+// Use the controls on the clicked message, including their permissions and copy logic.
+(() => {
+  if (isMailWindow || composeWindow) return;
+  const messages = $('#messages'), menu = make('div');
+  menu.id = 'messageContextMenu';
+  menu.setAttribute('popover', 'auto');
+  menu.setAttribute('role', 'group');
+  menu.setAttribute('aria-label', uiText("메시지"));
+  document.body.append(menu);
+
+  function close() {
+    if (menu.matches(':popover-open')) menu.hidePopover();
+  }
+  function place(x, y) {
+    const right = innerWidth - menu.offsetWidth - 8, bottom = innerHeight - menu.offsetHeight - 8;
+    menu.style.left = Math.max(8, x + 4 <= right ? x + 4 : Math.min(right, x - menu.offsetWidth - 4)) + 'px';
+    menu.style.top = Math.max(8, Math.min(y, bottom)) + 'px';
+  }
+  messages.addEventListener('contextmenu', event => {
+    close();
+    const target = event.target, row = target.closest('.inlineReply, article[id^="message-"]');
+    if (!row || event.shiftKey || target.closest('a, .av, .inlineComposer, input, textarea, [contenteditable]')) return;
+    const selection = window.getSelection();
+    if (selection?.rangeCount && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
+
+    const reply = row.matches('.inlineReply');
+    const id = row.id.split('-').pop();
+    const strip = document.getElementById('react-' + (reply ? 'replies-' : 'messages-') + id);
+    // Older file batches keep each file's controls in a separate details panel.
+    const tools = reply ? row : document.getElementById('manage-' + id)?.parentElement || row.querySelector('.messageContent');
+    const manage = tools?.querySelector(':scope > .manageButton');
+    const body = row.querySelector('p');
+    const valid = () => row.isConnected && body?.dataset.removed !== 'true' && !manage?.hidden;
+    if (!strip || !manage || !valid()) return;
+    event.preventDefault();
+    const {clientX:x, clientY:y} = event;
+    const invoke = control => {
+      close();
+      if (valid() && control.isConnected && !control.hidden && !control.disabled) control.click();
+    };
+    function add(control, label = control.getAttribute('aria-label')) {
+      if (control.hidden) return;
+      const item = make('button');
+      item.type = 'button'; item.disabled = control.disabled;
+      const icon = control.querySelector('.saiIcon');
+      if (icon) item.append(icon.cloneNode(true));
+      item.append(label);
+      item.onclick = () => invoke(control);
+      menu.append(item);
+    }
+    const toggle = setControlIcon(make('button'), 'reaction', uiText("반응 추가"), true);
+    const emojis = make('div');
+    emojis.id = 'messageContextReactions'; emojis.hidden = true;
+    toggle.type = 'button'; toggle.setAttribute('aria-controls', emojis.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.append(window.MessengerIcons.icon('chevron'));
+    toggle.onclick = () => {
+      emojis.hidden = !emojis.hidden;
+      toggle.setAttribute('aria-expanded', String(!emojis.hidden));
+      place(x, y);
+    };
+    for (const control of strip.querySelectorAll('button[data-emoji]')) {
+      const choice = make('button');
+      choice.type = 'button'; choice.textContent = control.dataset.emoji;
+      choice.disabled = control.disabled;
+      choice.setAttribute('aria-pressed', control.getAttribute('aria-pressed'));
+      choice.onclick = () => invoke(control);
+      emojis.append(choice);
+    }
+    menu.replaceChildren(toggle, emojis);
+    if (reply) add(strip.querySelector('.copyMessage'));
+    else for (const control of tools.querySelectorAll(':scope > .messageActions > button:not([aria-controls])')) add(control);
+    add(manage, uiText("더 보기"));
+    menu.showPopover();
+    const watch = new MutationObserver(() => { if (!valid()) close(); });
+    watch.observe(messages, {childList:true});
+    watch.observe(manage, {attributes:true, attributeFilter:['hidden']});
+    menu.addEventListener('beforetoggle', () => { watch.disconnect(); menu.replaceChildren(); }, {once:true});
+    place(x, y);
+    toggle.focus({preventScroll:true});
+  });
+  menu.addEventListener('keydown', event => {
+    if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    const items = [...menu.querySelectorAll('button:enabled')].filter(button => button.getClientRects().length);
+    const index = items.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1);
+    items[(index + items.length) % items.length]?.focus();
+  });
+  menu.addEventListener('focusout', e => { if (e.relatedTarget && !menu.contains(e.relatedTarget)) close(); });
+  $('#feed').addEventListener('scroll', close);
+  window.addEventListener('resize', close);
+  window.addEventListener('blur', close);
+})();
