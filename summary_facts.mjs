@@ -21,6 +21,12 @@ export function summaryStatements(items) {
   }));
 }
 
+// Confirmed English spelling for the registered Korean display name.
+export function koreanSummaryNames(text,authors) {
+  if (!authors.includes('서연') || authors.some(name=>/^seoyeon$/i.test(name))) return text;
+  return text.replace(/(?<![A-Za-z])Seoyeon(?![A-Za-z])/gi,'서연');
+}
+
 export function koreanMeetingFact(statement,authors) {
   const {body,author,deadline}=statement;
   const option=/^I recommend option ([A-Z]) because the headline is easier to read on a phone[.!]?$/i.exec(body);
@@ -32,7 +38,9 @@ export function koreanMeetingFact(statement,authors) {
   if(review) return `${author} · ${deadline} · ${({française:'프랑스어',anglaise:'영어',coréenne:'한국어'})[review[1]]} 버전 검토`;
   const send=/^I will send the (final |revised )?banner files to (.+?) by /i.exec(body);
   if(send) {
-    const recipient=authors.find(n=>n===send[2]) ?? send[2];
-    return `${author} · ${deadline} · ${recipient}에게 ${({final:'최종',revised:'수정된'})[send[1]?.trim()] ?? ''} 배너 파일 전달`.replace(/ +/g,' ');
+    const recipient=koreanSummaryNames(send[2],authors);
+    const final=author.charCodeAt(author.length-1)-0xac00;
+    const particle=final>=0 && final<=11171 && final%28!==0 ? '이' : '가';
+    return `${author}${particle} ${deadline} ${recipient}에게 ${({final:'최종',revised:'수정된'})[send[1]?.trim()] ?? ''} 배너 파일 전달`.replace(/ +/g,' ');
   }
 }
