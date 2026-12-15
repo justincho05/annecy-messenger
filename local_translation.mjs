@@ -1,48 +1,56 @@
-import {spawn} from 'node:child_process';
-import {createInterface} from 'node:readline';
+import {fork} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {ApiError} from './node_store.mjs';
 
-export const localTranslation = () => Boolean(process.env.CHAT_TRANSLATION_MODEL && process.env.CHAT_TRANSLATION_PYTHON && process.env.CHAT_AI_ENABLED !== '0');
+export const localTranslation = () => Boolean((process.env.CHAT_TRANSLATION_GGUF ?? process.env.CHAT_TRANSLATION_KO_EN_GGUF) && process.env.CHAT_AI_ENABLED !== '0');
 let worker;
 const pending = [];
 const failed = () => new ApiError(503,'TRANSLATION_UNAVAILABLE','번역을 사용할 수 없습니다.');
 
 function start() {
-  // Node writes UTF-8 JSON even when Windows uses a legacy code page for pipes.
-  const script = fileURLToPath(new URL('./local_translation.py',import.meta.url));
-  const proc = spawn(process.env.CHAT_TRANSLATION_PYTHON, ['-X','utf8',script], {
-    stdio:['pipe','pipe','ignore'], windowsHide:true
-  });
+  const script = fileURLToPath(new URL('./translation_worker.mjs',import.meta.url));
+  const proc = fork(script, [], {stdio:['ignore','ignore','ignore','ipc'], execArgv:[]});
   function stop() {
     if (worker !== proc) return;
-    worker = null;
-    proc.kill();
-    for (const job of pending.splice(0)) { clearTimeout(job.timer); job.reject(failed()); }
+    closeLocalTranslation();
   }
-  proc.on('error',stop); proc.on('close',stop); proc.stdin.on('error',stop);
-  createInterface({input:proc.stdout}).on('line', line => {
+  proc.on('error',stop); proc.on('close',stop);
+  proc.on('message', result => {
     if (worker !== proc) return;
     const job = pending.shift();
     if (!job) return stop();
     clearTimeout(job.timer);
     try {
-      const result = JSON.parse(line);
-      if (result.error) throw failed();
+      if (result.error) throw job.failure();
       job.resolve(result);
-    } catch { job.reject(failed()); }
+    } catch { job.reject(job.failure()); }
   });
   return proc;
 }
 
 export function translateLocally(target,items) {
+  return submit({target,items},failed);
+}
+
+export const localSummary = () => localTranslation() && !process.env.OPENAI_API_KEY;
+export function summarizeLocally(target,sources) {
+  return submit({task:'summary',target,items:sources.map(({author,body})=>({author,body}))},
+    () => new ApiError(503,'SUMMARY_UNAVAILABLE','로컬 AI 요약을 완료하지 못했습니다. 다시 시도해 주세요.'));
+}
+
+function submit(request,failure) {
   if (pending.length >= 16) throw new ApiError(429,'AI_BUSY','AI가 다른 요청을 처리 중입니다.');
   worker ??= start();
   const proc = worker;
   return new Promise((resolve,reject) => {
-    pending.push({resolve,reject,timer:setTimeout(() => proc.kill(),120000)});
-    proc.stdin.write(JSON.stringify({target,items})+'\n');
+    pending.push({resolve,reject,failure,timer:setTimeout(() => proc.kill(),120000)});
+    proc.send(request, error => { if (error) proc.kill(); });
   });
 }
 
-export function closeLocalTranslation() { worker?.kill(); }
+export function closeLocalTranslation() {
+  const proc = worker;
+  worker = null;
+  proc?.kill();
+  for (const job of pending.splice(0)) { clearTimeout(job.timer); job.reject(job.failure()); }
+}
