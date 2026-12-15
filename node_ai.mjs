@@ -99,7 +99,7 @@ export function prepare(args) {
             JOIN workspace_members m ON m.user_id=u.id WHERE m.workspace_id=?
             AND length(u.display_name)>=2 AND instr(?,u.display_name)>0
             ORDER BY length(u.display_name) DESC,u.display_name`).all(args.wid,s.body).map(row=>row.name);
-          revision = [language === 'fr' ? 'qwen2.5-7b-chat-fr-v2' : 'qwen2.5-7b-chat-v1',names];
+          revision = [['en','fr','ko'].includes(language) ? 'qwen2.5-workplace-v5' : 'qwen2.5-7b-chat-v1',names];
         }
         keys[id] = fingerprint(['translate',revision,args.model,language,s.body]);
         const hit = cached(keys[id]);

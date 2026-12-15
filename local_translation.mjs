@@ -12,9 +12,7 @@ function start() {
   const proc = fork(script, [], {stdio:['ignore','ignore','ignore','ipc'], execArgv:[]});
   function stop() {
     if (worker !== proc) return;
-    worker = null;
-    proc.kill();
-    for (const job of pending.splice(0)) { clearTimeout(job.timer); job.reject(failed()); }
+    closeLocalTranslation();
   }
   proc.on('error',stop); proc.on('close',stop);
   proc.on('message', result => {
@@ -40,4 +38,9 @@ export function translateLocally(target,items) {
   });
 }
 
-export function closeLocalTranslation() { worker?.kill(); }
+export function closeLocalTranslation() {
+  const proc = worker;
+  worker = null;
+  proc?.kill();
+  for (const job of pending.splice(0)) { clearTimeout(job.timer); job.reject(failed()); }
+}

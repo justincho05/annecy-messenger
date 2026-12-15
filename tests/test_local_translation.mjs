@@ -17,3 +17,27 @@ test('French meeting farewell keeps the original punctuation', async () => {
     assert.equal(result.items[0].text,'On se voit demain à la réunion.');
   } finally { closeLocalTranslation(); }
 });
+
+test('workplace commitments retain action, object and time across variants', async () => {
+  const times = [
+    ['today','오늘','aujourd’hui'], ['tomorrow','내일','demain'],
+    ...['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((day,i) =>
+      ['on '+day,'월화수목금토일'[i]+'요일에',['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'][i]])
+  ];
+  const items = [], ko = [], fr = [];
+  for (const action of ['send','share']) for (const noun of ['comments','feedback']) {
+    for (const [time,korean,french] of times) {
+      items.push({ref:String(items.length), text:`I'll ${action} my ${noun} ${time}!`});
+      ko.push(korean+' 제 '+(noun==='comments'?'의견을':'피드백을')+' '+(action==='send'?'보낼게요':'공유할게요')+'!');
+      fr.push((action==='send'?'Je vous enverrai':'Je partagerai')+' mes commentaires '+french+'!');
+    }
+  }
+  try {
+    for (const [language,expected] of [['ko',ko],['fr',fr]]) {
+      const result=await translateLocally(language,items);
+      assert.deepEqual(result.items.map(i=>i.text),expected);
+    }
+    const french=[{ref:'a',text:'Merci, je vais les lire.'},{ref:'b',text:'Je vais les vérifier demain!'}];
+    assert.deepEqual((await translateLocally('ko',french)).items.map(i=>i.text),['감사합니다. 읽을게요.','내일 확인할게요!']);
+  } finally { closeLocalTranslation(); }
+});
