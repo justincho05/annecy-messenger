@@ -111,7 +111,7 @@
  document.addEventListener('visibilitychange',()=>{heartbeat();checkVersion()});window.addEventListener('focus',()=>{heartbeat();tick()});window.addEventListener('blur',()=>heartbeat());
  const notificationBar=make('div'),master=button('',toggleAll),roomBell=button('',()=>toggleRoom(current)),roomHeading=make('div');
  notificationBar.id='notificationMaster';master.id='toggleAllNotifications';master.setAttribute('role','switch');
- setControlIcon(notificationSettingsButton,'settings',uiText("설정"),true);notificationBar.append(master,notificationSettingsButton);$('aside .self').before(notificationBar);
+ setControlIcon(notificationSettingsButton,'settings',uiText("설정"));notificationBar.append(master,notificationSettingsButton);$('aside .self').before(notificationBar);
  roomBell.id='toggleRoomNotifications';roomHeading.className='roomTitleGroup';$('#title').before(roomHeading);roomHeading.append($('#title'),roomBell);
  function enabled(){return Boolean(prefs&&prefs.mode!=='off'&&prefs.quiet_until<=Date.now()/1000)}
  function remembered(key,value){const storage='sai:notification-resume:'+base+':'+loginName+':'+key;try{if(value!==undefined)localStorage.setItem(storage,value);return localStorage.getItem(storage)}catch{return null}}
