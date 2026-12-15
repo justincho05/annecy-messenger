@@ -17,7 +17,7 @@ button,input,select,textarea,a{outline-offset:3px}button:focus-visible,a:focus-v
 #messengerShell .top .saiControl:hover{background:#e8f0fc}
 #messengerShell .desc{font-size:12px;color:#65758b;margin-bottom:18px}
 #messengerShell #messages article b{font-size:13px;font-weight:650;color:#344860}
-#messengerShell .bubbleLine>p,#messengerShell .inlineReply>p,#messengerShell .aiTranslatedText{font-size:15px;font-weight:400;line-height:1.65;color:#263b55;padding:10px 13px}
+#messengerShell .bubbleLine>p,#messengerShell .inlineReply>p,#messengerShell .aiTranslatedText{font-size:15px;font-weight:400;line-height:1.65;color:#263b55;padding:7px 12px}
 #messengerShell .date{font-size:12px;color:#6b7b91;margin:18px 0}
 #messengerShell .bubbleLine time,#messengerShell .readReceipt{font-size:11px;color:#63778f}
 #messengerShell .readReceipt{color:#3f6eb1;font-weight:650}
