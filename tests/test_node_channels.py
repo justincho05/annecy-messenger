@@ -146,6 +146,8 @@ class NodeChannelsTest(NodeChatFixture):
         msg = self.request(self.channel_path+"/messages",{"client_message_id":"invalid","body":"bad-response"},self.one)[1]
         data = {"items":[{"kind":"message","id":msg["id"]}]}
         self.assertEqual(self.request(self.channel_path+"/ai/translations",data,self.two)[0],502)
+        # The Korean source must require translation for this in-flight edit test.
+        self.request(self.root+"/ai/preferences", {"language":"en","auto_translate":True}, self.two)
         def edit_source(*_):
             with api.write(self.db) as db:
                 db.execute("INSERT INTO content_changes VALUES('messages',?,'수정됨')",(self.old_id,))

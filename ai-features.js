@@ -248,13 +248,13 @@
   function summaryReady() {
     let valid = Boolean(snapshot?.count);
     if (range.value !== 'unread') { try { periodRequest(); valid = true; } catch { valid = false; } }
-    summarizeButton.disabled = summaryBusy || !prefs?.available || !valid;
+    summarizeButton.disabled = summaryBusy || !(prefs?.available || prefs?.local_summary) || !valid;
     for (const input of [range, startDate, endDate]) input.disabled = summaryBusy;
   }
   function clearSummary() {
     summaryCount = 0; summaryContent.replaceChildren(); resultRange.textContent = ''; nextButton.hidden = true;
     rangeHint.textContent = range.value === 'unread' ? uiText("이 대화방에 들어올 때 안 읽었던 메시지를 요약합니다.") : uiText("{0} ~ {1} · 내 기기의 시간대 기준 · 답글 포함", startDate.value, endDate.value);
-    summaryStatus.textContent = prefs && !prefs.available ? uiText(prefs.reason) : range.value === 'unread' ? (snapshot?.count ? uiText("안 읽었던 메시지 {0}개 · 내 언어로 요약합니다.", snapshot.count) : words()[6]) : '';
+    summaryStatus.textContent = prefs && !prefs.available && !prefs.local_summary ? uiText(prefs.reason) : range.value === 'unread' ? (snapshot?.count ? uiText("안 읽었던 메시지 {0}개 · 내 언어로 요약합니다.", snapshot.count) : words()[6]) : '';
     if (range.value !== 'unread') { try { periodRequest(); } catch (e) { summaryStatus.textContent = e.message; } }
     summaryReady();
   }
@@ -265,6 +265,7 @@
     summaryStatus.textContent = uiText("설정을 확인하는 중…"); summarizeButton.disabled = true;
     try {
       const value = await loadPrefs(true); if (!value || !summaryDialog.open) return;
+      summaryHelp.hidden = Boolean(value.local_summary);
       clearSummary();
     } catch (e) { summaryStatus.textContent = e.message; }
   }
