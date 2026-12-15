@@ -495,5 +495,22 @@
   "이 메시지를 나에게서만 삭제할까요?": "Hapus pesan ini hanya untuk Anda?",
   "메시지 복사": "Salin pesan",
   "복사했어요": "Disalin",
-  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "Gagal menyalin. Pilih pesan dan salin secara manual."
+  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "Gagal menyalin. Pilih pesan dan salin secara manual.",
+  "내 할 일": "Tugas saya",
+  "내 할 일에 추가": "Tambahkan ke tugas saya",
+  "할 일": "Tugas",
+  "완료": "Selesai",
+  "알림 시간": "Waktu pengingat",
+  "1시간 후": "1 jam lagi",
+  "내일 오전 9시": "Besok pukul 09.00",
+  "할 일 수정": "Edit tugas",
+  "할 일이 없습니다.": "Tidak ada tugas.",
+  "다시 열기": "Buka kembali",
+  "이 할 일을 삭제할까요?": "Hapus tugas ini?",
+  "할 일을 저장했습니다.": "Tugas disimpan.",
+  "현재보다 늦은 시간을 선택하세요.": "Pilih waktu yang akan datang.",
+  "이미 내 할 일에 있습니다.": "Tugas ini sudah ada di daftar.",
+  "할 일 알림": "Pengingat tugas",
+  "전체 알림이 꺼져 있거나 방해 금지 중입니다.": "Notifikasi mati atau mode Jangan Ganggu aktif.",
+  "메신저를 닫으면 다시 열 때 알려드려요.": "Jika aplikasi ditutup, Anda akan diingatkan saat membukanya kembali."
 }

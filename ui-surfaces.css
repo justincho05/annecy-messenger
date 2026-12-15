@@ -371,3 +371,30 @@ html.noteWindow dialog.saiDialog{position:relative;inset:auto;width:100%;height:
 @media(prefers-reduced-motion:reduce){
   dialog.saiDialog,dialog.saiDialog::backdrop,#aiToolsMenu,#roomActionsMenu,#workspaceMasthead button,#messengerShell button,dialog.saiDialog button,#aiToolsMenu button,#roomActionsMenu button{animation:none!important;transition:none!important;transform:none!important;scale:1!important}
 }
+
+/* Personal tasks share the saved-message panel and compact dialog sizing. */
+#openTasks[hidden],#taskFromMore[hidden],#taskBadge[hidden],#taskForm [hidden]{display:none}
+#taskBadge{margin-inline-start:auto;min-width:19px;padding:1px 6px;border-radius:20px;color:#fff;background:#325fbd;font-size:11px;text-align:center}
+#manageMessage #taskFromMore{width:100%;justify-content:flex-start;color:var(--ui-accent);background:#f4f8ff;border-color:#dbe7fa;margin:0 0 12px}
+#taskEditor{width:min(365px,calc(100vw - 24px))}
+#taskForm label{margin:0 0 14px}
+#taskForm label:has(input[type=checkbox]){display:flex;align-items:center;gap:9px;margin-bottom:8px}
+#taskForm input[type=datetime-local]{box-sizing:border-box}
+#taskForm [role=alert]{color:#b43545;margin-bottom:0}
+#taskForm [role=alert]:empty{display:none}
+#taskForm .taskShortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+#taskForm .taskShortcuts button{min-height:29px;padding:4px 8px;color:#345d9b;background:#f2f6fc;border:0;font-size:12px}
+#taskForm small{font-size:12px}
+#taskForm .taskShortcuts small{margin-inline-start:auto}
+#taskList .controls{margin-bottom:8px}
+#taskList .controls button{flex:1}
+#taskList .personalTask{display:flex;gap:4px;align-items:center;border-bottom:1px solid #edf0f6;padding:9px 0}
+#taskList .personalTask input{cursor:pointer}
+#taskList .personalTask button{border:0;min-height:32px}
+#taskList .personalTask .saiIconOnly{flex:none;color:#6a7c94;padding:6px;width:32px;min-width:32px;height:32px}
+#taskList .taskSource{overflow-wrap:anywhere;text-align:start;flex:1;min-width:0;font-weight:600;padding:5px 7px}
+#taskList .taskSource small,#taskList .taskSource time{display:flex;align-items:center;gap:4px;font-weight:400;font-size:12px;margin-top:3px}
+#taskList .taskSource time{color:#3066b9}
+#taskList .taskSource time.due{color:#ba462b;font-weight:600}
+#taskList .taskSource .saiIcon{width:13px;height:13px}
+#taskList input:checked+.taskSource{color:#7a869b;text-decoration:line-through}

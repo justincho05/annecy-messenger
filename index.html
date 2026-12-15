@@ -225,7 +225,7 @@ async function api(path,method='GET',data){
  }
  if(!res.ok){const err=new Error(uiText(value?.error?.message||value||"요청 실패"));err.status=res.status;throw err}return value
 }
-let jumpTarget=null,mentionJump=null;
+let jumpTarget=null,mentionJump=null,jumpReply=null;
 function draftPrefix(){return 'sai:draft:'+encodeURIComponent(base)+':'+encodeURIComponent(loginName)+':'}
 function restoreDrafts(){
  drafts={};
@@ -274,7 +274,7 @@ function clearRoom(id){
  if(!fileBatch)resetFiles();else if(mediaView.open)mediaView.close();
  mentionJump=null;closeMentionSuggestions();
  closeThread();
- jumpTarget=null;
+ jumpTarget=null;jumpReply=null;
  $('#directory').close();$('#manageMessage').close();removeDialog.close();current=id;renderOutbox();cursor=0;lastDay='';$('#messages').replaceChildren();field.value=drafts[id]||'';
 }
 function gate(){
@@ -294,7 +294,7 @@ function gate(){
  renderMentions([]);renderThreadDrafts();renderThreadLinks([]);$('#library').close();$('#searchDialog').close();$('#hits').replaceChildren();$('dialog').close();$('main').hidden=true;$('#gate').hidden=false;$('#status').textContent='';
 }
 function title(room){if(room.is_personal)return uiText("나와의 대화");return room.kind==='direct'?room.peer.display_name:(room.kind==='private_channel'?'🔒 ':'# ')+room.name}
-function selectRoom(id,target=null){version++;loading=false;clearRoom(id);jumpTarget=target;signature='';$('main').classList.remove('open');refresh()}
+function selectRoom(id,target=null,reply=null){version++;loading=false;clearRoom(id);jumpTarget=target;jumpReply=reply;signature='';$('main').classList.remove('open');refresh()}
 function renderThreadDrafts(){
  const links=$('#draftLinks');links.replaceChildren();
  for(const key of Object.keys(drafts)){
@@ -510,14 +510,15 @@ if(!rooms.some(r=>r.id===current)&&(current!==null||rooms.length))clearRoom(room
  if(activeThread)await loadThread(activeThread);
  if(gen!==version)return;
  if(jumpTarget){
-   const target=document.getElementById(mentionJump?.reply_id?'inline-reply-'+mentionJump.reply_id:'message-'+jumpTarget);
+   const reply=mentionJump?.reply_id||jumpReply;
+   const target=document.getElementById(reply?'inline-reply-'+reply:'message-'+jumpTarget);
    if(target){
      target.classList.add('searchTarget');
      target.scrollIntoView({block:'center'});
    }
    if(!page.has_more){
      if(!target)$('#status').textContent=uiText("메시지를 찾을 수 없습니다.");
-     jumpTarget=null;
+     jumpTarget=null;jumpReply=null;
      const notification=mentionJump;mentionJump=null;
      if(target&&notification){await api(base+'/mentions/'+notification.id+'/read','POST',{});if(gen!==version)return}
    }
@@ -635,7 +636,7 @@ confirmRemove.textContent=uiText("삭제하기");confirmRemove.className='confir
 removeDialog.append(removeTitle,cancelRemove,confirmRemove);document.body.append(removeDialog);
 removeDialog.onclose=()=>{confirmRemove.onclick=null};
 function manageButton(room,kind,id,mine,stamp){
- const button=make('button');button.className='manageButton';setControlIcon(button,'more',mine?uiText("메시지 수정·삭제"):uiText("메시지 삭제 옵션"));
+ const button=make('button');button.className='manageButton';setControlIcon(button,'more',uiText("메시지 관리"));
  const expired=()=>Date.now()>stamp*1000+300000;
  async function change(action,data,dialog){
    try{
@@ -662,13 +663,20 @@ function manageButton(room,kind,id,mine,stamp){
    $('#manageForm').hidden=!mine;$('#hideMessage').hidden=editOnly;$('#deleteMessage').hidden=editOnly||!mine;
    $('#deleteMessage').disabled=expired();$('#manageNote').textContent=!editOnly&&mine&&expired()?uiText("모두에게서 삭제는 보낸 뒤 5분 이내에 가능합니다."):'';
    editor.value=container.querySelector('p').textContent;editor.autofocus=editOnly;
+   window.messengerTasks?.manage(dialog,editOnly,task);
    $('#manageForm').onsubmit=e=>{e.preventDefault();if(mine&&editor.value.trim())change('edit',{body:editor.value},dialog)};
    $('#hideMessage').onclick=()=>remove(false,dialog);
    $('#deleteMessage').onclick=()=>remove(true,dialog);
    dialog.showModal()
  }
  button.onclick=()=>open(false);
- messageCommands.set(button,{mine,expired,edit:()=>open(true),remove});
+ function task(){
+   const row=document.getElementById((kind==='messages'?'message-':'inline-reply-')+id);
+   const parent=row?.closest('article[id^="message-"]');
+   if(!parent||room!==current||button.hidden)return;
+   window.messengerTasks?.fromMessage(Number(parent.id.slice(8)),kind==='replies'?id:0,row.querySelector('p').textContent);
+ }
+ messageCommands.set(button,{mine,expired,edit:()=>open(true),remove,task});
  return button
 }
 $('#closeManage').onclick=()=>$('#manageMessage').close();

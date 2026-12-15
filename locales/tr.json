@@ -495,5 +495,22 @@
   "이 메시지를 나에게서만 삭제할까요?": "Bu mesaj yalnızca sizin için silinsin mi?",
   "메시지 복사": "Mesajı kopyala",
   "복사했어요": "Kopyalandı",
-  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "Kopyalanamadı. Mesajı seçip elle kopyalayın."
+  "복사하지 못했습니다. 메시지를 선택해 복사해 주세요.": "Kopyalanamadı. Mesajı seçip elle kopyalayın.",
+  "내 할 일": "Görevlerim",
+  "내 할 일에 추가": "Görevlerime ekle",
+  "할 일": "Yapılacaklar",
+  "완료": "Tamamlandı",
+  "알림 시간": "Hatırlatma zamanı",
+  "1시간 후": "1 saat sonra",
+  "내일 오전 9시": "Yarın 09.00",
+  "할 일 수정": "Görevi düzenle",
+  "할 일이 없습니다.": "Görev yok.",
+  "다시 열기": "Yeniden aç",
+  "이 할 일을 삭제할까요?": "Bu görev silinsin mi?",
+  "할 일을 저장했습니다.": "Görev kaydedildi.",
+  "현재보다 늦은 시간을 선택하세요.": "İleri bir zaman seçin.",
+  "이미 내 할 일에 있습니다.": "Bu görev zaten listenizde.",
+  "할 일 알림": "Görev hatırlatması",
+  "전체 알림이 꺼져 있거나 방해 금지 중입니다.": "Bildirimler kapalı veya Rahatsız Etmeyin modu açık.",
+  "메신저를 닫으면 다시 열 때 알려드려요.": "Uygulamayı kapatırsanız yeniden açtığınızda hatırlatırız."
 }

@@ -157,7 +157,8 @@
      control.setAttribute('aria-pressed',String(active));control.classList.toggle('notificationMuted',!active);control.disabled=!prefs||preferenceBusy||!on;
    }
  }
- function reset(){generation++;preferenceRevision++;preferenceBusy=false;owner=loginName;notificationCursor=null;prefs=null;lastRoom=null;roomLive=null;lastHeartbeat=0;noticeHolder.replaceChildren();for(const n of desktopNotices)n.close();desktopNotices.clear();liveSummary.textContent=typingSummary.textContent='';for(const d of [settings,peopleDialog,channelDialog,mediaDialog])d.close();renderNotificationControls()}
+ function reset(){generation++;preferenceRevision++;preferenceBusy=false;owner=loginName;notificationCursor=null;prefs=null;lastRoom=null;roomLive=null;lastHeartbeat=0;noticeHolder.replaceChildren();for(const n of desktopNotices)n.close();desktopNotices.clear();liveSummary.textContent=typingSummary.textContent='';for(const d of [settings,peopleDialog,channelDialog,mediaDialog])d.close();tasks.reset();renderNotificationControls()}
+ const tasks=window.messengerTasks=createMessageTasks(showNotice,enabled);
  window.messengerNotifications={enabled,render:renderNotificationControls,reset};
  async function tick(){
    if(working)return;if(!user){if(owner){reset();owner=''}return}if(owner!==loginName)reset();working=true;const gen=generation,account=loginName,cid=current;
@@ -166,7 +167,9 @@
    if(Date.now()-lastHeartbeat>10000)heartbeat();if(Date.now()-lastVersion>30000){lastVersion=Date.now();checkVersion()}
    try{
      const revision=preferenceRevision,feed=await api(base+'/notifications'+(notificationCursor===null?'':'?after='+notificationCursor));if(gen!==generation||account!==loginName)return;
+     const initial=notificationCursor===null;
      notificationCursor=feed.cursor;if(revision===preferenceRevision&&!preferenceBusy)acceptPreferences(feed.preferences);
+     tasks.poll(feed.tasks,initial);
      for(const n of feed.items){if(!allowed(n.conversation_id,Boolean(n.mentioned))||(current===n.conversation_id&&!document.hidden&&document.hasFocus()))continue;const key='sai:notice:'+base+':'+account;try{if(Number(localStorage.getItem(key))>=n.id)continue;localStorage.setItem(key,String(n.id))}catch{}
        showNotice(n.sender+' · '+n.room_name,n.body,'message-'+n.id,()=>selectRoom(n.conversation_id,n.id))}
      if(cid){const live=await api(base+'/conversations/'+cid+'/live');if(gen===generation&&account===loginName&&cid===current)renderLive(live)}
@@ -174,3 +177,207 @@
  }
  setInterval(tick,3000);tick();checkVersion();
 })();
+
+// Personal tasks use the same authenticated feed and notification preferences as chat.
+function createMessageTasks(showNotice, enabled) {
+  const endpoint = base + '/tasks';
+  const label = uiText("내 할 일");
+  const addLabel = uiText("내 할 일에 추가");
+  const displayTime = ms => new Date(ms).toLocaleString(uiLocale, {dateStyle:'medium', timeStyle:'short'});
+  const badge = make('span'), nav = setControlIcon(make('button'), 'check', label, true);
+  nav.id = 'openTasks'; nav.hidden = true; badge.id = 'taskBadge'; badge.hidden = true;
+  nav.append(badge); $('#openSaved').before(nav);
+  function control(text, action, icon) {
+    const b = make('button'); b.type = 'button'; b.onclick = action;
+    if (icon) setControlIcon(b, icon, text);
+    else b.textContent = text;
+    return b;
+  }
+  function panel(id, title) {
+    const d = make('dialog'), h = make('h2');
+    h.textContent = title; d.id = id; d.append(h); document.body.append(d);
+    return d;
+  }
+  const list = panel('taskList', label), tabs = make('div'), rows = make('div'), status = make('p');
+  const edit = panel('taskEditor', addLabel), form = make('form'), name = make('input');
+  const toggle = make('input'), schedule = make('div'), date = make('input'), hint = make('small');
+  const error = make('p'), save = make('button'), shortcuts = make('div');
+  let epoch = 0, version = 0, showingDone = false, items = [], editing = null;
+  let loading = false, writing = false, claiming = false;
+  const pendingTab = control(uiText("할 일"), () => setTab(false));
+  const doneTab = control(uiText("완료"), () => setTab(true));
+  tabs.className = 'controls'; tabs.append(pendingTab, doneTab);
+  status.setAttribute('role','status'); list.append(tabs, rows, status);
+
+  function fieldLabel(text, input) {
+    const l = make('label'); l.append(text, input); return l;
+  }
+  function localTime(d) {
+    const two = n => String(n).padStart(2,'0');
+    return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+'T'+two(d.getHours())+':'+two(d.getMinutes());
+  }
+  function preset(tomorrow) {
+    const d = new Date();
+    if (tomorrow) { d.setDate(d.getDate()+1); d.setHours(9,0,0,0); }
+    else d.setTime(d.getTime()+3600000);
+    date.value = localTime(d);
+  }
+  form.id = 'taskForm'; name.required = true; name.maxLength = 160; name.autofocus = true;
+  toggle.type = 'checkbox'; date.type = 'datetime-local'; date.required = true;
+  date.setAttribute('aria-label',uiText("알림 시간"));
+  const remind = fieldLabel(uiText("알림 받기"), toggle);
+  remind.prepend(toggle);
+  toggle.onchange = () => {
+    schedule.hidden = date.disabled = !toggle.checked;
+    hint.textContent = !enabled() ? uiText("전체 알림이 꺼져 있거나 방해 금지 중입니다.") :
+      uiText("메신저를 닫으면 다시 열 때 알려드려요.");
+    error.textContent = '';
+  };
+  shortcuts.className = 'taskShortcuts';
+  shortcuts.append(control(uiText("1시간 후"), () => preset(false)), control(uiText("내일 오전 9시"), () => preset(true)));
+  const zone = make('small'); zone.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  shortcuts.append(zone); schedule.append(date, shortcuts, hint);
+  error.setAttribute('role','alert');
+  save.textContent = uiText("저장"); save.type = 'submit';
+  form.append(fieldLabel(uiText("할 일"),name),remind,schedule,error,control(uiText("취소"),()=>edit.close()),save);
+  edit.append(form);
+  function editor(item) {
+    editing = item; name.value = item.title; save.disabled = false;
+    edit.querySelector('h2').textContent = item.revision ? uiText("할 일 수정") : addLabel;
+    toggle.checked = item.remind_at !== null;
+    if (toggle.checked) date.value = localTime(new Date(item.remind_at));
+    else preset(true);
+    toggle.onchange(); edit.showModal();
+  }
+  function jump(item) {
+    list.close();
+    selectRoom(item.conversation_id,item.message_id,item.reply_id);
+  }
+  function count(value) {
+    badge.hidden = !value; badge.textContent = value ? String(value) : '';
+    nav.setAttribute('aria-label', value ? label+' ('+value+')' : label);
+  }
+  function setTab(done) {
+    showingDone = done;
+    pendingTab.setAttribute('aria-pressed', String(!done));
+    doneTab.setAttribute('aria-pressed', String(done));
+    render();
+  }
+  function render() {
+    rows.replaceChildren();
+    const selected = items.filter(item => Boolean(item.completed) === showingDone);
+    status.textContent = selected.length ? '' : uiText("할 일이 없습니다.");
+    for (const item of selected) {
+      const row = make('div'), check = make('input'), link = make('button'), metadata = make('small');
+      const room = rooms.find(r => r.id === item.conversation_id);
+      row.className = 'personalTask'; check.type = 'checkbox'; check.checked = showingDone;
+      check.setAttribute('aria-label',(showingDone ? uiText("다시 열기") : uiText("완료"))+' · '+item.title);
+      check.onchange = () => {
+        check.checked = showingDone;
+        write('/toggle',{revision:item.revision});
+      };
+      link.className = 'taskSource'; link.type = 'button'; link.title = uiText("원문 보기");
+      link.textContent = item.title; link.onclick = () => jump(item);
+      metadata.textContent = room ? title(room) : uiText("원문 보기");
+      link.append(metadata);
+      if (item.remind_at && !item.completed) {
+        const time = make('time');
+        time.dateTime = new Date(item.remind_at).toISOString();
+        time.append(window.MessengerIcons.icon('bell'),displayTime(item.remind_at));
+        time.classList.toggle('due', item.remind_at <= Date.now()); link.append(time);
+      }
+      row.append(check,link);
+      if (!showingDone) row.append(control(uiText("할 일 수정"),()=>editor(item),'pencil'));
+      row.append(control(uiText("삭제하기"),()=>{
+        if (confirm(uiText("이 할 일을 삭제할까요?"))) write('/remove',{revision:item.revision});
+      },'minus'));
+      rows.append(row);
+    }
+  }
+  function update(next) {
+    items = next;
+    count(items.filter(t=>!t.completed && t.remind_at && t.remind_at<=Date.now()).length);
+    if (list.open) render();
+  }
+  async function write(path, body) {
+    if (writing) return;
+    loading = false; writing = true; save.disabled = true;
+    const gen = epoch; version++;
+    try {
+      const page = await api(endpoint+path,'POST',body);
+      if (gen !== epoch) return;
+      if (!path) {
+        edit.close();
+        $('#status').textContent = uiText("할 일을 저장했습니다.")+(body.remind_at?' '+displayTime(body.remind_at):'');
+      }
+      update(page.items);
+    } catch(e) {
+      if (gen !== epoch) return;
+      (edit.open ? error : list.open ? status : $('#status')).textContent = e.message;
+    } finally {
+      if (gen === epoch) { writing = false; save.disabled = false; }
+    }
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    const {message_id,reply_id,revision,remind_at} = editing;
+    const at = toggle.checked ? new Date(date.value).getTime() : null;
+    if (!name.value.trim()) { name.value = ''; name.reportValidity(); return; }
+    if (toggle.checked && (!Number.isFinite(at) || localTime(new Date(at)) !== date.value ||
+          (at<=Date.now() && at!==remind_at))) {
+      error.textContent = uiText("현재보다 늦은 시간을 선택하세요."); date.focus(); return;
+    }
+    write('',{message_id,reply_id,revision,title:name.value.trim(),remind_at:at});
+  };
+  async function load(source) {
+    const seq = ++version;
+    loading = true;
+    try {
+      const page = await api(endpoint);
+      if (seq !== version) return;
+      if (source) {
+        const old = page.items.find(t=>t.message_id===source.message_id && t.reply_id===source.reply_id);
+        if (old?.completed) {
+          list.showModal(); setTab(true); update(page.items); status.textContent = uiText("이미 내 할 일에 있습니다.");
+        } else editor(old || source);
+      } else if (list.open && (status.textContent || JSON.stringify(page.items)!==JSON.stringify(items))) update(page.items);
+    } catch(e) {
+      if (seq === version) (list.open ? status : $('#status')).textContent = e.message;
+    } finally { if (seq === version) loading = false; }
+  }
+  nav.onclick = () => {
+    items = []; setTab(false); status.textContent = uiText("불러오는 중…"); list.showModal(); load();
+  };
+  const add = setControlIcon(make('button'),'check',addLabel,true);
+  add.id = 'taskFromMore'; $('#manageForm').before(add);
+  async function poll(summary, initial) {
+    if (initial) nav.hidden = !summary;
+    if (list.open && Number(badge.textContent) !== (summary?.overdue || 0)) render();
+    count(summary?.overdue || 0);
+    if (list.open && !loading && !writing && !edit.open) load();
+    if (!summary?.pending || claiming || !enabled()) return;
+    const gen = epoch;
+    claiming = true;
+    try {
+      const {task} = await api(endpoint+'/notify','POST',{});
+      if (task && gen === epoch && enabled()) {
+        showNotice(uiText("할 일 알림"),task.title,'task-'+task.id,()=>jump(task));
+      }
+    } catch { /* Retry outstanding alerts on the next feed refresh. */ }
+    finally { if(gen === epoch) claiming = false; }
+  }
+  return {
+    available: () => !nav.hidden, poll,
+    manage(dialog,editOnly,task) {
+      add.hidden = editOnly || nav.hidden;
+      add.onclick = () => { dialog.close(); task(); };
+    },
+    fromMessage(message_id,reply_id,text) {
+      load({message_id,reply_id,title:text.trim().replace(/\s+/g,' ').slice(0,160),revision:null,remind_at:null});
+    },
+    reset() {
+      epoch++; version++; items = []; editing = null; loading = writing = claiming = false;
+      nav.hidden = true; count(0); list.close(); edit.close(); rows.replaceChildren(); name.value = '';
+    }
+  };
+}
