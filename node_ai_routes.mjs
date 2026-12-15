@@ -1,4 +1,4 @@
-import {localTranslation,localSummary} from './local_translation.mjs';
+import {localTranslation,localSummary,localSummaryModel} from './local_translation.mjs';
 import { randomBytes,createHmac,timingSafeEqual } from 'node:crypto';
 import { sql,transaction,requireAccess,requireMember,ApiError } from './node_store.mjs';
 import * as ai from './node_ai.mjs';
@@ -162,7 +162,7 @@ export async function aiRoute(method,route,ctx) {
   requireAccess(ctx);
   const local = task==='translation' && localTranslation();
   const offlineSummary=task!=='translation' && localSummary();
-  const args={wid,cid,uid,model:local?'local-qwen-node-v1':offlineSummary?'local-qwen-summary-v4':model,task};
+  const args={wid,cid,uid,model:local?'local-qwen-node-v1':offlineSummary?localSummaryModel:model,task};
   if(task==='translation') {
     const {items}=fields(data,'items');
     if(!Array.isArray(items)||!items.length||items.length>12) invalid();

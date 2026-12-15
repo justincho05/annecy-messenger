@@ -1,4 +1,4 @@
-import {summaryStatements,koreanMeetingFact} from './summary_facts.mjs';
+import {summaryStatements,koreanMeetingFact,koreanSourceFact} from './summary_facts.mjs';
 import {datedWorkplaceUpdate} from './dated_workplace_updates.mjs';
 import {officeUpdate} from './office_updates.mjs';
 import {getLlama, LlamaChatSession} from 'node-llama-cpp';
@@ -127,7 +127,7 @@ async function summarize(target,items) {
     function add(ref,category,text) {
       const statement=statements[Number(ref)-1];
       const section=statement.category ?? category;
-      if (target==='ko' && statement.category && ['decisions','open_questions'].includes(section)) text=statement.body;
+      if (target==='ko') text=koreanSourceFact(statement) ?? text;
       if (section==='decisions' && statement.category!=='decisions' && /recommend|추천|제안/i.test(statement.body)) return;
       if (target==='ko' && statement.deadline && section==='actions') {
         text=text.replace(/(?:by |before )?(?:Thursday|Friday|목요일|금요일)(?:에)?\s*(?:at )?(?:noon|정오|(?:오전|오후)?\s*\d{1,2}(?:시|h)?)(?:까지| 전까지| 전|에)?/gi,'').trim();
@@ -141,7 +141,7 @@ async function summarize(target,items) {
     }
     for (const row of JSON.parse(reply.responseText)) add(row.source,row.category,row.text);
     if(target==='ko') statements.forEach((s,i)=>{
-      if(!covered.has(refs[i]) && (['decisions','open_questions'].includes(s.category) || koreanMeetingFact(s,names))) add(refs[i],s.category ?? 'highlights',s.body);
+      if(!covered.has(refs[i]) && (koreanSourceFact(s) || koreanMeetingFact(s,names))) add(refs[i],s.category ?? 'highlights',s.body);
     });
     return result;
   } finally { session.dispose(); }

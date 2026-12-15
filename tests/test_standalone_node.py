@@ -61,6 +61,21 @@ class StandaloneNodeTest(direct.NodeChatFixture):
         prefs = self.root + "/ai/preferences"
         default = self.request(prefs, session=self.two)[1]
         self.assertTrue(default["local_translation"] and default["auto_translate"])
+        self.assertTrue(default["local_summary"])
+        # No model file is present and the cloud mock changes every translation.
+        # Matching messages and replies must bypass both.
+        original = "민수가 금요일 15시까지 시안을 공유할게요"
+        mid = self.request(self.room + "/messages", {"body":original,"client_message_id":"same-ko"}, self.one)[1]["id"]
+        root = self.room + "/messages/" + str(mid)
+        self.assertEqual(self.request(root+"/reply", {"body":"확인했습니다.","key":"same-ko-reply"}, self.one)[0], 201)
+        reply = self.request(root+"/thread", session=self.two)[1]["replies"][0]
+        batch = [{"kind":"message","id":mid},{"kind":"reply","id":reply["id"]}]
+        status, same, _ = self.request(self.room + "/ai/translations", {"items":batch}, self.two)
+        self.assertEqual(status, 200)
+        self.assertEqual([item["text"] for item in same["items"]], [original,"확인했습니다."])
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM ai_cache").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT count(*) FROM ai_usage").fetchone()[0], 0)
         self.request(prefs, {"language": "en", "auto_translate": True}, self.two)
         self.request(prefs, {"language": "ko", "auto_translate": False}, self.one)
         self.assertFalse(self.request(prefs, session=self.one)[1]["auto_translate"])

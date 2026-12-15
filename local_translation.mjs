@@ -32,7 +32,8 @@ export function translateLocally(target,items) {
   return submit({target,items},failed);
 }
 
-export const localSummary = () => localTranslation() && !process.env.OPENAI_API_KEY;
+export const localSummaryModel = 'local-qwen-summary-v5';
+export const localSummary = () => localTranslation() && Boolean(process.env.CHAT_TRANSLATION_GGUF || !process.env.OPENAI_API_KEY);
 export function summarizeLocally(target,sources) {
   return submit({task:'summary',target,items:sources.map(({author,body})=>({author,body}))},
     () => new ApiError(503,'SUMMARY_UNAVAILABLE','로컬 AI 요약을 완료하지 못했습니다. 다시 시도해 주세요.'));
