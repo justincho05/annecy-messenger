@@ -129,7 +129,7 @@
   messages.addEventListener('contextmenu', event => {
     close();
     const target = event.target, row = target.closest('.inlineReply, article[id^="message-"]');
-    if (!row || event.shiftKey || target.closest('a, .av, .inlineComposer, input, textarea, [contenteditable]')) return;
+    if (!row || event.shiftKey || target.closest('a:not(.fileDownload), .av, .inlineComposer, input, textarea, [contenteditable]')) return;
     const selection = window.getSelection();
     if (selection?.rangeCount && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
 

@@ -179,7 +179,7 @@ function append([id,name,body,stamp,attachment,senderId]){
    for(const file of attachment.files)gallery.append(filePreview(current,id,file));
    text.dataset.autoLabel='첨부 파일 '+attachment.files.length+'개';text.after(gallery)
  }else if(attachment){
-   if(/^(image|video)\//.test(attachment.media_type))text.dataset.autoLabel=attachment.filename;
+   text.dataset.autoLabel=attachment.filename;
    text.after(filePreview(current,id,attachment))
  }
  text.hidden=body===text.dataset.autoLabel;article.append(avatar,box);
@@ -1142,6 +1142,10 @@ attachMentions(field);attachMentions(replyInput);enableReplyEnter(replyInput);at
 const mediaView=$('#mediaView');
 $('#mediaClose').onclick=()=>mediaView.close();
 mediaView.onclose=()=>$('#mediaContent').replaceChildren();
+function attachmentSize(bytes){
+ const unit=bytes>=1024**2?2:bytes>=1024?1:0;
+ return new Intl.NumberFormat(uiLocale,{maximumFractionDigits:1}).format(bytes/1024**unit)+' '+['B','KB','MB'][unit]
+}
 function filePreview(room,id,file){
  const box=make('div');box.className='attachment';
  const url=base+'/conversations/'+room+'/files/'+id+(file.position==null?'':'/'+file.position);
@@ -1161,7 +1165,13 @@ function filePreview(room,id,file){
    };box.append(open);return box
  }
  const link=make('a');link.href=url+'?download';link.download=file.filename;
- link.textContent=uiText("{0} 다운로드 ({1} B)", file.filename, new Intl.NumberFormat(uiLocale).format(file.size));
+ link.className='fileDownload';
+ link.setAttribute('aria-label',uiText("{0} 다운로드 ({1} B)", file.filename, new Intl.NumberFormat(uiLocale).format(file.size)));
+ link.title=uiText("{0} 다운로드", file.filename);
+ const info=make('span'),name=make('bdi'),size=make('small');
+ name.textContent=file.filename;size.textContent=attachmentSize(file.size);
+ info.append(name,size);
+ link.append(window.MessengerIcons.icon('file'),info,window.MessengerIcons.icon('download'));
  box.append(link);return box
 }
 const fileNote=$('#fileNote'),retryFile=$('#fileRetry'),dropRoom=$('main>section');
