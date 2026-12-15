@@ -10,3 +10,10 @@ test('Node worker preserves names, links, mentions, line breaks and greeting pun
     assert.deepEqual(result.items,[{ref:'1',text:'@Alex Hello~~\nhttps://example.com'},{ref:'2',text:'민수'}]);
   } finally { closeLocalTranslation(); }
 });
+
+test('French meeting farewell keeps the original punctuation', async () => {
+  try {
+    const result = await translateLocally('fr',[{ref:'1',text:'내일 회의에서 봐요.'}]);
+    assert.equal(result.items[0].text,'On se voit demain à la réunion.');
+  } finally { closeLocalTranslation(); }
+});

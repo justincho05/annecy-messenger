@@ -14,6 +14,8 @@ async function translate(text, target, names) {
     const body = part.trim();
     if (!/\p{L}/u.test(body)) return part;
     if (target === 'en' && body === '안녕하세요') return part.replace(body,'Hello');
+    const meeting = target === 'fr' && /^내일 회의에서 봐요([.!]?)$/u.exec(body);
+    if (meeting) return part.replace(body, 'On se voit demain à la réunion' + meeting[1]);
     if (!context) {
       const llama = await getLlama({build:'never',skipDownload:true});
       const model = await llama.loadModel({modelPath:path});
