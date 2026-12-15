@@ -53,7 +53,8 @@ body:has(#messengerShell:not([hidden])) #workspaceMasthead{display:flex}
 #messengerShell #messages article{gap:10px;margin:19px 0}
 #messengerShell #messages .av{width:32px;height:32px;border-radius:11px;background:#e6edf8}
 #messengerShell #messages article b{color:#65768e;font-size:12px;font-weight:600}
-#messengerShell .bubbleLine>p,#messengerShell .inlineReply>p,#messengerShell .aiTranslatedText{background:white;border:1px solid #e8eef7;border-radius:5px 16px 16px 16px;padding:10px 13px;color:#374b66;font-size:14px;line-height:1.65;box-shadow:0 4px 12px #496a9b05}
+#messengerShell .bubbleLine>p,#messengerShell .inlineReply>p,#messengerShell .aiTranslatedText,
+#messengerShell .messageContent .attachment:not(.batchFiles){background:white;border:1px solid #e8eef7;border-radius:5px 16px 16px 16px;padding:10px 13px;color:#374b66;font-size:14px;line-height:1.65;box-shadow:0 4px 12px #496a9b05}
 #messengerShell #messages > article {
   direction: ltr;
 }
@@ -88,6 +89,66 @@ body:has(#messengerShell:not([hidden])) #workspaceMasthead{display:flex}
   min-width: 0;
   flex-shrink: 1;
   overflow-wrap: anywhere;
+}
+#messengerShell .messageContent .attachment:not(.batchFiles) {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  min-width: 0;
+  max-width: 100%;
+  width: fit-content;
+}
+#messengerShell .messageContent .batchFiles { gap: 6px; }
+#messengerShell .messageContent .batchFiles:not(:has(.previewOpen)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+#messengerShell .ownMessage .batchFiles { justify-content: flex-end; }
+#messengerShell .messageContent .attachment:has(> .previewOpen) { padding: 4px; }
+#messengerShell .messageContent .previewOpen {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 11px;
+}
+#messengerShell .fileDownload {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 270px;
+  max-width: 100%;
+  padding: 11px 13px;
+  border-radius: inherit;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  line-height: 1.4;
+}
+#messengerShell .fileDownload > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#messengerShell .fileDownload bdi { font-weight: 600; }
+#messengerShell .fileDownload small { display: block; margin-top: 2px; font-size: 12px; color: #526987; }
+#messengerShell .fileDownload .saiIcon { color: #5078bd; }
+#messengerShell .fileDownload .saiIcon:first-child {
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #eaf2ff;
+}
+#messengerShell .ownMessage .fileDownload .saiIcon:first-child { background: #ffffffc9; }
+#messengerShell .fileDownload:is(:hover,:focus-visible) { background: #356bd80c; }
+#messengerShell .fileDownload:is(:hover,:focus-visible) .saiIcon { color: var(--ui-accent); }
+@media (max-width: 480px) {
+  #messengerShell .messageContent > .bubbleLine:has(.fileDownload) {
+    max-width: 100%;
+    flex-direction: column;
+    gap: 2px;
+  }
+  #messengerShell .bubbleLine:has(.fileDownload) > .messageMeta {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+  }
 }
 #messengerShell .messageContent .attachment :is(img,video) {
   max-width: min(340px, 100%);
@@ -130,6 +191,7 @@ body:has(#messengerShell:not([hidden])) #workspaceMasthead{display:flex}
   text-align: start;
 }
 #messengerShell .ownMessage > .messageContent > .bubbleLine > p,
+#messengerShell .ownMessage > .messageContent .attachment:not(.batchFiles),
 #messengerShell .ownMessage > .messageContent > .bubbleLine > .aiTranslation > .aiTranslatedText {
   background: #e4edfc;
   border-color: #d9e6fa;
