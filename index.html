@@ -208,7 +208,12 @@ function append([id,name,body,stamp,attachment,senderId]){
    if(mine){
      const footer=make('div');footer.className='outgoingBubbleFooter';
      footer.append(time,reactions);line.append(footer)
-   }else line.append(time);
+   }else {
+     if(content===text && body.trim()){
+       const wait=make('span');wait.className='aiWait';wait.textContent='…';line.append(wait)
+     }
+     line.append(time)
+   }
    list.append(article)
  }
  cursor=id
@@ -673,6 +678,7 @@ function syncActivity(data){
    const text=parent.querySelector('p');
    text.dataset.removed=String(Boolean(change.removed));
    text.hidden=!change.removed && change.body===text.dataset.autoLabel;
+   if(text.textContent!==change.body)text.classList.remove('aiResolved');
    messageBody(text,change.body);
    if(change.removed)parent.querySelector('.attachment')?.remove();
    const quote=parent.querySelector('b').textContent+' · '+change.body.slice(0,80);
