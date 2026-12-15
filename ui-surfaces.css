@@ -53,8 +53,10 @@ button,input,select,textarea,a{outline-offset:3px}button:focus-visible,a:focus-v
 #messageContextMenu button:is(:hover,:focus-visible,[aria-expanded=true]) .saiIcon{color:inherit}
 #messageContextMenu button[aria-expanded] .saiIcon:last-child{width:14px;margin-inline-start:auto}
 #messageContextMenu button[aria-expanded=true] .saiIcon:last-child{transform:rotate(90deg)}
-#messageContextMenu > button:last-child{margin-top:3px;position:relative}
-#messageContextMenu > button:last-child::before{content:"";position:absolute;inset:-3px 6px auto;height:1px;background:#e8edf4}
+#messageContextMenu .firstRemove{margin-top:3px;position:relative}
+#messageContextMenu .firstRemove::before{content:"";position:absolute;inset:-3px 6px auto;height:1px;background:#e8edf4}
+#messageContextMenu .removeAction,#messageContextMenu .removeAction .saiIcon{color:#b43647}
+#messageContextMenu .removeAction:is(:hover,:focus-visible):enabled{background:#fff1f3;color:#9f2438}
 #messageContextReactions:not([hidden]){display:flex;gap:3px}
 #messageContextReactions button{justify-content:center;padding:4px;font-size:19px}
 @media(prefers-reduced-motion:no-preference){
@@ -133,6 +135,11 @@ dialog.saiDialog.sidePanel::backdrop{background:#172b4a24;backdrop-filter:none}
 #thread.saiDialog #replyList{max-height:none}#thread.saiDialog #replyForm{margin-top:18px}#thread.saiDialog #replyForm button{margin:8px 0 0 auto;display:block}
 #manageMessage.saiDialog #hideMessage,#manageMessage.saiDialog #deleteMessage{width:100%;margin:8px 0;border-color:#f1d0d5;color:#af3044;background:#fff8f9}
 #manageMessage.saiDialog #editSave{margin:10px 0 18px}
+#removeConfirmation.saiDialog{width:min(355px,calc(100vw - 24px))}
+#removeConfirmation.saiDialog h2{font-size:15px;word-break:keep-all}
+#removeConfirmation.saiDialog .surfaceBody{display:flex;gap:8px;justify-content:flex-end;padding:14px 16px}
+#removeConfirmation.saiDialog .confirmRemove{background:#bb3445;border-color:#bb3445;color:#fff}
+#removeConfirmation.saiDialog .confirmRemove:hover{background:#9c2637}
 #notesDialog.saiDialog{width:min(560px,calc(100vw - 32px));height:auto;min-height:240px;max-height:min(560px,calc(100dvh - 48px))}
 #notesDialog.saiDialog nav{display:flex;gap:4px;padding:4px;background:#f1f4f9;border-radius:10px;margin-bottom:20px}
 #notesDialog.saiDialog nav button{border:0;background:transparent;font-size:13px;padding:8px 14px;color:#64748b}

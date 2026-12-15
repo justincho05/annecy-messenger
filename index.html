@@ -271,7 +271,7 @@ function clearRoom(id){
  mentionJump=null;closeMentionSuggestions();
  closeThread();
  jumpTarget=null;
- $('#directory').close();$('#manageMessage').close();current=id;renderOutbox();cursor=0;lastDay='';$('#messages').replaceChildren();field.value=drafts[id]||'';
+ $('#directory').close();$('#manageMessage').close();removeDialog.close();current=id;renderOutbox();cursor=0;lastDay='';$('#messages').replaceChildren();field.value=drafts[id]||'';
 }
 function gate(){
  sessionUserId=null;
@@ -622,24 +622,49 @@ function messageActions(room,id){
  group.append(reply,copyMessageButton('messages',id));
  return group
 }
+const messageCommands=new WeakMap();
+const removeDialog=make('dialog'),removeTitle=make('h2'),cancelRemove=make('button'),confirmRemove=make('button');
+removeDialog.id='removeConfirmation';
+cancelRemove.type=confirmRemove.type='button';cancelRemove.autofocus=true;
+cancelRemove.textContent=uiText("취소");cancelRemove.onclick=()=>removeDialog.close();
+confirmRemove.textContent=uiText("삭제하기");confirmRemove.className='confirmRemove';
+removeDialog.append(removeTitle,cancelRemove,confirmRemove);document.body.append(removeDialog);
+removeDialog.onclose=()=>{confirmRemove.onclick=null};
 function manageButton(room,kind,id,mine,stamp){
  const button=make('button');button.className='manageButton';setControlIcon(button,'more',mine?uiText("메시지 수정·삭제"):uiText("메시지 삭제 옵션"));
- button.onclick=()=>{
-   const dialog=$('#manageMessage');
-   const container=document.getElementById((kind==='messages'?'message-':'inline-reply-')+id);
-   $('#manageForm').hidden=!mine;$('#deleteMessage').hidden=!mine;
-   const expired=Date.now()>stamp*1000+300000;
-   $('#deleteMessage').disabled=expired;$('#manageNote').textContent=mine&&expired?uiText("모두에게서 삭제는 보낸 뒤 5분 이내에 가능합니다."):'';
-   $('#editBody').value=container.querySelector('p').textContent;
-   const change=async(action,data)=>{
-     try{await api(base+'/conversations/'+room+'/'+kind+'/'+id+'/'+action,'POST',data);dialog.close();await refresh()}
-     catch(e){$('#manageNote').textContent=e.message}
+ const expired=()=>Date.now()>stamp*1000+300000;
+ async function change(action,data,dialog){
+   try{
+     await api(base+'/conversations/'+room+'/'+kind+'/'+id+'/'+action,'POST',data);
+     dialog?.close();
+     if(current===room)await refresh()
+   }catch(e){if(current===room)$(dialog?.open?'#manageNote':'#status').textContent=e.message}
+ }
+ function remove(everyone,dialog){
+   if(everyone&&(!mine||expired())){
+     $(dialog?'#manageNote':'#status').textContent=uiText("모두에게서 삭제는 보낸 뒤 5분 이내에 가능합니다.");return
+   }
+   removeTitle.textContent=everyone?uiText("이 메시지를 모두에게서 삭제할까요?"):uiText("이 메시지를 나에게서만 삭제할까요?");
+   confirmRemove.onclick=()=>{
+     removeDialog.close();
+     if(current===room&&button.isConnected&&!button.hidden)change(everyone?'delete':'hide',{},dialog)
    };
-   $('#manageForm').onsubmit=e=>{e.preventDefault();if($('#editBody').value.trim())change('edit',{body:$('#editBody').value})};
-   $('#hideMessage').onclick=()=>change('hide',{});
-   $('#deleteMessage').onclick=()=>{if(confirm(uiText("이 메시지를 모두에게서 삭제할까요?")))change('delete',{})};
+   removeDialog.showModal()
+ }
+ function open(editOnly){
+   const dialog=$('#manageMessage'),editor=$('#editBody');
+   const container=document.getElementById((kind==='messages'?'message-':'inline-reply-')+id);
+   $('#manageTitle').textContent=editOnly?uiText("메시지 수정"):uiText("메시지 관리");
+   $('#manageForm').hidden=!mine;$('#hideMessage').hidden=editOnly;$('#deleteMessage').hidden=editOnly||!mine;
+   $('#deleteMessage').disabled=expired();$('#manageNote').textContent=!editOnly&&mine&&expired()?uiText("모두에게서 삭제는 보낸 뒤 5분 이내에 가능합니다."):'';
+   editor.value=container.querySelector('p').textContent;editor.autofocus=editOnly;
+   $('#manageForm').onsubmit=e=>{e.preventDefault();if(mine&&editor.value.trim())change('edit',{body:editor.value},dialog)};
+   $('#hideMessage').onclick=()=>remove(false,dialog);
+   $('#deleteMessage').onclick=()=>remove(true,dialog);
    dialog.showModal()
- };
+ }
+ button.onclick=()=>open(false);
+ messageCommands.set(button,{mine,expired,edit:()=>open(true),remove});
  return button
 }
 $('#closeManage').onclick=()=>$('#manageMessage').close();

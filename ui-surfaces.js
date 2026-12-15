@@ -58,7 +58,11 @@
     }
     // Keep channel creation's submit button after Cancel, regardless of DOM wrapping.
     if (form?.id === 'action') footer.querySelector('#confirm')?.classList.add('primaryAction');
-    const focusTitle = () => { if (dialog.open) { title.tabIndex = -1; title.focus({preventScroll:true}); } };
+    const focusTitle = () => {
+      if (!dialog.open) return;
+      title.tabIndex = -1;
+      (dialog.querySelector('[autofocus]') || title).focus({preventScroll:true});
+    };
     dialog.addEventListener('beforetoggle', event => {
       if (event.newState === 'closed' && dialog.open) dialog.style.setProperty('--surface-exit-height', dialog.getBoundingClientRect().height + 'px');
     });
@@ -140,17 +144,17 @@
     if (!strip || !manage || !valid()) return;
     event.preventDefault();
     const {clientX:x, clientY:y} = event;
-    const invoke = control => {
+    const invoke = (control, run = () => control.click()) => {
       close();
-      if (valid() && control.isConnected && !control.hidden && !control.disabled) control.click();
+      if (valid() && control.isConnected && !control.hidden && !control.disabled) run();
     };
-    function add(control, label = control.getAttribute('aria-label')) {
+    function add(control) {
       if (control.hidden) return;
       const item = make('button');
       item.type = 'button'; item.disabled = control.disabled;
       const icon = control.querySelector('.saiIcon');
       if (icon) item.append(icon.cloneNode(true));
-      item.append(label);
+      item.append(control.getAttribute('aria-label'));
       item.onclick = () => invoke(control);
       menu.append(item);
     }
@@ -176,7 +180,25 @@
     menu.replaceChildren(toggle, emojis);
     if (reply) add(strip.querySelector('.copyMessage'));
     else for (const control of tools.querySelectorAll(':scope > .messageActions > button:not([aria-controls])')) add(control);
-    add(manage, uiText("더 보기"));
+    const commands = messageCommands.get(manage);
+    function command(icon, label, run) {
+      const item = setControlIcon(make('button'), icon, label, true);
+      item.type = 'button';
+      item.onclick = () => invoke(manage, run);
+      menu.append(item);
+      return item;
+    }
+    if (commands.mine) command('pencil', uiText("메시지 수정"), commands.edit);
+    const hide = command('minus', uiText("나에게서만 삭제"), () => commands.remove(false));
+    hide.classList.add('removeAction', 'firstRemove');
+    if (commands.mine) {
+      const remove = command('close', uiText("모두에게서 삭제"), () => commands.remove(true));
+      remove.classList.add('removeAction');
+      if (commands.expired()) {
+        remove.disabled = true;
+        remove.title = uiText("모두에게서 삭제는 보낸 뒤 5분 이내에 가능합니다.");
+      }
+    }
     menu.showPopover();
     const watch = new MutationObserver(() => { if (!valid()) close(); });
     watch.observe(messages, {childList:true});
