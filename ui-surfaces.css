@@ -1,0 +1,400 @@
+@font-face{font-family:Pretendard;src:url('/assets/fonts/PretendardVariable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+:root{--ui-text:#233247;--ui-muted:#64748b;--ui-line:#dfe6f0;--ui-accent:#356bd8;--ui-hover:#edf3ff;--ui-radius:16px}
+html body{font-family:Pretendard,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif!important;font-size:14px;font-weight:400;line-height:1.5;color:var(--ui-text)}
+button,input,select,textarea{font-family:inherit;font-size:inherit}button{font-weight:500}button:disabled{cursor:default}
+button,input,select,textarea,a{outline-offset:3px}button:focus-visible,a:focus-visible{outline:2px solid var(--ui-accent)}
+#workspaceMasthead header strong{font-size:25px;font-weight:750;letter-spacing:-.7px}#workspaceMasthead header small{font-size:12px;color:#64748b}
+#workspaceMasthead .workspaceTabs .saiControl{font-size:13px;font-weight:600}#workspaceMasthead .workspaceActions .saiControl{color:#52637a}
+#messengerShell .workspaceNav .saiControl{font-size:14px;font-weight:500;min-height:40px;padding:9px 12px}
+#messengerShell #openSearch{margin:4px 0 14px;font-size:14px;color:#64748b}
+#messengerShell aside h2{font-size:12px;font-weight:700;color:#60738e;letter-spacing:0;margin-block:21px 7px}
+#messengerShell .row{font-size:14px;font-weight:500;min-height:40px;padding:9px 10px}
+#messengerShell .row.active{font-weight:650}#messengerShell #me{font-size:13px;font-weight:600}
+#messengerShell .top{flex-wrap:nowrap;padding:16px 20px;min-height:66px;gap:7px}
+#messengerShell .top #title{font-size:18px;font-weight:700;flex:1;min-width:0;letter-spacing:-.3px}
+#messengerShell .top .saiControl{min-height:34px;background:transparent;color:#61748e;flex:none}
+#messengerShell .top #memberCount{font-size:12px;border:1px solid #e0e8f3;border-radius:8px;padding:6px 8px}
+#messengerShell .top .saiControl:hover{background:#e8f0fc}
+#messengerShell .desc{font-size:12px;color:#65758b;margin-bottom:18px}
+#messengerShell #messages article b{font-size:13px;font-weight:650;color:#344860}
+#messengerShell .bubbleLine>p,#messengerShell .inlineReply>p,#messengerShell .aiTranslatedText{font-size:15px;font-weight:400;line-height:1.65;color:#263b55;padding:7px 12px}
+#messengerShell .date{font-size:12px;color:#6b7b91;margin:18px 0}
+#messengerShell .bubbleLine time,#messengerShell .readReceipt{font-size:11px;color:#63778f}
+#messengerShell .readReceipt{color:#3f6eb1;font-weight:650}
+#messengerShell .aiTranslationMeta,#messengerShell #messages .aiOriginalToggle{font-size:12px;color:#5b7293}
+#messengerShell .aiOriginal{font-size:13px;color:#67788e}
+#messengerShell footer textarea{font-size:15px;line-height:1.6;min-height:42px}
+#messengerShell footer form small{font-size:11px}#messengerShell footer form button.saiControl{font-size:13px;font-weight:600;background:var(--ui-accent)}
+#messengerShell #messages .saiControl.saiIconOnly{color:#7185a0;width:30px;height:30px}
+#workspaceTools .workspaceToolsHeading h2{font-size:16px;font-weight:700;color:#344860}
+#workspaceTools .workspaceToolCard>button.saiControl{font-size:14px;font-weight:600;color:#344860}
+#workspaceTools .workspaceToolHint{font-size:12px;line-height:1.6;color:#65758b}
+#workspaceTools .workspaceToolCard h3{font-size:13px;font-weight:650;color:#52657f}
+#workspaceTools .workspaceLanguageState,#workspaceTools #liveSummary{font-size:11px;color:#60758f}
+#roomActionsMenu{position:fixed;inset:auto;margin:0;padding:6px;width:248px;max-width:calc(100vw - 24px);border:1px solid var(--ui-line);border-radius:12px;background:white;color:var(--ui-text);box-shadow:0 12px 40px #223b6329}
+#roomActionsMenu:popover-open{display:grid;gap:2px}#roomActionsMenu>button{width:100%;height:auto;min-height:40px;margin:0;padding:10px 12px;text-align:start;justify-content:flex-start;border-radius:7px;background:none;color:#344860;font-size:14px;font-weight:500;white-space:normal}
+#roomActionsMenu>button:hover{background:var(--ui-hover)}#roomActionsMenu #removePeer{color:#b42336}
+#roomActionsMenu #renameChannel .saiIcon{width:18px;height:18px}#roomActionsMenu::backdrop{background:transparent}
+#messageContextMenu {
+  position:fixed;inset:auto;margin:0;box-sizing:border-box;width:202px;max-width:calc(100vw - 16px);
+  max-height:calc(100dvh - 16px);overflow:auto;padding:6px;border:1px solid var(--ui-line);
+  border-radius:14px;background:#fff;color:var(--ui-text);box-shadow:0 10px 34px #233e6724,0 2px 6px #233e670c;
+}
+#messageContextMenu:popover-open{display:grid;gap:2px}
+#messageContextMenu button {
+  display:flex;align-items:center;justify-content:flex-start;gap:11px;min-height:34px;
+  width:100%;margin:0;padding:7px 10px;border:0;border-radius:8px;font-size:13px;
+  line-height:1.4;text-align:start;color:inherit;background:transparent;white-space:normal;
+}
+#messageContextMenu button:is(:hover,:focus-visible,[aria-pressed=true],[aria-expanded=true]){background:var(--ui-hover);color:var(--ui-accent)}
+#messageContextMenu button:focus-visible{outline-offset:-2px}
+#messageContextMenu button:disabled{opacity:.5}
+#messageContextMenu .saiIcon{width:17px;height:17px;color:#637d9f}
+#messageContextMenu button:is(:hover,:focus-visible,[aria-expanded=true]) .saiIcon{color:inherit}
+#messageContextMenu button[aria-expanded] .saiIcon:last-child{width:14px;margin-inline-start:auto}
+#messageContextMenu button[aria-expanded=true] .saiIcon:last-child{transform:rotate(90deg)}
+#messageContextMenu .firstRemove{margin-top:3px;position:relative}
+#messageContextMenu .firstRemove::before{content:"";position:absolute;inset:-3px 6px auto;height:1px;background:#e8edf4}
+#messageContextMenu .removeAction,#messageContextMenu .removeAction .saiIcon{color:#b43647}
+#messageContextMenu .removeAction:is(:hover,:focus-visible):enabled{background:#fff1f3;color:#9f2438}
+#messageContextReactions:not([hidden]){display:flex;gap:3px}
+#messageContextReactions button{justify-content:center;padding:4px;font-size:19px}
+@media(prefers-reduced-motion:no-preference){
+  #messageContextMenu:popover-open{animation:openMessageMenu 140ms var(--motion-ease)}
+  @keyframes openMessageMenu{from{opacity:0;transform:translateY(-3px) scale(.98)}}
+  #messageContextMenu button{transition:background-color 100ms ease,scale var(--motion-press) var(--motion-ease)}
+  #messageContextMenu button:active{scale:.97}
+}
+#roomActionsMenu>button.saiControl{width:100%;height:auto;padding:10px 12px}
+
+/* All feature windows share a header, a scrolling body, and a separate action row. */
+dialog.saiDialog{padding:0;width:min(420px,calc(100vw - 32px));max-width:none;max-height:min(600px,calc(100dvh - 48px));margin:auto;border:1px solid #dce4ef;border-radius:var(--ui-radius);background:#fff;color:var(--ui-text);box-shadow:0 24px 80px #152e5438;overflow:hidden;font-size:14px;line-height:1.5}
+dialog.saiDialog[open]{display:flex;flex-direction:column}
+dialog.saiDialog::backdrop{background:#172b4a38;backdrop-filter:blur(2px)}
+dialog.saiDialog .surfaceHeader{display:flex;flex:none;align-items:center;gap:16px;padding:15px 18px;border-bottom:1px solid #e8edf4;background:white;min-height:58px}
+dialog.saiDialog .surfaceHeader h2{flex:1;min-width:0;margin:0;padding:0;font-size:17px;font-weight:700;line-height:1.35;letter-spacing:-.3px;overflow-wrap:anywhere;color:#263b55;outline:none}
+dialog.saiDialog .surfaceClose{position:relative;flex:none;width:32px;height:32px;min-width:32px;min-height:32px;margin:0;padding:7px;border:0;border-radius:8px;background:transparent;color:#65758b}
+dialog.saiDialog .surfaceClose:hover{background:#f0f4fa;color:#294563}
+dialog.saiDialog .surfaceBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px;scrollbar-width:thin;scrollbar-color:#c4d0e1 transparent}
+dialog.saiDialog .surfaceBody>p:first-child{margin-top:0}
+dialog.saiDialog .surfaceFooter{display:flex;flex:none;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 18px;border-top:1px solid #e8edf4;background:#fafbfd}
+dialog.saiDialog .surfaceFooter[hidden]{display:none}
+dialog.saiDialog button{min-height:36px;padding:8px 13px;border:1px solid #dce4ef;border-radius:8px;background:#fff;color:#40546f;font-size:14px;font-weight:550;line-height:1.4}
+dialog.saiDialog button:hover{background:#f2f6fc}dialog.saiDialog button:disabled{opacity:.5}
+dialog.saiDialog .primaryAction,dialog.saiDialog button[type=submit],dialog.saiDialog #confirm,dialog.saiDialog #sendNote,dialog.saiDialog #editSave{background:var(--ui-accent);border-color:var(--ui-accent);color:white;font-weight:600}
+dialog.saiDialog .primaryAction:hover,dialog.saiDialog button[type=submit]:hover{background:#285cc5}
+dialog.saiDialog form{display:block;padding:0;margin:0;border:0;border-radius:0;overflow:visible;outline:none;box-shadow:none}
+dialog.saiDialog form:focus-within{outline:none;box-shadow:none}
+dialog.saiDialog form div{display:block}
+dialog.saiDialog label{display:grid;gap:8px;margin:0 0 14px;font-size:12px;font-weight:600;color:#4a5d78}
+dialog.saiDialog label:has(input[type=checkbox]),dialog.saiDialog label:has(input[type=radio]){display:flex;align-items:center;justify-content:flex-start;gap:10px;font-size:14px;font-weight:500;text-align:start}
+dialog.saiDialog input:not([type=checkbox]):not([type=radio]):not([type=file]),dialog.saiDialog select,dialog.saiDialog textarea{width:100%;min-width:0;min-height:36px;padding:7px 10px;border:1px solid #ccd7e6;border-radius:8px;background:#fff;color:#263b55;font-size:14px;font-weight:400;line-height:1.5;box-shadow:none}
+dialog.saiDialog input:focus,dialog.saiDialog select:focus,dialog.saiDialog textarea:focus{outline:2px solid #b5cdf8;outline-offset:1px;border-color:#648dde}
+dialog.saiDialog input[type=checkbox],dialog.saiDialog input[type=radio]{flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:var(--ui-accent)}
+dialog.saiDialog textarea{resize:vertical;min-height:120px}
+dialog.saiDialog p,dialog.saiDialog small{font-size:13px;line-height:1.65;color:#64748b}
+dialog.saiDialog p:empty,dialog.saiDialog [role=status]:empty{display:none}
+dialog.saiDialog h3{font-size:15px;font-weight:650;margin:22px 0 10px;color:#344860}
+dialog.saiDialog .controls{display:flex;justify-content:flex-start;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 20px;padding:4px;background:#f1f4f9;border-radius:10px}
+dialog.saiDialog .controls button{border:0;background:transparent;font-size:13px;min-height:32px;padding:6px 12px;color:#64748b}
+dialog.saiDialog .controls [aria-pressed=true]{background:white;color:#2d60b6;box-shadow:0 1px 5px #18355515;font-weight:650}
+dialog.saiDialog.sidePanel{inset:84px 20px auto auto;margin:0;width:min(380px,calc(100vw - 32px));height:auto;max-height:min(560px,calc(100dvh - 100px));border-radius:16px}
+html[dir=rtl] dialog.saiDialog.sidePanel{inset-inline-start:auto;inset-inline-end:16px}
+dialog.saiDialog.sidePanel::backdrop{background:#172b4a24;backdrop-filter:none}
+#library.saiDialog,#thread.saiDialog{max-height:min(560px,calc(100dvh - 100px));overflow:hidden}
+#searchDialog.saiDialog{width:min(560px,calc(100vw - 32px));margin:14dvh auto auto;max-height:72dvh}
+#searchDialog.saiDialog #searchForm{display:flex;gap:8px;margin-bottom:16px}
+#searchDialog.saiDialog #keyword{font-size:16px;min-height:46px;background:#f7f9fd}
+#searchDialog.saiDialog .searchOptions{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 18px}#searchDialog.saiDialog .searchOptions label{margin:0;font-size:13px}
+#searchDialog.saiDialog #hits button{display:grid;width:100%;text-align:start;padding:14px 10px;border:0;border-bottom:1px solid #e8edf4;border-radius:0;gap:5px}
+#searchDialog.saiDialog #hits small{font-size:12px;color:#64748b}
+#ai-settings.saiDialog{width:min(480px,calc(100vw - 32px))}
+#ai-settings.saiDialog .aiLanguages{margin:0 0 14px;padding:0;border:0}
+#ai-settings.saiDialog .aiLanguages legend{font-size:14px;font-weight:650;margin-bottom:12px}
+#ai-settings.saiDialog .aiLanguageOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:min(184px,27dvh);padding:3px;overflow:auto}
+#ai-settings.saiDialog .aiLanguageChoice{margin:0;min-height:40px;padding:8px 10px;border:1px solid #dce4ef;border-radius:9px;font-size:14px;font-weight:500;color:#40546f}
+#ai-settings.saiDialog .aiLanguageChoice:has(input:checked){background:#eef4ff;border-color:#6c96df;color:#2f5eac;font-weight:650}
+#ai-settings.saiDialog .aiHint{font-size:12px;line-height:1.6;color:#64748b}
+#ai-settings.saiDialog label:has(#ai-auto){padding:16px 0 0;margin:18px 0 8px;border-top:1px solid #e8edf4;font-weight:600}
+#notificationSettings.saiDialog .surfaceBody>form>p{margin:10px 0 18px}#notificationSettings.saiDialog .surfaceBody>form>small{display:block;margin-top:12px}
+#notificationSettings.saiDialog label:has(input[type=checkbox]){justify-content:space-between;padding:15px 0;border-top:1px solid #e8edf4;border-bottom:1px solid #e8edf4}
+#sharedMedia.saiDialog .mediaGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#sharedMedia.saiDialog .mediaCard{padding:12px;border-radius:10px;border-color:#e3eaf3}#sharedMedia.saiDialog .mediaCard small{font-size:12px}
+#presenceDialog.saiDialog .presenceRow{padding:15px 0;gap:16px;font-size:14px}#presenceDialog.saiDialog [data-state]{font-size:12px}
+#directory.saiDialog .person{display:flex;align-items:center;gap:12px;padding:15px 0;border:0;border-bottom:1px solid #e8edf4;background:transparent;border-radius:0}
+#directory.saiDialog .employeeCard{display:grid;grid-template-columns:104px minmax(0,1fr);gap:20px;align-items:start}
+#directory.saiDialog .employeePortrait{width:104px;height:136px;border-radius:12px;overflow:hidden;background:#f1f5fa;border:1px solid #e2e9f2;font-size:12px;color:#71829a}
+#directory.saiDialog .employeePortrait img{width:100%;height:100%;object-fit:cover}
+#directory.saiDialog .portraitPicker{width:100%;font-size:12px;margin:10px 0 0;padding:8px 4px}
+#directory.saiDialog dl{margin:0;min-width:0}#directory.saiDialog label{margin-bottom:16px}
+#directory.saiDialog .profileActions{display:flex;flex-direction:column;gap:8px;margin-top:22px}
+#directory.saiDialog .profileActions button{display:flex;align-items:center;gap:10px;justify-content:flex-start;margin:0}
+#directory.saiDialog form>button{display:block;margin:8px 0 0 auto}
+#library.saiDialog .markRow{padding:12px 0;margin:0;border-bottom:1px solid #e8edf4;align-items:flex-start;gap:8px}
+#library.saiDialog .markRow button{border:0;background:transparent;text-align:start;font-size:13px}
+#thread.saiDialog #replyList{max-height:none}#thread.saiDialog #replyForm{margin-top:18px}#thread.saiDialog #replyForm button{margin:8px 0 0 auto;display:block}
+#manageMessage.saiDialog #hideMessage,#manageMessage.saiDialog #deleteMessage{width:100%;margin:8px 0;border-color:#f1d0d5;color:#af3044;background:#fff8f9}
+#manageMessage.saiDialog #editSave{margin:10px 0 18px}
+#removeConfirmation.saiDialog{width:min(355px,calc(100vw - 24px))}
+#removeConfirmation.saiDialog h2{font-size:15px;word-break:keep-all}
+#removeConfirmation.saiDialog .surfaceBody{display:flex;gap:8px;justify-content:flex-end;padding:14px 16px}
+#removeConfirmation.saiDialog .confirmRemove{background:#bb3445;border-color:#bb3445;color:#fff}
+#removeConfirmation.saiDialog .confirmRemove:hover{background:#9c2637}
+#notesDialog.saiDialog{width:min(560px,calc(100vw - 32px));height:auto;min-height:240px;max-height:min(560px,calc(100dvh - 48px))}
+#notesDialog.saiDialog nav{display:flex;gap:4px;padding:4px;background:#f1f4f9;border-radius:10px;margin-bottom:20px}
+#notesDialog.saiDialog nav button{border:0;background:transparent;font-size:13px;padding:8px 14px;color:#64748b}
+#notesDialog.saiDialog nav [aria-pressed=true]{background:white;color:#2e60b6;font-weight:650;box-shadow:0 1px 5px #18355515}
+#notesDialog.saiDialog nav [data-box=compose]{margin-inline-start:auto;color:#356bd8}
+#notesDialog.saiDialog .noteCard{padding:18px 0}#notesDialog.saiDialog .noteCard>strong{font-size:14px;font-weight:650}
+#notesDialog.saiDialog .noteCard p{font-size:14px;color:#344860}#notesDialog.saiDialog .noteCard time{font-size:12px}
+#notesDialog .noteReplyActions{display:flex;justify-content:flex-end;margin-top:10px}
+#notesDialog .noteReplyActions[hidden]{display:none}
+#notesDialog .noteReplyActions .saiControl{min-height:32px;padding:6px 12px;gap:6px;background:#e8f0fc;color:#3563a8;font-size:12px;font-weight:600}
+#notesDialog .noteReplyActions .saiIcon{width:16px;height:16px}
+#notesDialog.saiDialog #noteCompose fieldset{border:0;margin:0 0 18px;padding:0}#notesDialog.saiDialog legend{font-size:13px;font-weight:650;margin-bottom:8px}
+#notesDialog.saiDialog #notePeople{display:flex;flex-wrap:wrap;gap:8px;max-height:160px;overflow:auto;padding:2px}
+#notesDialog.saiDialog #notePeople label{font-size:13px;margin:0;padding:8px 10px;border:1px solid #dde5f0;border-radius:8px;font-weight:400}
+#notesDialog.saiDialog #notePeople label:has(input:checked){background:#edf3ff;border-color:#7fa2e1;color:#2f60b2}
+#notesDialog.saiDialog .noteTools{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:flex-start;margin-top:12px}
+#notesDialog.saiDialog .noteTools small{font-size:11px;flex:1}#notesDialog.saiDialog #sendNote{margin-inline-start:auto}
+#notesDialog.saiDialog #noteCompose textarea{min-height:140px}
+#notesDialog.saiDialog #noteCompose .noteBody textarea{border:1px solid #ccd7e6;border-radius:8px;padding:12px}
+#notesDialog.saiDialog #noteCompose fieldset{background:transparent}
+#notesDialog.saiDialog #notePeople{justify-content:flex-start;background:transparent}
+#incomingNote.saiDialog #incomingMeta{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;font-size:13px}#incomingNote.saiDialog #incomingContent{font-size:15px;color:#344860;padding:20px 0;border-block:1px solid #e8edf4}
+#mediaView.saiDialog{width:min(760px,calc(100vw - 32px))}#mediaView.saiDialog #mediaContent img,#mediaView.saiDialog #mediaContent video{max-height:60dvh;max-width:100%;object-fit:contain}
+html.noteWindow dialog.saiDialog{position:relative;inset:auto;width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0;border:0}
+@media(max-width:1100px){#messengerShell .top{padding:14px 16px}#workspaceTools .workspaceToolCard>button.saiControl{font-size:13px}}
+@media(max-width:680px){dialog.saiDialog{width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius:14px}dialog.saiDialog .surfaceHeader{padding:14px 16px;min-height:56px}dialog.saiDialog .surfaceHeader h2{font-size:17px}dialog.saiDialog .surfaceBody{padding:16px}dialog.saiDialog .surfaceFooter{padding:12px 16px}dialog.saiDialog.sidePanel{inset:70px 12px auto auto;width:min(380px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 84px)}#searchDialog.saiDialog{margin:18px auto auto;max-height:calc(100dvh - 36px)}#notesDialog.saiDialog{width:calc(100vw - 24px);height:auto;min-height:220px;max-height:calc(100dvh - 48px)}#directory.saiDialog .employeeCard{grid-template-columns:82px minmax(0,1fr);gap:14px}#directory.saiDialog .employeePortrait{width:82px;height:108px}#notesDialog.saiDialog nav button{font-size:12px;padding:8px 10px}#messengerShell .top #title{font-size:16px}#messengerShell .top{padding:12px;gap:4px}#messengerShell .top #memberCount{font-size:11px;padding:5px}#messengerShell .bubbleLine>p,#messengerShell .aiTranslatedText{font-size:15px}#ai-settings.saiDialog .aiLanguageOptions{max-height:24dvh}}
+
+/* A compact identity card and three rows of editable fields. */
+#directory.saiDialog{inset:0;margin:auto;width:min(420px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 48px);overflow:hidden}
+#directory.saiDialog .surfaceBody{padding:18px 20px}
+#directory.saiDialog .employeeCard{display:block;margin:0}
+#directory.saiDialog .portraitColumn{display:flex;flex-direction:row;align-items:center;gap:14px;margin-bottom:20px}
+#directory.saiDialog .employeePortrait{flex:none;width:64px;height:64px;min-height:64px;aspect-ratio:1;border-radius:20px;background:linear-gradient(145deg,#eef4ff,#dfeafa);color:#6886b0;font-size:24px;font-weight:650;border:1px solid #dce7f5}
+#directory.saiDialog .profileIdentity{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:3px}
+#directory.saiDialog .profileIdentity strong{font-size:16px;font-weight:650;color:#304864;overflow-wrap:anywhere}
+#directory.saiDialog .profileIdentity small{font-size:12px;margin:0}
+#directory.saiDialog .portraitPicker{min-height:28px;width:auto;margin:3px 0 0;padding:3px 8px;font-size:12px;color:#356bd8;background:#f3f7fe;border-color:#e0e8f4}
+#directory.saiDialog .profileFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+#directory.saiDialog .profileFields label{margin:0;gap:5px;font-size:12px;font-weight:550}
+#directory.saiDialog .profileFields [data-field=display_name]{grid-column:1/-1}
+#directory.saiDialog .profileFields input{min-height:36px;padding:7px 10px;font-size:13px;background:#fafbfd}
+#directory.saiDialog .profileField dt{font-size:11px;color:#748299}
+#directory.saiDialog .profileField dd{font-size:13px;color:#344860;margin:4px 0 0}
+#directory.saiDialog .profileActions{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;margin-top:18px;padding-top:14px;border-top:1px solid #e8edf4}
+#directory.saiDialog .profileActions button{min-height:34px;font-size:12px;gap:6px;padding:7px 9px}
+#directory.saiDialog .profileActions .saiIcon{width:16px;height:16px}
+#directory.saiDialog #memberNote{margin-bottom:0;font-size:12px}
+#ai-settings.saiDialog .aiHint{font-size:12px;margin:9px 0;line-height:1.5}
+#ai-settings.saiDialog label:has(#ai-auto){padding-top:12px;margin-top:12px}
+#presenceDialog.saiDialog .presenceRow{padding:11px 0;font-size:13px}
+#notesDialog.saiDialog #notesList:empty{min-height:70px}
+#roomActionsMenu{width:232px;padding:5px;transform-origin:top right}
+#roomActionsMenu>button,#roomActionsMenu>button.saiControl{min-height:36px;padding:8px 10px;font-size:13px}
+#roomActionsMenu #renameChannel{border-top:1px solid #e8edf4;border-radius:0 0 7px 7px;margin-top:3px;padding-top:11px}
+#roomActionsMenu #liveSummary{font-size:11px;color:#718099;padding:8px 10px 3px;margin:4px 0 0;border-top:1px solid #e8edf4}
+
+/* Notification shortcuts and the company directory share the sidebar space. */
+#messengerShell .roomTitleGroup{display:flex;align-items:center;gap:5px;flex:1;min-width:0}
+#messengerShell .roomTitleGroup #title{flex:0 1 auto;min-width:0}
+#messengerShell .top #toggleRoomNotifications{width:30px;height:30px;min-width:30px;min-height:30px;padding:6px;position:relative;color:#5277af}
+#messengerShell .top #toggleRoomNotifications.notificationMuted{color:#8390a4}
+.notificationMuted{position:relative}.notificationMuted>.saiIcon{opacity:.75}
+#toggleRoomNotifications.notificationMuted::after,.roomNotificationButton.notificationMuted::after{content:'';position:absolute;width:21px;height:1.8px;background:currentColor;transform:rotate(45deg);top:50%;left:50%;margin-left:-10.5px;pointer-events:none;border-radius:1px}
+#messengerShell .roomNotificationButton{display:inline-flex;position:relative;flex:none;align-items:center;justify-content:center;width:26px;min-width:26px;height:30px;min-height:30px;padding:5px;color:#6888b2;background:none}
+#messengerShell .roomNotificationButton.notificationMuted{color:#94a1b5}
+#messengerShell .roomNotificationButton .saiIcon{width:16px;height:16px}
+#messengerShell .roomNotificationButton.notificationMuted::after{width:17px;margin-left:-8.5px}
+#messengerShell .channelRow .row{gap:5px;padding-inline:6px;min-width:0}
+#messengerShell .rowTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#messengerShell .channelRow .unread{flex:none;font-size:10px;min-width:16px;padding:0 4px}
+#messengerShell .channelRow .favoriteStar{width:24px;min-width:24px;padding:3px}
+#notificationMaster{display:flex;align-items:center;gap:5px;margin:0 12px;padding:9px 0;border-top:1px solid #dfe6f0;flex:none}
+#notificationMaster #toggleAllNotifications{display:flex;gap:8px;flex:1;min-width:0;min-height:34px;padding:6px 3px;background:transparent;color:#526780;font-size:12px;justify-content:flex-start}
+#notificationMaster .saiIcon{width:17px;height:17px}
+#notificationMaster #openNotificationSettings{width:30px;min-width:30px;height:30px;min-height:30px;padding:6px;color:#70829b;background:transparent}
+.notificationSwitch{width:27px;height:16px;border-radius:12px;background:#aeb9c9;margin-inline-start:auto;position:relative;flex:none}
+.notificationSwitch::after{content:'';position:absolute;left:2px;top:2px;width:12px;height:12px;background:white;border-radius:50%;box-shadow:0 1px 3px #18355525}
+[aria-checked=true]>.notificationSwitch{background:#3b78dc}[aria-checked=true]>.notificationSwitch::after{left:13px}
+#sidebarTabs{display:flex;flex:none;gap:3px;padding:4px;margin:10px 12px 4px;background:#dfe8f4;border-radius:10px}
+#sidebarTabs>.saiControl{flex:1;min-width:0;min-height:34px;padding:6px;gap:6px;background:none;color:#6c7e97;font-size:13px}
+#sidebarTabs>.saiControl .saiIcon{width:17px;height:17px}
+#sidebarTabs>[aria-selected=true]{background:white;color:#3563a8;box-shadow:0 2px 7px #243e6610;font-weight:650}
+#messengerShell #chatNavigation[hidden],#messengerShell #teamDirectory[hidden]{display:none!important}
+#teamDirectory{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;padding:9px 12px 0;color:#364e6c}
+#teamDirectory #employeeSearch{flex:none;min-width:0;width:100%;box-sizing:border-box;padding:8px 10px;min-height:35px;border:1px solid #d6e0ee;border-radius:8px;background:#ffffffa8;font-size:12px;margin-bottom:10px}
+#departmentTree{flex:1 1 54%;min-height:90px;overflow:auto;scrollbar-width:thin;padding:0 2px 5px}
+#departmentTree ul{list-style:none;margin:0;padding:0 0 0 10px;border-inline-start:1px solid #cfdbeb}
+#departmentTree .departmentRoot{padding:0;border:0}
+.departmentRow{display:flex;align-items:center;gap:1px;min-width:0;min-height:27px}
+#departmentTree .departmentExpand,.departmentSpacer{display:inline-flex;align-items:center;justify-content:center;flex:none;width:17px;min-width:17px;height:26px;padding:0;background:none;color:#74849b}
+.departmentExpand .saiIcon{width:13px;height:13px}.departmentExpand[aria-expanded=true] .saiIcon{transform:rotate(90deg)}
+#departmentTree .departmentName{display:flex;align-items:center;gap:4px;flex:1;min-width:0;padding:4px 5px;min-height:27px;text-align:start;border-radius:6px;background:none;color:#4d6380;font-size:12px;font-weight:450}
+.departmentName>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.departmentCount{font-size:10px;color:#7a8ca6;flex:none}
+#departmentTree .departmentName[aria-pressed=true]{background:#dce9fc;color:#285fae;font-weight:650}.departmentName:hover{background:#e8f0fa!important}
+#teamDirectory #selectedDepartment{flex:none;margin:7px 0 4px;padding:10px 3px 0;border-top:1px solid #d5e0ee;font-size:12px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
+#teamEmployees{flex:1 1 38%;min-height:70px;overflow:auto;scrollbar-width:thin}
+#teamEmployees .employeeRow{display:flex;align-items:center;gap:8px;min-height:49px;padding:7px 4px;width:100%;background:none;text-align:start;border-radius:8px;color:#344d6c}
+#teamEmployees .employeeRow:hover{background:#e4edfa}.employeeRow>span:nth-child(2){flex:1;min-width:0;display:grid;gap:2px}.employeeRow strong{font-size:12px;font-weight:600;overflow-wrap:anywhere}.employeeRow small{font-size:10px;color:#8290a7;overflow-wrap:anywhere}
+.employeeRow>.saiIcon{width:16px;height:16px;color:#8499b4;flex:none}.employeeInitial{position:relative;width:28px;height:28px;border-radius:10px;flex:none;display:grid;place-items:center;background:#e0e9f6;color:#6b85aa;font-size:12px;font-weight:600}
+.employeePresence{position:absolute;bottom:-1px;right:-1px;width:7px;height:7px;border:2px solid #edf3fb;border-radius:50%;background:#aeb9ca}.employeePresence[data-presence=online]{background:#39a983}.employeePresence[data-presence=away]{background:#e7ac50}
+#teamDirectory .directoryStatus,#teamDirectory .directoryHint,#teamDirectory .directoryEmpty{font-size:11px;line-height:1.6;color:#7c8ea7;margin:6px 2px;overflow-wrap:anywhere}
+#teamDirectory .directoryStatus:empty{display:none}.directoryHint{flex:none}
+
+.messageLink,.aiSearchCitation{color:#285fbe;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.messageLink:hover,.aiSearchCitation:hover{color:#174789}
+#copyNotice{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:5000;padding:9px 15px;border-radius:9px;background:#263b55;color:#fff;font-size:12px;box-shadow:0 5px 18px #19335525;max-width:calc(100vw - 32px);text-align:center;pointer-events:none}
+#copyNotice[hidden],#messages .copyMessage[hidden]{display:none}
+#aiSearchDialog.saiDialog{position:fixed;inset:82px 20px auto auto;margin:0;width:min(400px,calc(100vw - 24px));height:min(540px,calc(100dvh - 100px));max-height:calc(100dvh - 100px);z-index:30;box-shadow:0 15px 50px #19335538}
+#aiSearchDialog .surfaceHeader{min-height:50px;padding:8px 12px;gap:6px;cursor:grab;touch-action:none;user-select:none}
+#aiSearchDialog.isDragging,#aiSearchDialog.isDragging .surfaceHeader{cursor:grabbing;transition:none;transform:none}
+#aiSearchDialog .surfaceHeader button{cursor:pointer;min-width:30px;width:30px;height:30px;min-height:30px;padding:6px;border:0;background:transparent}
+#aiSearchDialog .surfaceHeader button:hover{background:#edf3fc}
+#aiSearchDialog .surfaceHeader button .saiIcon{width:17px;height:17px}
+#aiSearchDialog.saiDialog.aiSearchCollapsed{width:min(252px,calc(100vw - 24px));height:50px;max-height:50px}
+#aiSearchDialog.aiSearchCollapsed .surfaceHeader{border-bottom:0}
+#aiSearchDialog .surfaceBody[hidden]{display:none}
+#aiSearchDialog .aiSearchActivity{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3979d7;flex:none;margin:0 5px}
+#aiSearchDialog .aiSearchActivity.busy{background:#a5b7cf}
+#aiSearchDialog .aiSearchActivity[hidden]{display:none}
+#aiSearchDialog .surfaceHeader h2{font-size:15px}
+#aiSearchDialog .surfaceBody{display:flex;flex-direction:column;overflow:hidden;padding:0;min-height:0}
+#aiSearchDialog .aiSearchTools{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid #edf1f7;flex:none}
+#aiSearchDialog .aiSearchTools>button{padding:4px 7px;min-height:28px;font-size:11px;border:0;background:#eff4fc;flex:none}
+#aiSearchDialog .aiSearchTools .saiIcon{width:14px;height:14px}
+#aiSearchDialog details{font-size:11px;color:#76869d;min-width:0;text-align:end}
+#aiSearchDialog summary{cursor:pointer;padding:5px}
+#aiSearchDialog details p{font-size:11px;line-height:1.5;text-align:start;margin:4px 0 0}
+#aiSearchMessages{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px;scrollbar-width:thin}
+#aiSearchDialog .aiSearchEmpty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#7790b2}
+#aiSearchDialog .aiSearchEmpty>.saiIcon{width:28px;height:28px}
+#aiSearchDialog .aiSearchEmpty strong{font-size:15px;font-weight:650;color:#526d94}
+#aiSearchDialog .aiSearchEmpty p{font-size:12px;margin:0}
+#aiSearchDialog .aiSearchMessage{margin:0 0 16px;min-width:0}
+#aiSearchDialog .aiSearchMessage>small{font-size:10px;color:#8492a6;display:block;margin:0 0 4px}
+#aiSearchDialog .aiSearchMessage>p{font-size:13px;line-height:1.7;color:#344860;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+#aiSearchDialog .aiSearchMessage.user{margin-left:28px;text-align:end}
+#aiSearchDialog .aiSearchMessage.user>p{display:inline-block;text-align:start;background:#eaf1fd;border-radius:11px 11px 3px 11px;padding:8px 11px}
+#aiSearchDialog .aiSearchCitation{font-size:11px;font-weight:550}
+#aiSearchDialog .aiSearchMessage strong{font-weight:650}#aiSearchDialog .aiSearchMessage code{font-size:12px;background:#eef2f8;border-radius:4px;padding:1px 4px}
+#aiSearchDialog #aiSearchStatus{font-size:11px;line-height:1.5;color:#72829a;margin:0;padding:4px 14px;flex:none}
+#aiSearchStatus:empty{display:none}
+#aiSearchDialog #aiSearchForm{display:flex;align-items:flex-end;gap:6px;flex:none;margin:6px 12px 0;padding:5px;border:1px solid #ccd9ed;border-radius:11px;background:#f8faff}
+#aiSearchDialog #aiSearchInput{flex:1;min-width:0;resize:none;border:0;background:transparent;box-shadow:none;outline:0;min-height:46px;max-height:90px;font-size:13px;padding:5px 6px;line-height:1.5}
+#aiSearchDialog #aiSearchForm:focus-within{outline:2px solid #c9daf8;outline-offset:1px}
+#aiSearchDialog #aiSearchForm>button{width:32px;height:32px;min-width:32px;min-height:32px;padding:7px;border-radius:8px;margin:0}
+#aiSearchDialog #aiSearchForm .saiIcon{width:16px;height:16px}
+#aiSearchDialog #aiSearchForm+small{padding:5px 14px 9px;color:#92a0b3;font-size:10px;flex:none}
+@media(max-width:680px){#aiSearchDialog.saiDialog{inset:68px 12px auto auto;height:min(500px,calc(100dvh - 84px));max-height:calc(100dvh - 84px)}}
+
+/* Replies stay attached to their parent without repeating its quoted bubble. */
+#messengerShell #messages .inlineReply{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;margin:7px 0 7px 4px;padding:4px 0 4px 10px;border-left:2px solid #cfddf0;min-width:0;max-width:65ch}
+#messengerShell #messages .inlineReply>strong{grid-column:1;grid-row:1;font-size:11px;font-weight:650;line-height:20px;color:#63758f}
+#messengerShell #messages .inlineReply>p{grid-column:1;grid-row:2;margin:0;padding:0;max-width:100%;font-size:14px;line-height:1.5;background:none;border:0;border-radius:0;box-shadow:none}
+#messengerShell #messages .inlineReply>.manageButton{grid-column:2;grid-row:1;margin:0;width:26px;height:26px;min-width:26px;min-height:26px;padding:5px;justify-self:end}
+#messengerShell #messages .inlineReply>.reactionStrip{grid-column:2;grid-row:2;justify-self:end;justify-content:flex-end;margin:0;max-width:138px}
+#messengerShell #messages .inlineReply .reactionStrip>.saiControl{width:26px;height:26px;min-height:26px;min-width:26px;padding:5px}
+#messengerShell #messages .inlineReply .aiTranslation{grid-column:1;grid-row:2}
+#messengerShell #messages .inlineReply .aiTranslatedText{padding:0;margin:0;font-size:14px;line-height:1.5;border:0;background:none;box-shadow:none}
+#messengerShell #messages .inlineReply .aiTranslationMeta{margin:0;font-size:10px;gap:4px}
+#messengerShell #messages .inlineReply .aiOriginalToggle{font-size:11px;min-height:24px;padding:2px}
+#messengerShell #messages .inlineReply {
+  width: fit-content;
+  max-width: min(calc(100% - 12px), 65ch);
+  text-align: start;
+}
+#messengerShell #messages .inlineReply.ownReply {
+  margin-left: auto;
+  padding: 4px 10px 4px 0;
+  border-left: 0;
+  border-right: 2px solid #90b2df;
+}
+#thread .threadMessage {
+  width: fit-content;
+  max-width: 90%;
+  overflow-wrap: anywhere;
+}
+#thread .threadMessage.ownReply {
+  margin-left: auto;
+  text-align: right;
+}
+#thread .threadMessage p { text-align: start; }
+#messengerShell #messages .inlineComposer{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:end;margin:8px 0;padding:8px 10px;border:1px solid #cfddf0;border-left:2px solid #6e96da;border-radius:9px;background:#f7faff;max-width:65ch;min-width:0}
+#messengerShell .inlineComposer blockquote{grid-column:1/-1;margin:0;padding:0;border:0;color:#718099;font-size:11px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#messengerShell .inlineComposer textarea{min-height:36px;max-height:110px;margin:0;padding:7px 9px;resize:none;border-radius:7px;line-height:20px;font-size:14px;box-sizing:border-box}
+#messengerShell #messages .inlineComposer button.saiControl{width:32px;min-width:32px;height:36px;min-height:36px;margin:0;padding:7px}
+#messengerShell #messages .inlineComposer button[type=submit]{background:#356bd8;color:white}
+#ai-summary.saiDialog{width:min(420px,calc(100vw - 32px));max-height:min(640px,calc(100dvh - 100px))}
+#ai-summary .aiSummaryDates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ai-summary .aiSummaryDates[hidden]{display:none}
+#ai-summary .surfaceBody>label,#ai-summary .aiSummaryDates label{margin:0 0 10px;gap:5px}
+#ai-summary .aiHint{font-size:11px;line-height:1.6;margin:6px 0 10px}
+#ai-summary .aiSummaryHelp{font-size:11px;color:#718099;margin:0 0 14px}
+#ai-summary .aiSummaryHelp summary{cursor:pointer;width:fit-content;padding:3px 0}
+#ai-summary .aiSummaryRange{font-size:12px;font-weight:650;color:#45658f;margin:12px 0 2px}
+#ai-summary .aiSummaryContent section{display:block;min-height:0;padding:0;margin:14px 0 0;border:0;background:none;overflow:visible}
+#ai-summary .aiSummaryContent h3{font-size:13px;font-weight:700;margin:0 0 5px}
+#ai-summary .aiSummaryContent ul{margin:0;padding-inline-start:18px}
+#ai-summary .aiSummaryContent li{font-size:13px;line-height:1.7;margin:5px 0}
+#ai-summary .aiSummaryContent .aiCitation{padding:0 4px;min-height:24px;font-size:11px;border:0;background:#eff4fc;border-radius:5px;margin-inline-start:4px}
+@media(pointer:coarse){
+  #messengerShell #messages .inlineReply>.manageButton,#messengerShell #messages .inlineReply .reactionStrip>.saiControl,#messengerShell #messages .inlineComposer button.saiControl{min-width:36px;min-height:36px;width:36px;height:36px}
+}
+
+/* Apple HIG-inspired feedback: brief, reversible, and reduced-motion aware.
+   These easing values are our web implementation, not Apple system constants. */
+:root{--motion-enter:220ms;--motion-press:110ms;--motion-ease:cubic-bezier(.2,.8,.2,1)}
+@media(prefers-reduced-motion:no-preference){
+  #aiSearchDialog:not(.aiSearchCollapsed) .surfaceBody{animation:aiSearchReveal 150ms ease-out}
+  @keyframes aiSearchReveal{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+  #workspaceMasthead button,#messengerShell button,dialog.saiDialog button,#aiToolsMenu button,#roomActionsMenu button{transition:scale var(--motion-press) var(--motion-ease),background-color 140ms ease,box-shadow 160ms ease;transform-origin:center}
+  #workspaceMasthead button:active:not(:disabled),#messengerShell button:active:not(:disabled),dialog.saiDialog button:active:not(:disabled),#aiToolsMenu button:active:not(:disabled),#roomActionsMenu button:active:not(:disabled){scale:.96}
+  #workspaceMasthead #aiLauncher:active{scale:.92}
+  dialog.saiDialog{opacity:0;transform:translateY(7px) scale(.98);transition:opacity 160ms ease,transform var(--motion-enter) var(--motion-ease),display var(--motion-enter) allow-discrete,overlay var(--motion-enter) allow-discrete}
+  dialog.saiDialog:not([open]){height:var(--surface-exit-height,auto)}
+  dialog.saiDialog[open]{opacity:1;transform:none;animation:none}
+  dialog.saiDialog.sidePanel{transform:translateX(10px)}
+  dialog.saiDialog.sidePanel[open]{transform:none}
+  dialog.saiDialog::backdrop{background:#172b4a00;transition:background-color 180ms ease,display var(--motion-enter) allow-discrete,overlay var(--motion-enter) allow-discrete}
+  dialog.saiDialog[open]::backdrop{background:#172b4a25}
+  #aiToolsMenu,#roomActionsMenu{opacity:0;transform:translateY(-5px) scale(.97);transition:opacity 140ms ease,transform var(--motion-enter) var(--motion-ease),display var(--motion-enter) allow-discrete,overlay var(--motion-enter) allow-discrete}
+  #aiToolsMenu:popover-open,#roomActionsMenu:popover-open{opacity:1;transform:none}
+  @starting-style{
+    dialog.saiDialog[open]{opacity:0;transform:translateY(7px) scale(.98)}
+    dialog.saiDialog.sidePanel[open]{transform:translateX(10px)}
+    dialog.saiDialog[open]::backdrop{background:#172b4a00}
+    #aiToolsMenu:popover-open,#roomActionsMenu:popover-open{opacity:0;transform:translateY(-5px) scale(.97)}
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  dialog.saiDialog,dialog.saiDialog::backdrop,#aiToolsMenu,#roomActionsMenu,#workspaceMasthead button,#messengerShell button,dialog.saiDialog button,#aiToolsMenu button,#roomActionsMenu button{animation:none!important;transition:none!important;transform:none!important;scale:1!important}
+}
+
+/* Personal tasks share the saved-message panel and compact dialog sizing. */
+#openTasks[hidden],#taskFromMore[hidden],#taskBadge[hidden],#taskForm [hidden]{display:none}
+#taskBadge{margin-inline-start:auto;min-width:19px;padding:1px 6px;border-radius:20px;color:#fff;background:#325fbd;font-size:11px;text-align:center}
+#manageMessage #taskFromMore{width:100%;justify-content:flex-start;color:var(--ui-accent);background:#f4f8ff;border-color:#dbe7fa;margin:0 0 12px}
+#taskEditor{width:min(365px,calc(100vw - 24px))}
+#taskForm label{margin:0 0 14px}
+#taskForm label:has(input[type=checkbox]){display:flex;align-items:center;gap:9px;margin-bottom:8px}
+#taskForm input[type=datetime-local]{box-sizing:border-box}
+#taskForm [role=alert]{color:#b43545;margin-bottom:0}
+#taskForm [role=alert]:empty{display:none}
+#taskForm .taskShortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+#taskForm .taskShortcuts button{min-height:29px;padding:4px 8px;color:#345d9b;background:#f2f6fc;border:0;font-size:12px}
+#taskForm small{font-size:12px}
+#taskForm .taskShortcuts small{margin-inline-start:auto}
+#taskList .controls{margin-bottom:8px}
+#taskList .controls button{flex:1}
+#taskList .personalTask{display:flex;gap:4px;align-items:center;border-bottom:1px solid #edf0f6;padding:9px 0}
+#taskList .personalTask input{cursor:pointer}
+#taskList .personalTask button{border:0;min-height:32px}
+#taskList .personalTask .saiIconOnly{flex:none;color:#6a7c94;padding:6px;width:32px;min-width:32px;height:32px}
+#taskList .taskSource{overflow-wrap:anywhere;text-align:start;flex:1;min-width:0;font-weight:600;padding:5px 7px}
+#taskList .taskSource small,#taskList .taskSource time{display:flex;align-items:center;gap:4px;font-weight:400;font-size:12px;margin-top:3px}
+#taskList .taskSource time{color:#3066b9}
+#taskList .taskSource time.due{color:#ba462b;font-weight:600}
+#taskList .taskSource .saiIcon{width:13px;height:13px}
+#taskList input:checked+.taskSource{color:#7a869b;text-decoration:line-through}

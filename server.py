@@ -8,12 +8,14 @@ from urllib.parse import quote, unquote
 import sqlite3
 import tempfile
 import time
+import argparse
 from contextlib import closing
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from maintenance import ServerMaintenance
 from migration_runner import apply_migrations
+from node_bridge import NodeBackend, NodeUnavailable
 
 from messenger_api import is_workspace_admin, send_note, ApiError, require_access, transaction, visible_content, insert_message, find_message, Session, route_get, route_post, write
 
@@ -27,13 +29,23 @@ class MessengerHTTPServer(ThreadingHTTPServer):
     # Allow simultaneous sends and sidebar polling to queue before accept().
     request_queue_size = 128
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, use_node=False, **kwargs):
+        self.node_backend = None
         super().__init__(*args, **kwargs)
-        self.maintenance = ServerMaintenance(DB)
+        try:
+            if use_node:
+                self.node_backend = NodeBackend(DB)
+            self.maintenance = ServerMaintenance(DB)
+        except Exception:
+            self.server_close()
+            raise
 
     def server_close(self):
         if hasattr(self, "maintenance"):
             self.maintenance.stop()
+        if self.node_backend is not None:
+            self.node_backend.close()
+            self.node_backend = None
         super().server_close()
 
 
@@ -209,7 +221,13 @@ class Chat(BaseHTTPRequestHandler):
                     return self.reply(403,"세션을 확인하세요.")
                 with transaction(DB,writing=False) as conn:
                     require_access(conn,1,cid,uid)
+                if self.server.node_backend:
+                    from node_file_http import upload
+                    return upload(self, uid, cid=cid, max_file=MAX_FILE)
                 return self.upload(cid,uid)
+            if self.server.node_backend:
+                from node_file_http import download as send_file
+                return send_file(self, uid, cid=cid, mid=mid, position=position, attachment=download)
             with transaction(DB,writing=False) as conn:
                 require_access(conn,1,cid,uid)
                 visible_content(conn,uid)
@@ -334,6 +352,9 @@ class Chat(BaseHTTPRequestHandler):
         session,_=self.identity()
         if not session or not hmac.compare_digest(session.csrf_token.encode(),self.headers.get("X-CSRF-Token","").encode()):
             return self.reply(403,"세션을 확인하세요.")
+        if self.server.node_backend:
+            from node_file_http import upload
+            return upload(self, session.user_id, max_file=MAX_FILE)
         try:
             length=int(self.headers.get("Content-Length","0"))
             meta_size=int(self.headers.get("X-Note-Metadata-Length","0"))
@@ -365,6 +386,9 @@ class Chat(BaseHTTPRequestHandler):
     def download_note_file(self,file_id):
         session,_=self.identity()
         if not session:return self.reply(401,"로그인이 필요합니다.")
+        if self.server.node_backend:
+            from node_file_http import download
+            return download(self, session.user_id, note_file=file_id, attachment=True)
         with transaction(DB,writing=False) as conn:
             row=conn.execute("""SELECT f.filename,f.content FROM note_files f JOIN notes n ON n.id=f.note_id
                 WHERE n.workspace_id=1 AND f.id=? AND (n.sender_id=? OR EXISTS(
@@ -384,7 +408,19 @@ class Chat(BaseHTTPRequestHandler):
         path,_,query=self.path.partition("?")
         if path == "/app-version":
             return self.reply(200, self.server.maintenance.version())
-        if path in ("/features.js", "/ui-icons.js"):
+        if path == "/ui-language-data.js":
+            from ui_locale import bootstrap
+            session, _ = self.identity()
+            return self.reply(200, bootstrap(DB, session), content_type="text/javascript; charset=utf-8")
+        if path in ("/workspace-ui.css", "/ui-surfaces.css"):
+            return self.reply(200, (ROOT / path[1:]).read_bytes(), content_type="text/css; charset=utf-8")
+        bundled_assets = {
+            "/assets/icons/lucide.svg": "image/svg+xml",
+            "/assets/fonts/PretendardVariable.woff2": "font/woff2",
+        }
+        if path in bundled_assets:
+            return self.reply(200, (ROOT / path[1:]).read_bytes(), content_type=bundled_assets[path])
+        if path in ("/features.js", "/ui-icons.js", "/ai-features.js", "/ui-language.js", "/workspace-ui.js", "/ui-surfaces.js", "/team-directory.js", "/ai-search.js", "/ui-links.js"):
             return self.reply(200, (ROOT/path[1:]).read_bytes(), content_type="text/javascript; charset=utf-8")
         note_file=re.fullmatch(r"/api/workspaces/1/note-files/([1-9][0-9]{0,17})",path)
         if note_file:return self.download_note_file(int(note_file[1]))
@@ -410,7 +446,7 @@ class Chat(BaseHTTPRequestHandler):
                 login=conn.execute("SELECT login_id FROM users WHERE id=?",(session.user_id,)).fetchone()[0]
                 admin=is_workspace_admin(conn,1,session.user_id)
             return self.reply(200, dict(id=session.user_id,workspace_admin=admin,me=name, login=login, csrf=session.csrf_token, peers=peers))
-        self.reply(*route_get(DB, self.path, session))
+        self.reply(*route_get(DB, self.path, session, node_backend=self.server.node_backend))
 
     def do_POST(self):
         if self.path=="/api/workspaces/1/notes-with-files":return self.send_attached_note()
@@ -442,10 +478,18 @@ class Chat(BaseHTTPRequestHandler):
             with write(DB) as conn:
                 conn.execute("DELETE FROM sessions WHERE token=?", (self.token(),))
             return self.reply(200, {}, "")
-        self.reply(*route_post(DB, self.path, session, csrf, raw))
+        self.reply(*route_post(DB, self.path, session, csrf, raw, node_backend=self.server.node_backend))
 
     def authenticate(self, data):
         name, pw = data.get("name", "").strip(), data.get("password", "")
+        if self.path == "/login" and self.server.node_backend is not None:
+            try:
+                status, result = self.server.node_backend.call("login", name=name, password=pw)
+            except NodeUnavailable:
+                return self.reply(503, "잠시 후 다시 시도해 주세요.")
+            if status == 200:
+                return self.reply(200, {}, result)
+            return self.reply(status, result)
         with write(DB) as conn:
             if self.path == "/join":
                 if data.get("invite") != INVITE:
@@ -479,7 +523,15 @@ class Chat(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    from messenger_ai import load_local_settings
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--node", action="store_true", help="Use Node.js 24+ for chat, file attachments, translations and summaries")
+    args = parser.parse_args()
+    load_local_settings(Path(__file__).resolve().parent)
     initialize()
-    server = MessengerHTTPServer((os.environ.get("HOST", "0.0.0.0"), int(os.environ.get("PORT", "8766"))), Chat)
+    server = MessengerHTTPServer((os.environ.get("HOST", "0.0.0.0"), int(os.environ.get("PORT", "8766"))), Chat, use_node=args.node)
     print(f"가입 초대 코드 {INVITE} | 포트 {server.server_port}", flush=True)
-    server.serve_forever()
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()

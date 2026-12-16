@@ -6,6 +6,7 @@ import sqlite3
 from urllib.parse import parse_qsl
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
+from node_bridge import NodeUnavailable
 
 
 @dataclass(frozen=True)
@@ -474,7 +475,7 @@ def thread(db, wid, cid, mid, uid, action=None, data=None):
     with transaction(db, writing=action is not None) as conn:
         visible_content(conn,uid)
         require_access(conn, wid, cid, uid)
-        parent = conn.execute("""SELECT m.body, u.display_name AS author FROM visible_messages m
+        parent = conn.execute("""SELECT m.body, m.sender_id AS author_id, u.display_name AS author FROM visible_messages m
             JOIN users u ON u.id=m.sender_id WHERE m.id=? AND m.conversation_id=?""", (mid, cid)).fetchone()
         if parent is None:
             raise not_found()
@@ -507,7 +508,7 @@ def thread(db, wid, cid, mid, uid, action=None, data=None):
             else:
                 conn.execute("DELETE FROM message_reactions WHERE parent_id=? AND emoji=? AND user_id=?", (mid,emoji,uid))
             return 200, {}
-        replies = conn.execute("""SELECT r.id,r.body,r.created_at,u.display_name AS author FROM visible_thread_replies r
+        replies = conn.execute("""SELECT r.id,r.body,r.created_at,r.author_id,u.display_name AS author FROM visible_thread_replies r
             JOIN users u ON u.id=r.author_id WHERE parent_id=? ORDER BY r.id""", (mid,))
         reactions = conn.execute("""SELECT emoji,count(*) AS total,max(user_id=?) AS mine
             FROM message_reactions WHERE parent_id=? GROUP BY emoji""", (uid,mid))
@@ -518,7 +519,7 @@ def inline_activity(db, wid, cid, uid):
     with transaction(db, writing=False) as conn:
         visible_content(conn,uid)
         require_access(conn, wid, cid, uid)
-        replies = conn.execute("""SELECT r.parent_id,r.id,r.body,r.removed,r.created_at,u.display_name AS author
+        replies = conn.execute("""SELECT r.parent_id,r.id,r.body,r.removed,r.created_at,r.author_id,u.display_name AS author
             FROM visible_thread_replies r JOIN visible_messages m ON m.id=r.parent_id
             JOIN users u ON u.id=r.author_id WHERE m.conversation_id=? ORDER BY r.id""", (cid,))
         result = {"replies": list(map(dict, replies))}
@@ -688,7 +689,11 @@ def list_messages(db_path, wid, cid, uid, **pagination):
     with transaction(db_path, writing=False) as conn:
         require_active_member(conn, wid, uid)
         require_access(conn, wid, cid, uid)
-        return message_page(conn, wid, cid, uid, **pagination)
+        page = message_page(conn, wid, cid, uid, **pagination)
+        if pagination.get('after_id') == 0:
+            from messenger_ai import unread_snapshot
+            page['unread_snapshot'] = unread_snapshot(conn, wid, cid, uid)
+        return page
 
 
 MAX_ID = 2**63 - 1
@@ -743,7 +748,7 @@ def resource_ids(pattern, path):
     return None
 
 
-def send_note(db, wid, uid, data, attachments=()):
+def validate_note(data, uid, attachments):
     body, key, recipients = data["body"],data["key"],data["recipients"]
     if not isinstance(body,str) or (not body.strip() and not attachments) or len(body)>4000:
         raise invalid("쪽지는 1~4,000자로 입력해 주세요.")
@@ -756,6 +761,11 @@ def send_note(db, wid, uid, data, attachments=()):
     targets = {user_id(value) for value in recipients}
     if uid in targets:
         raise invalid("다른 직원을 선택하세요.")
+    return body, key, targets
+
+
+def send_note(db, wid, uid, data, attachments=()):
+    body, key, targets = validate_note(data, uid, attachments)
     with write(db) as conn:
         require_active_member(conn,wid,uid)
         prior = conn.execute("SELECT id,body FROM notes WHERE workspace_id=? AND sender_id=? AND request_key=?",
@@ -821,7 +831,7 @@ def note_page(db,wid,uid,sent,query):
         return {"items":items,"next":items[-1]["id"] if len(rows)>30 else None}
 
 
-def dispatch(method, db_path, target, session, csrf_header, raw_body):
+def dispatch(method, db_path, target, session, csrf_header, raw_body, node_backend=None):
     if session is None:
         raise ApiError(401, "AUTH_REQUIRED", "로그인이 필요합니다.")
     uid = session.user_id
@@ -829,7 +839,7 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
     message_path = "conversations/" + ID + "/messages/" + ID
     if method == "GET":
         from messenger_features import handle_get
-        feature = handle_get(db_path, path, query, uid)
+        feature = handle_get(db_path, path, query, uid, node_backend=node_backend)
         if feature is not None:
             return feature
         if ids := resource_ids("my-profile/details",path):
@@ -861,6 +871,8 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
                 """, ids)
                 return 200, {"items": [dict(row, is_self=row["id"] == uid) for row in rows]}
         if ids := resource_ids("conversations/" + ID + "/activity", path):
+            if node_backend:
+                return node_backend.call("activity", wid=ids[0], cid=ids[1], uid=uid)
             return 200, inline_activity(db_path, *ids, uid)
         if ids := resource_ids("mentions", path):
             return 200, mention_inbox(db_path,ids[0],uid)
@@ -873,6 +885,8 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
                     JOIN thread_replies r ON r.parent_id=m.id WHERE m.conversation_id=? GROUP BY m.id""", (ids[1],))
                 return 200, dict(counts)
         if ids := resource_ids(message_path + "/thread", path):
+            if node_backend:
+                return node_backend.call("thread", wid=ids[0], cid=ids[1], mid=ids[2], uid=uid)
             return thread(db_path, *ids, uid)
         if ids := resource_ids("saved", path):
             return 200, marked_messages(db_path, ids[0], uid)
@@ -896,11 +910,22 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
             raise not_found()
         if raw_body:
             raise invalid("조회 요청에는 본문을 보내지 마세요.")
-        return 200, list_messages(db_path, *ids, uid, **page_options(query))
+        pagination = page_options(query)
+        if node_backend:
+            result = node_backend.call("history", wid=ids[0], cid=ids[1], uid=uid, **pagination)
+            if result is not None:
+                status, page = result
+                if status == 200 and "snapshot_bounds" in page:
+                    from messenger_ai import sign_snapshot
+                    bounds = page.pop("snapshot_bounds")
+                    page["unread_snapshot"] = {"count": bounds["count"], "token":
+                        sign_snapshot(*ids, uid, bounds["after"], bounds["through"])}
+                return status, page
+        return 200, list_messages(db_path, *ids, uid, **pagination)
     if not csrf_header or not hmac.compare_digest(csrf_header.encode(), session.csrf_token.encode()):
         raise ApiError(403, "CSRF_CHECK_FAILED", "요청을 확인할 수 없습니다.")
     from messenger_features import handle_post
-    feature = handle_post(db_path, path, uid, raw_body)
+    feature = handle_post(db_path, path, uid, raw_body, node_backend=node_backend)
     if feature is not None:
         return feature
     if ids := resource_ids("notes/"+ID+"/read",path):
@@ -930,6 +955,9 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
         for operation in ("edit","hide","delete"):
             if ids := resource_ids("conversations/"+ID+"/"+entity+"/"+ID+"/"+operation,path):
                 data = fields(raw_body,"body") if operation=="edit" else fields(raw_body)
+                if node_backend:
+                    return node_backend.call("changeContent", wid=ids[0], cid=ids[1], id=ids[2], uid=uid,
+                                             kind=kind, action=operation, body=data.get("body"))
                 return 200, modify_content(db_path,*ids,uid,kind,operation,data)
     if ids := resource_ids("conversations/" + ID + "/replies/" + ID + "/reaction", path):
         wid,cid,rid = ids
@@ -937,6 +965,8 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
         emoji,enabled = data["emoji"],data["enabled"]
         if not isinstance(emoji,str) or emoji not in REACTIONS or type(enabled) is not bool:
             raise invalid("반응을 확인하세요.")
+        if node_backend:
+            return node_backend.call("thread", wid=wid, cid=cid, mid=rid, uid=uid, action="reply-reaction", data=data)
         with write(db_path) as conn:
             require_access(conn,wid,cid,uid)
             if not conn.execute("""SELECT 1 FROM thread_replies r JOIN messages m ON m.id=r.parent_id
@@ -977,7 +1007,12 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
         return 200, {}
     for action, names in (("thread-read", ("reply_id",)), ("reply", ("body","key")), ("reaction", ("emoji","enabled"))):
         if ids := resource_ids(message_path + "/" + action, path):
-            return thread(db_path, *ids, uid, action, fields(raw_body,*names))
+            data = fields(raw_body,*names)
+            if node_backend:
+                if action == "thread-read":
+                    user_id(data["reply_id"])
+                return node_backend.call("thread", wid=ids[0], cid=ids[1], mid=ids[2], uid=uid, action=action, data=data)
+            return thread(db_path, *ids, uid, action, data)
     for kind in ("saved", "pins"):
         if ids := resource_ids("conversations/" + ID + "/messages/" + ID + "/" + kind, path):
             enabled = fields(raw_body, "enabled")["enabled"]
@@ -988,6 +1023,10 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
         value = fields(raw_body, "message_id")["message_id"]
         if type(value) is not int or not 1 <= value <= MAX_ID:
             raise invalid("메시지 ID를 확인하세요.")
+        if node_backend:
+            result = node_backend.call("markRead", wid=ids[0], cid=ids[1], uid=uid, mid=value)
+            if result is not None:
+                return result
         return 200, mark_read(db_path, *ids, uid, value)
     if ids := resource_ids("channels/" + ID + "/my-name", path):
         name = fields(raw_body, "name")["name"]
@@ -1035,12 +1074,16 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
         name, visibility = data["name"], data["visibility"]
         if not isinstance(name, str) or not name.strip() or visibility not in ("public", "private"):
             raise invalid("채널 이름과 공개 범위를 확인하세요.")
+        if node_backend:
+            return node_backend.call("createChannel", wid=ids[0], uid=uid, name=name.strip(), visibility=visibility)
         return 201, create_channel(db_path, *ids, uid, name.strip(), visibility)
     if ids := resource_ids("channels/" + ID + "/invitations", path):
         invitee = user_id(fields(raw_body, "invitee_id")["invitee_id"])
         created, result = invite_member(db_path, *ids, uid, invitee)
     elif ids := resource_ids("direct-conversations", path):
         peer = user_id(fields(raw_body, "peer_id")["peer_id"])
+        if node_backend:
+            return node_backend.call("openDirect", wid=ids[0], uid=uid, peer=peer)
         created, result = open_dm(db_path, *ids, uid, peer)
     elif ids := resource_ids("invitations/" + ID + "/accept", path):
         if raw_body:
@@ -1053,15 +1096,21 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body):
             raise invalid("메시지는 1~4,000자로 입력해 주세요.")
         if not isinstance(key, str) or not key.strip():
             raise invalid("요청 키가 필요합니다.")
+        if node_backend:
+            result = node_backend.call("send", wid=ids[0], cid=ids[1], uid=uid, key=key, body=body)
+            if result is not None:
+                return result
         created, result = send_message(db_path, *ids, uid, key, body)
     else:
         raise not_found()
     return (201 if created else 200), result
 
 
-def handle(method, db_path, path, session, csrf_header=None, raw_body=b""):
+def handle(method, db_path, path, session, csrf_header=None, raw_body=b"", node_backend=None):
     try:
-        return dispatch(method, db_path, path, session, csrf_header, raw_body)
+        return dispatch(method, db_path, path, session, csrf_header, raw_body, node_backend)
+    except NodeUnavailable:
+        return 503, {"error": {"code": "NODE_UNAVAILABLE", "message": "잠시 후 다시 시도해 주세요."}}
     except ApiError as error:
         return error.status, {"error": {"code": error.code, "message": str(error)}}
     except sqlite3.OperationalError as error:
@@ -1070,9 +1119,9 @@ def handle(method, db_path, path, session, csrf_header=None, raw_body=b""):
         raise
 
 
-def route_post(db_path, path, session, csrf_header, raw_body=b""):
-    return handle("POST", db_path, path, session, csrf_header, raw_body)
+def route_post(db_path, path, session, csrf_header, raw_body=b"", *, node_backend=None):
+    return handle("POST", db_path, path, session, csrf_header, raw_body, node_backend)
 
 
-def route_get(db_path, path, session):
-    return handle("GET", db_path, path, session)
+def route_get(db_path, path, session, *, node_backend=None):
+    return handle("GET", db_path, path, session, node_backend=node_backend)
