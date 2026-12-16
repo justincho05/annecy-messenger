@@ -3,6 +3,7 @@ import {createReadStream} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {pipeline} from 'node:stream/promises';
+import {requireChannel} from './node_board.mjs';
 import {upload,download} from './node_files.mjs';
 import {ApiError,requireAccess} from './node_store.mjs';
 import {length,parse,noteData} from './node_inputs.mjs';
@@ -15,16 +16,16 @@ function file(name,size) {
   return {name,size};
 }
 async function receive(req,ctx,spool) {
-  const headers=req.headers, note=ctx.cid===null;
+  const headers=req.headers, note=ctx.cid===null, board=ctx.boardUpload;
   if(!/^\d{1,18}$/.test(headers['content-length']??'')) fail(411,'파일 크기가 필요합니다.');
   const size=Number(headers['content-length']);
-  const album=!note && Object.hasOwn(headers,'x-album-metadata-length');
+  const album=!note && !board && Object.hasOwn(headers,'x-album-metadata-length');
   const key=headers['x-file-key']??'';
-  let metaSize=0,files,notePayload=null;
-  if(note||album) {
-    metaSize=Number(headers[note?'x-note-metadata-length':'x-album-metadata-length']);
-    if(!Number.isInteger(metaSize)||metaSize<=0||metaSize>Math.min(size,note?65536:1048576)) fail(422,'첨부 목록을 확인하세요.');
-    if(note && size-metaSize>100*1024**2) fail(413,'쪽지 첨부 합계는 100MB까지입니다.');
+  let metaSize=0,files,notePayload=null,boardPayload=null;
+  if(note||board||album) {
+    metaSize=Number(headers[board?'x-board-metadata-length':note?'x-note-metadata-length':'x-album-metadata-length']);
+    if(!Number.isInteger(metaSize)||metaSize<=0||metaSize>Math.min(size,(note||board)?65536:1048576)) fail(422,'첨부 목록을 확인하세요.');
+    if((note||board) && size-metaSize>100*1024**2) fail(413,'첨부 합계는 100MB까지입니다.');
     if(album && !/^bundle-[0-9a-f]{32}$/.test(key)) fail(422,'파일 요청 키를 확인하세요.');
   } else {
     if(!/^[A-Za-z0-9-]{1,128}$/.test(key)) fail(422,'파일 요청 키를 확인하세요.');
@@ -46,10 +47,11 @@ async function receive(req,ctx,spool) {
         if(filled===metaSize) {
           let meta;
           try {meta=parse(prefix.toString('utf8'));} catch {fail(422,'첨부 목록을 확인하세요.');}
-          if(note) {
+          if(note||board) {
             if(!Array.isArray(meta?.files)||!meta.files.length||meta.files.length>100) fail(422,'첨부 목록을 확인하세요.');
             const {files:list,...payload}=meta;
-            notePayload=noteData(payload,ctx.uid,true);
+            if(board) boardPayload=payload;
+            else notePayload=noteData(payload,ctx.uid,true);
             files=list.map(f=>file(f?.name,f?.size));
           } else {
             if(!Array.isArray(meta)||meta.length<2) fail(422,'첨부 목록을 확인하세요.');
@@ -62,10 +64,11 @@ async function receive(req,ctx,spool) {
     }
     if(received!==size||!files) fail(400,'파일 전송이 중단되었습니다.');
   } finally {await handle.close();}
-  return upload({...ctx,spool,files,album,note:notePayload,key});
+  return upload({...ctx,spool,files,album,board:boardPayload,note:notePayload,key});
 }
 export async function binary(req,res,ctx,send) {
-  if(ctx.cid!==null) requireAccess(ctx);
+  if(ctx.boardUpload) requireChannel(ctx);
+  else if(ctx.cid!==null) requireAccess(ctx);
   const directory=await mkdtemp(path.join(tmpdir(),'annecy-transfer-'));
   const spool=path.join(directory,'content');
   try {

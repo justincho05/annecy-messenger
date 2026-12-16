@@ -278,6 +278,7 @@ function roomStorageKey(){
  return 'sai:active-room:'+sessionUserId
 }
 function clearRoom(id){
+ window.channelBoard?.reset();
  if(sessionUserId!=null){
    try{
      if(id==null)sessionStorage.removeItem(roomStorageKey());
@@ -488,6 +489,7 @@ function render(invitations){
      }
    }
  }
+ window.channelBoard?.sync(r);
  $('#memberCount').hidden=!r;
  if(r)setControlIcon($('#memberCount'),'users',uiText("참여자 {0}명", r.member_count),uiText("{0}명", r.member_count));
  $('#openPins').hidden=!r;$('#removePeer').hidden=$('#invitePeer').hidden=(r?.kind!=='private_channel'||r.my_role!=='manager'||r.is_personal);field.placeholder=r?uiText("{0}에 메시지 보내기", title(r)):'';field.disabled=!r;updateSend();window.messengerNotifications?.render();window.messengerDirectory?.refresh()
@@ -514,6 +516,7 @@ async function refresh(){
 if(!rooms.some(r=>r.id===current)&&(current!==null||rooms.length))clearRoom(rooms[0]?.id??null);
  const next=JSON.stringify([rooms,invitations.items,inbox.items,mentions.items,current]);if(signature!==next){render(invitations.items);renderMentions(mentions.items);renderThreadLinks(inbox.items);renderThreadDrafts();signature=next}
  if(current===null){$('#connectionStatus').hidden=true;return}
+ if(window.channelBoard?.active)return;
  await loadTagNames(rooms.find(r=>r.id===current));if(gen!==version)return;
  const path=base+'/conversations/'+current;
  const isChannel=rooms.find(r=>r.id===current)?.kind!=='direct';
@@ -542,7 +545,7 @@ if(!rooms.some(r=>r.id===current)&&(current!==null||rooms.length))clearRoom(room
  }else if(bottom&&page.items.length)feed.scrollTop=feed.scrollHeight;
  const room=rooms.find(r=>r.id===current);
  const atEnd=feed.scrollHeight-feed.clientHeight-feed.scrollTop<3;
- if(!jumpTarget && room && cursor>room.last_read_id && atEnd && document.visibilityState==='visible'
+ if(!window.channelBoard?.active && !jumpTarget && room && cursor>room.last_read_id && atEnd && document.visibilityState==='visible'
     && !$('main').classList.contains('open') && !document.querySelector('dialog[open]')){
    await api(base+'/conversations/'+current+'/read','POST',{message_id:cursor});
    if(gen!==version)return
@@ -1180,9 +1183,9 @@ function attachmentSize(bytes){
  const unit=bytes>=1024**2?2:bytes>=1024?1:0;
  return new Intl.NumberFormat(uiLocale,{maximumFractionDigits:1}).format(bytes/1024**unit)+' '+['B','KB','MB'][unit]
 }
-function filePreview(room,id,file){
+function filePreview(room,id,file,source=null){
  const box=make('div');box.className='attachment';
- const url=base+'/conversations/'+room+'/files/'+id+(file.position==null?'':'/'+file.position);
+ const url=source || base+'/conversations/'+room+'/files/'+id+(file.position==null?'':'/'+file.position);
  const image=file.media_type.startsWith('image/'),video=file.media_type.startsWith('video/');
  if(image||video){
    const open=make('button');open.className='previewOpen';
@@ -1236,6 +1239,7 @@ function draggingFiles(transfer){
 }
 function allowDrop(event){
  if(!draggingFiles(event.dataTransfer))return;
+ if(window.channelBoard?.active){event.preventDefault();return}
  dropRoom.classList.add('fileHover');
  event.preventDefault();
  event.dataTransfer.dropEffect=current&&!fileBatch?'copy':'none'
@@ -1262,7 +1266,8 @@ dropRoom.addEventListener('drop',event=>{
  if(!draggingFiles(transfer))return;
  event.preventDefault();
  const files=transfer.files.length?Array.from(transfer.files):Array.from(transfer.items||[]).filter(item=>item.kind==='file').map(item=>item.getAsFile()).filter(Boolean);
- sendDroppedFiles(files)
+ if(window.channelBoard?.active)window.channelBoard.attach(files);
+ else sendDroppedFiles(files)
 });
 retryFile.onclick=()=>uploadBatch();
 async function uploadBatch(){
@@ -1611,4 +1616,4 @@ compose.onsubmit=e=>{e.preventDefault();submitMessage(field.value)};
 field.oninput=()=>{saveDraft(current,field.value);updateSend()};field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();compose.requestSubmit()}};
 $('.menu').onclick=()=>$('main').classList.add('open');$('.shade').onclick=()=>$('main').classList.remove('open');
 if(location.protocol==='file:')location.replace('http://localhost:8766/');else document.addEventListener('DOMContentLoaded',()=>{start().catch(e=>{if(e.status!==401)$('#error').textContent=e.message});if(!isMailWindow&&!composeWindow)setInterval(refresh,1000)},{once:true});
-</script><script src="/features.js"></script><script src="/ai-features.js"></script><script src="/workspace-ui.js"></script><script src="/directory-model.js"></script><script src="/team-directory.js"></script><script src="/ai-search.js"></script><script src="/ui-surfaces.js"></script></html>
+</script><script src="/features.js"></script><script src="/ai-features.js"></script><script src="/workspace-ui.js"></script><script src="/directory-model.js"></script><script src="/team-directory.js"></script><script src="/ai-search.js"></script><script src="/ui-surfaces.js"></script><!-- channel-board --></html>

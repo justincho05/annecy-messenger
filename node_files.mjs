@@ -1,3 +1,4 @@
+import { boardRecord, requireChannel } from './node_board.mjs';
 import { openSync, closeSync, readSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { sql, transaction, requireAccess, requireMember, visible, notFound, ApiError } from './node_store.mjs';
@@ -69,7 +70,7 @@ export function upload(args) {
   const fd = openSync(spool, 'r');
   try {
     return transaction(true, () => {
-      const record = note ? noteRecord(args) : chatRecord(args, files, album);
+      const record = args.boardUpload ? boardRecord(args) : note ? noteRecord(args) : chatRecord(args, files, album);
       const conflict = () => { throw new ApiError(409,'KEY_CONFLICT','다른 첨부에 사용된 요청 키입니다.'); };
       if (record.old && record.old.length !== files.length) conflict();
       // Some node:sqlite builds bind zero-length buffers as NULL. Keep empty files as BLOBs.
@@ -80,6 +81,9 @@ export function upload(args) {
         if (album && mime.startsWith('video/')) throw new ApiError(422,'VALIDATION_ERROR','동영상은 한 개씩 보내 주세요.');
         if (record.old) {
           if (record.old[position].filename !== name || record.old[position].digest !== digest) conflict();
+        } else if (args.boardUpload) {
+          sql('INSERT INTO board_files(post_id,filename,media_type,size,digest,content) VALUES(?,?,?,?,?,coalesce(?,zeroblob(0)))')
+            .run(record.id,name,mime,size,digest,bytes);
         } else if (note) {
           sql('INSERT INTO note_files(note_id,filename,digest,content) VALUES(?,?,?,coalesce(?,zeroblob(0)))').run(record.id,name,digest,bytes);
         } else if (album) {
@@ -95,10 +99,15 @@ export function upload(args) {
   }
 }
 
-export function download({ wid, cid, uid, mid, position, noteFile, range, spool }) {
+export function download({ wid, cid, uid, mid, position, noteFile, boardFile, range, spool }) {
   return transaction(false, () => {
     let query, params;
-    if (noteFile != null) {
+    if (boardFile != null) {
+      requireChannel({wid,cid,uid});
+      query = `SELECT f.filename,f.media_type,f.size,f.content FROM board_files f
+        JOIN board_posts p ON p.id=f.post_id WHERE f.id=$id AND p.conversation_id=$cid`;
+      params = {cid,id:boardFile};
+    } else if (noteFile != null) {
       query = `SELECT f.filename, 'application/octet-stream' AS media_type,length(f.content) AS size,f.content
         FROM note_files f JOIN notes n ON n.id=f.note_id WHERE f.id=$id AND n.workspace_id=$wid
         AND (n.sender_id=$uid OR EXISTS(SELECT 1 FROM note_recipients r WHERE r.note_id=n.id AND r.recipient_id=$uid))`;

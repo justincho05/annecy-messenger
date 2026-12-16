@@ -55,6 +55,46 @@ class StandaloneNodeTest(direct.NodeChatFixture):
     test_channel_reply_edit_and_reactions_match_python = channels.NodeChannelsTest.test_channel_reply_edit_and_reactions_match_python
     test_period_continuation_and_existing_python_cache = channels.NodeChannelsTest.test_period_continuation_and_existing_python_cache
 
+    def test_channel_board_files_comments_and_permissions(self):
+        data = dict(title="시안", body="검토 요청", key="board")
+        path = self.channel_path + "/board"
+        self.assertEqual(self.request(self.room + "/board", data, self.one)[0], 404)
+        self.assertEqual(self.request(path, dict(data, title="  "), self.one)[0], 422)
+        meta = json.dumps(dict(data, files=[dict(name="시안.txt", size=3), dict(name="빈.txt", size=0)])).encode()
+        headers = {"X-Board-Metadata-Length": str(len(meta))}
+        upload = path + "-files"
+        self.assertEqual(self.binary(upload, self.one, meta+b"ab", **headers)[0], 422)
+        self.assertEqual(self.request(path, session=self.two)[1]["items"], [])
+        for expected in (201, 200):
+            self.assertEqual(self.binary(upload, self.one, meta+b"abc", **headers)[0], expected)
+        self.assertEqual(self.binary(upload, self.one, meta+b"xyz", **headers)[0], 409)
+        self.assertEqual(self.request(path, data, self.one)[0], 409)
+        post, = self.request(path, session=self.two)[1]["items"]
+        self.assertEqual([f["size"] for f in post["files"]], [3, 0])
+        file_path = "-files/" + str(post["files"][0]["id"])
+        self.assertEqual(self.binary(path+file_path, self.two)[:2], (200, b"abc"))
+        thread = "/" + str(post["id"]) + "/comments"
+        reply = dict(body="확인했습니다", key="comment")
+        for expected in (201, 200):
+            self.assertEqual(self.request(path+thread, reply, self.two)[0], expected)
+        self.assertEqual(self.request(path+thread, dict(reply, body="다른 댓글"), self.two)[0], 409)
+        self.assertEqual(self.request(path, dict(data, key="second"), self.one)[0], 201)
+        update = self.request(path+"?after={0}&from={0}".format(post["id"]), session=self.two)[1]
+        self.assertEqual(len(update["items"]), 1)
+        self.assertEqual(update["counts"], [dict(id=post["id"], comments=1)])
+        private = self.request(self.root+"/channels", dict(name="비공개"), self.one)[1]["id"]
+        other = self.root + "/conversations/" + str(private) + "/board"
+        self.assertEqual(self.request(other, data, self.one)[0], 201)
+        self.assertEqual(self.request(other, session=self.two)[0], 404)
+        self.assertEqual(self.binary(other+"-files", self.two, meta+b"abc", **headers)[0], 404)
+        self.assertEqual(self.binary(other+file_path, self.one)[0], 404)
+        self.assertEqual(self.request(other+thread, reply, self.one)[0], 404)
+        self.halt()
+        self.start_server()
+        comment, = self.request(path+thread, session=self.one)[1]["items"]
+        self.assertEqual(comment["body"], reply["body"])
+        self.assertEqual(self.binary(path+file_path, self.two)[:2], (200, b"abc"))
+
     def test_all_mentions_follow_room_access_and_deduplicate(self):
         three = self.login("Jo")
         with closing(sqlite3.connect(self.db)) as db:
