@@ -863,7 +863,7 @@ def dispatch(method, db_path, target, session, csrf_header, raw_body, node_backe
             with transaction(db_path, writing=False) as conn:
                 require_access(conn, *ids, uid)
                 rows = conn.execute("""
-                    SELECT u.id,u.display_name, p.phone,p.email,p.job
+                    SELECT u.id,u.display_name, p.phone,p.email,p.job,p.department
                     FROM conversation_access a JOIN users u ON u.id=a.user_id
                     LEFT JOIN employee_profiles p ON p.user_id=u.id
                     WHERE a.workspace_id=? AND a.conversation_id=?

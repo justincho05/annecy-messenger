@@ -512,5 +512,9 @@
   "이미 내 할 일에 있습니다.": "Tugas ini sudah ada di daftar.",
   "할 일 알림": "Pengingat tugas",
   "전체 알림이 꺼져 있거나 방해 금지 중입니다.": "Notifikasi mati atau mode Jangan Ganggu aktif.",
-  "메신저를 닫으면 다시 열 때 알려드려요.": "Jika aplikasi ditutup, Anda akan diingatkan saat membukanya kembali."
+  "메신저를 닫으면 다시 열 때 알려드려요.": "Jika aplikasi ditutup, Anda akan diingatkan saat membukanya kembali.",
+  "전체 직원": "Semua karyawan",
+  "선택 해제": "Hapus pilihan",
+  "나를 제외한 전체 직원 {0}명에게 쪽지를 보낼까요?": "Kirim pesan ke semua {0} karyawan lainnya?",
+  "검색어를 더 입력해 주세요.": "Persempit pencarian."
 }

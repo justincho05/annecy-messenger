@@ -512,5 +512,9 @@
   "이미 내 할 일에 있습니다.": "Bu vazifa ro‘yxatda bor.",
   "할 일 알림": "Vazifa eslatmasi",
   "전체 알림이 꺼져 있거나 방해 금지 중입니다.": "Bildirishnomalar o‘chiq yoki Bezovta qilmaslik rejimi yoqilgan.",
-  "메신저를 닫으면 다시 열 때 알려드려요.": "Ilovani yopsangiz, qayta ochganingizda eslatamiz."
+  "메신저를 닫으면 다시 열 때 알려드려요.": "Ilovani yopsangiz, qayta ochganingizda eslatamiz.",
+  "전체 직원": "Barcha xodimlar",
+  "선택 해제": "Tanlovni bekor qilish",
+  "나를 제외한 전체 직원 {0}명에게 쪽지를 보낼까요?": "Xabar boshqa barcha {0} xodimga yuborilsinmi?",
+  "검색어를 더 입력해 주세요.": "Qidiruvni aniqlashtiring."
 }

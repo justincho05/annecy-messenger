@@ -512,5 +512,9 @@
   "이미 내 할 일에 있습니다.": "Esta tarefa já está na lista.",
   "할 일 알림": "Lembrete de tarefa",
   "전체 알림이 꺼져 있거나 방해 금지 중입니다.": "As notificações estão desativadas ou o modo Não perturbe está ativo.",
-  "메신저를 닫으면 다시 열 때 알려드려요.": "Se fechar o aplicativo, você receberá o lembrete ao reabri-lo."
+  "메신저를 닫으면 다시 열 때 알려드려요.": "Se fechar o aplicativo, você receberá o lembrete ao reabri-lo.",
+  "전체 직원": "Todos os funcionários",
+  "선택 해제": "Limpar seleção",
+  "나를 제외한 전체 직원 {0}명에게 쪽지를 보낼까요?": "Enviar a nota aos outros {0} funcionários?",
+  "검색어를 더 입력해 주세요.": "Refine a pesquisa."
 }

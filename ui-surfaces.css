@@ -398,3 +398,38 @@ html.noteWindow dialog.saiDialog{position:relative;inset:auto;width:100%;height:
 #taskList .taskSource time.due{color:#ba462b;font-weight:600}
 #taskList .taskSource .saiIcon{width:13px;height:13px}
 #taskList input:checked+.taskSource{color:#7a869b;text-decoration:line-through}
+
+/* Note recipients */
+#noteCompose fieldset { min-width: 0; }
+#noteCompose #notePeople, #notesDialog.saiDialog #noteCompose #notePeople {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  max-height: none;
+}
+#notePeople :is(.recipientBar,.recipientChips,.recipientResults) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+#notePeople .recipientBar input {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #b9cbe1;
+  border-radius: 7px;
+}
+#notePeople :is(.recipientChips,.recipientResults) { max-height: 96px; overflow: auto; }
+#notePeople :is(.recipientChips,.recipientResults):empty { display: none; }
+#noteCompose #notePeople button {
+  color: #194e97;
+  background: white;
+  border: 1px solid #c9daf0;
+  border-radius: 8px;
+  padding: 5px 9px;
+  overflow-wrap: anywhere;
+}
+#noteCompose #notePeople .recipientChips button { background: #dfedff; border-radius: 16px; }
+#noteCompose #notePeople button:hover { background: #d5e8ff; }

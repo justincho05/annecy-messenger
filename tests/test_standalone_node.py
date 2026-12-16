@@ -55,6 +55,20 @@ class StandaloneNodeTest(direct.NodeChatFixture):
     test_channel_reply_edit_and_reactions_match_python = channels.NodeChannelsTest.test_channel_reply_edit_and_reactions_match_python
     test_period_continuation_and_existing_python_cache = channels.NodeChannelsTest.test_period_continuation_and_existing_python_cache
 
+    def test_team_mentions_follow_room_access_and_deduplicate(self):
+        three = self.login("Jo")
+        with closing(sqlite3.connect(self.db)) as db:
+            db.executemany("INSERT INTO employee_profiles(user_id,department,phone,email,job) VALUES(?,'구매팀','','','')",
+                           [(1,), (2,), (3,)])
+            db.commit()
+        for room, key in [(self.room, "dm"), (self.channel_path, "channel")]:
+            message = {"body": "@[구매팀] @An 자료 확인", "client_message_id": key}
+            self.assertEqual(self.request(room + "/messages", message, self.one)[0], 201)
+            self.assertEqual(len(self.request(self.root + "/mentions", session=three)[1]["items"]),
+                             int(key == "channel"))
+        self.assertEqual(len(self.request(self.root + "/mentions", session=self.two)[1]["items"]), 2)
+        self.assertEqual(self.request(self.root + "/mentions", session=self.one)[1]["items"], [])
+
     def test_personal_tasks_survive_restart_and_notify_once(self):
         endpoint = self.root + "/tasks"
         feed = self.root + "/notifications"

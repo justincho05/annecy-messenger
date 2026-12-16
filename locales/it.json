@@ -512,5 +512,9 @@
   "이미 내 할 일에 있습니다.": "Attività già in elenco.",
   "할 일 알림": "Promemoria attività",
   "전체 알림이 꺼져 있거나 방해 금지 중입니다.": "Notifiche disattivate o modalità Non disturbare attiva.",
-  "메신저를 닫으면 다시 열 때 알려드려요.": "Se chiudi l’app, ti avviseremo alla riapertura."
+  "메신저를 닫으면 다시 열 때 알려드려요.": "Se chiudi l’app, ti avviseremo alla riapertura.",
+  "전체 직원": "Tutto il personale",
+  "선택 해제": "Deseleziona tutti",
+  "나를 제외한 전체 직원 {0}명에게 쪽지를 보낼까요?": "Inviare la nota agli altri {0} dipendenti?",
+  "검색어를 더 입력해 주세요.": "Specifica meglio la ricerca."
 }

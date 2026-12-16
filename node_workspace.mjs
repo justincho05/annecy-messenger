@@ -92,7 +92,7 @@ export function getWorkspace(route,ctx) {
     case 'my-profile/details': return {...profile(uid),is_self:true};
     case 'conversations': options(query,[]); return rooms(ctx);
     case 'conversations/#/members/#': requireAccess({...ctx,uid:mid}); return {...profile(mid),is_self:uid===mid};
-    case 'conversations/#/members': return {items:sql(`SELECT u.id,u.display_name, p.phone,p.email,p.job
+    case 'conversations/#/members': return {items:sql(`SELECT u.id,u.display_name, p.phone,p.email,p.job,p.department
 FROM conversation_access a JOIN users u ON u.id=a.user_id
 LEFT JOIN employee_profiles p ON p.user_id=u.id
 WHERE a.workspace_id=? AND a.conversation_id=?
