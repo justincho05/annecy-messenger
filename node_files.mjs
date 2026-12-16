@@ -72,6 +72,7 @@ export function upload(args) {
       const record = note ? noteRecord(args) : chatRecord(args, files, album);
       const conflict = () => { throw new ApiError(409,'KEY_CONFLICT','다른 첨부에 사용된 요청 키입니다.'); };
       if (record.old && record.old.length !== files.length) conflict();
+      // Some node:sqlite builds bind zero-length buffers as NULL. Keep empty files as BLOBs.
       for (const [position, { name, size }] of files.entries()) {
         const bytes = readFilePart(fd, size);
         const digest = createHash('sha256').update(bytes).digest('hex');
@@ -80,11 +81,11 @@ export function upload(args) {
         if (record.old) {
           if (record.old[position].filename !== name || record.old[position].digest !== digest) conflict();
         } else if (note) {
-          sql('INSERT INTO note_files(note_id,filename,digest,content) VALUES(?,?,?,?)').run(record.id,name,digest,bytes);
+          sql('INSERT INTO note_files(note_id,filename,digest,content) VALUES(?,?,?,coalesce(?,zeroblob(0)))').run(record.id,name,digest,bytes);
         } else if (album) {
-          sql('INSERT INTO album_files VALUES(?,?,?,?,?,?,?)').run(record.id,position,name,mime,size,digest,bytes);
+          sql('INSERT INTO album_files VALUES(?,?,?,?,?,?,coalesce(?,zeroblob(0)))').run(record.id,position,name,mime,size,digest,bytes);
         } else {
-          sql('INSERT INTO attachments VALUES(?,?,?,?,?,?)').run(record.id,name,mime,size,digest,bytes);
+          sql('INSERT INTO attachments VALUES(?,?,?,?,?,coalesce(?,zeroblob(0)))').run(record.id,name,mime,size,digest,bytes);
         }
       }
       return [record.old ? 200 : 201, { id: record.id }];
