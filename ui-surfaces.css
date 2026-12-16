@@ -433,3 +433,9 @@ html.noteWindow dialog.saiDialog{position:relative;inset:auto;width:100%;height:
 }
 #noteCompose #notePeople .recipientChips button { background: #dfedff; border-radius: 16px; }
 #noteCompose #notePeople button:hover { background: #d5e8ff; }
+#noteCompose #notePeople button:disabled, body .mentionOptions button:disabled {
+  color: #67778c;
+  border-color: #dce4ee;
+  background: #f4f6fa;
+  cursor: default;
+}

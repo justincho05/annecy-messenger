@@ -39,37 +39,9 @@
     selected = 'root'; collapsed.clear(); search.value = ''; tree.replaceChildren(); staff.replaceChildren(); heading.textContent = status.textContent = '';
     showPeople(false);
   }
-  function model() {
-    const root = {id:'root', name:data.company, children:[], people:[], path:[]}, nodes = new Map([['root',root]]);
-    const positions = new Set((data.positions || []).map(path=>JSON.stringify(path)));
-    function ensure(path) {
-      let parent = root;
-      for (let i = 1; i <= path.length; i++) {
-        const part = path.slice(0,i), id = JSON.stringify(part);
-        if (!nodes.has(id)) { const node = {id, name:part.at(-1), path:part, children:[], people:[], parent}; nodes.set(id,node); parent.children.push(node); }
-        parent = nodes.get(id);
-      }
-      return parent;
-    }
-    for (const path of data.departments) ensure(path);
-    for (const person of data.items) {
-      const dept = person.department.trim();
-      let node;
-      if (!dept) {
-        if (!nodes.has('unassigned')) { const missing = {id:'unassigned',name:uiText("부서 미지정"),path:[],children:[],people:[],parent:root}; nodes.set('unassigned',missing); root.children.push(missing); }
-        node = nodes.get('unassigned');
-      } else {
-        const known = data.departments.find(path => path.at(-1) === dept || path.join(' / ') === dept);
-        node = ensure(known || dept.split('/').map(s=>s.trim()).filter(Boolean).slice(0,8));
-      }
-      // Individual positions list their own occupant; only departments roll up descendants.
-      for (let parent = node; parent; parent = parent.parent) if (parent === node || !positions.has(parent.id)) parent.people.push(person);
-    }
-    return {root,nodes};
-  }
   function render() {
     if (!data) return;
-    const {root,nodes} = model(), query = search.value.trim().toLocaleLowerCase(uiLocale);
+    const {root,nodes} = directoryModel.model(data,uiText("부서 미지정")), query = search.value.trim().toLocaleLowerCase(uiLocale);
     if (!nodes.has(selected)) selected = 'root';
     const matches = person => [person.display_name,person.department,person.job].some(text => text.toLocaleLowerCase(uiLocale).includes(query));
     const visibleNode = node => !query || node.name.toLocaleLowerCase(uiLocale).includes(query) || node.people.some(matches) || node.children.some(visibleNode);

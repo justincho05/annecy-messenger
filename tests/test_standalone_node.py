@@ -69,6 +69,17 @@ class StandaloneNodeTest(direct.NodeChatFixture):
         self.assertEqual(len(self.request(self.root + "/mentions", session=self.two)[1]["items"]), 2)
         self.assertEqual(self.request(self.root + "/mentions", session=self.one)[1]["items"], [])
 
+    def test_directory_team_tag_excludes_leadership(self):
+        three = self.login("Jo")
+        with closing(sqlite3.connect(self.db)) as db:
+            db.executemany("INSERT INTO employee_profiles(user_id,department,job,phone,email) VALUES(?,?,?,'','')",
+                           [(1, "대표이사", ""), (2, "대표이사 / 실장 / 구매팀", ""), (3, "구매팀", "실장")])
+            db.commit()
+        message = {"body": "@[구매팀] @[실장] @[대표이사] 확인", "client_message_id": "team"}
+        self.assertEqual(self.request(self.channel_path + "/messages", message, self.one)[0], 201)
+        self.assertEqual(len(self.request(self.root + "/mentions", session=self.two)[1]["items"]), 1)
+        self.assertEqual(self.request(self.root + "/mentions", session=three)[1]["items"], [])
+
     def test_personal_tasks_survive_restart_and_notify_once(self):
         endpoint = self.root + "/tasks"
         feed = self.root + "/notifications"

@@ -1,3 +1,4 @@
+import directoryModel from './directory-model.js';
 import { sql, visible, withReplies, notFound, ApiError } from './node_store.mjs';
 
 function invalid(message) { throw new ApiError(422,'VALIDATION_ERROR',message); }
@@ -6,16 +7,12 @@ const emojis = new Set(['👍','❤️','🎉','👀']);
 export function syncMentions(cid, uid, parent, reply, body) {
   const next = new Set();
   if (body?.includes('@')) {
-    const rows = sql(`SELECT u.display_name,u.id,p.department FROM users u LEFT JOIN employee_profiles p ON p.user_id=u.id JOIN conversation_access a
+    const rows = sql(`SELECT u.display_name,u.id,p.department,p.job FROM users u LEFT JOIN employee_profiles p ON p.user_id=u.id JOIN conversation_access a
       ON u.id=a.user_id WHERE a.conversation_id=? ORDER BY length(u.display_name) DESC`).all(cid);
     const people = new Map(rows.map(row => [row.display_name, row.id]));
     const teams = new Map();
-    for (const row of rows) {
-      const department = row.department?.trim();
-      if (!department) continue;
-      const tag = '[' + department + ']';
-      if (!teams.has(tag)) teams.set(tag, []);
-      teams.get(tag).push(row.id);
+    for (const [name, members] of directoryModel.targets(rows).teams) {
+      teams.set('[' + name + ']', members.map(person => person.id));
     }
     const names = [...people.keys(), ...teams.keys()].sort((a,b) => b.length-a.length).map(name => RegExp.escape(name)).join('|');
     const pattern = new RegExp('(?<![\\p{L}\\p{N}_@])@(' + names + ')(?![\\p{L}\\p{N}_])', 'gu');

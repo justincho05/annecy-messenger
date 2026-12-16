@@ -19,7 +19,7 @@ installViewer();
 const version=versionStatus(), derive=promisify(pbkdf2);
 const invite=process.env.CHAT_INVITE_CODE||randomBytes(12).toString('base64url');
 const publicFiles=new Map([
-  ...['features','ui-icons','ai-features','ui-language','workspace-ui','ui-surfaces','team-directory','ai-search','ui-links'].map(s=>['/'+s+'.js','text/javascript; charset=utf-8']),
+  ...['features','ui-icons','ai-features','ui-language','workspace-ui','ui-surfaces','directory-model','team-directory','ai-search','ui-links'].map(s=>['/'+s+'.js','text/javascript; charset=utf-8']),
   ...['workspace-ui','ui-surfaces'].map(s=>['/'+s+'.css','text/css; charset=utf-8']),
   ['/assets/icons/lucide.svg','image/svg+xml'],['/assets/fonts/PretendardVariable.woff2','font/woff2']
 ]);
