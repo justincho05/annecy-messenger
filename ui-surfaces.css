@@ -439,3 +439,29 @@ html.noteWindow dialog.saiDialog{position:relative;inset:auto;width:100%;height:
   background: #f4f6fa;
   cursor: default;
 }
+#noteCompose #notePeople .recipientResults:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  max-height: min(180px, 30vh);
+  padding: 6px;
+  background: white;
+  border: 1px solid #dce5ef;
+  border-radius: 10px;
+}
+#noteCompose #notePeople .recipientResults button {
+  text-align: start;
+  border-color: transparent;
+  font-size: 13px;
+}
+#noteCompose #notePeople .recipientBar button[aria-expanded=true] {
+  background: #194e97;
+  color: white;
+}
+#noteCompose #notePeople button[hidden] { display: none; }
+dialog button.recipientSummary {
+  background: transparent;
+  color: #194e97;
+  padding: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
