@@ -1,3 +1,4 @@
+import {pollConfig,checkPreviousPoll,createPoll,pollsFor,changePoll} from './node_polls.mjs';
 import {sql, requireAccess, notFound, ApiError, transaction} from './node_store.mjs';
 import {fields, length, invalid, options, numberParam, maxId} from './node_inputs.mjs';
 
@@ -21,21 +22,29 @@ function conflict() {
 export function boardRecord(ctx) {
   requireChannel(ctx);
   const {cid,uid,board} = ctx;
-  validate(board,true);
+  const config=board && Object.hasOwn(board,'poll') ? pollConfig(board.poll) : null;
+  if (config) {
+    const {poll,...post}=board;
+    validate(post,true);
+  } else validate(board,true);
   const {title,body,key} = board;
   const prior = sql('SELECT id,title,body FROM board_posts WHERE conversation_id=? AND author_id=? AND request_key=?').get(cid,uid,key);
   if (prior) {
-    if (prior.title!==title || prior.body!==body) conflict();
+    if (prior.title!==title || prior.body!==body || !checkPreviousPoll(prior.id,config)) conflict();
     return {id:prior.id,old:sql('SELECT filename,digest FROM board_files WHERE post_id=? ORDER BY id').all(prior.id)};
   }
-  return sql('INSERT INTO board_posts(conversation_id,author_id,request_key,title,body) VALUES(?,?,?,?,?) RETURNING id')
+  const record=sql('INSERT INTO board_posts(conversation_id,author_id,request_key,title,body) VALUES(?,?,?,?,?) RETURNING id')
     .get(cid,uid,key,title,body);
+  if(config) createPoll(record.id,config);
+  return record;
 }
 
 export function boardRoute(method,route,ctx) {
   return transaction(method==='POST',()=>{
     requireChannel(ctx);
     const {cid,uid,mid,data,query}=ctx;
+    if(method==='POST' && route==='conversations/#/board/#/vote') return changePoll(ctx,false);
+    if(method==='POST' && route==='conversations/#/board/#/close-poll') return changePoll(ctx,true);
     if (route==='conversations/#/board') {
       if (method==='POST') {
         const record=boardRecord({...ctx,board:data});
@@ -47,14 +56,19 @@ export function boardRoute(method,route,ctx) {
       const newer=after ? numberParam(after) : 0;
       const counts=from ? sql(`SELECT p.id,count(c.id) AS comments FROM board_posts p
         LEFT JOIN board_comments c ON c.post_id=p.id WHERE p.conversation_id=? AND p.id BETWEEN ? AND ?
-        GROUP BY p.id`).all(cid,numberParam(from),newer) : [];
+        GROUP BY p.id ORDER BY p.id`).all(cid,numberParam(from),newer) : [];
       const items=sql(`SELECT p.id,p.title,p.body,p.created_at,u.display_name AS author,
           (SELECT count(*) FROM board_comments WHERE post_id=p.id) AS comments
         FROM board_posts p JOIN users u ON u.id=p.author_id
         WHERE p.conversation_id=? AND p.id<? AND p.id>? ORDER BY p.id ${after?'ASC':'DESC'} LIMIT 21`)
         .all(cid,before?numberParam(before):maxId,newer);
       const files=sql('SELECT id,filename,media_type,size FROM board_files WHERE post_id=? ORDER BY id');
-      return [200,{counts,more:items.length>20,items:items.slice(0,20).map(p=>({...p,files:files.all(p.id)}))}];
+      const page=items.slice(0,20);
+      const start=counts.length ? counts[0].id : after ? page[0]?.id : page.at(-1)?.id;
+      const end=after ? page.at(-1)?.id ?? newer : page[0]?.id;
+      const polls=start ? pollsFor(ctx,start,end) : new Map();
+      for(const row of counts) if(polls.has(row.id)) row.poll=polls.get(row.id);
+      return [200,{counts,more:items.length>20,items:page.map(p=>({...p,files:files.all(p.id),poll:polls.get(p.id)}))}];
     }
     if (route!=='conversations/#/board/#/comments' ||
         !sql('SELECT 1 FROM board_posts WHERE id=? AND conversation_id=?').get(mid,cid)) notFound();

@@ -55,6 +55,64 @@ class StandaloneNodeTest(direct.NodeChatFixture):
     test_channel_reply_edit_and_reactions_match_python = channels.NodeChannelsTest.test_channel_reply_edit_and_reactions_match_python
     test_period_continuation_and_existing_python_cache = channels.NodeChannelsTest.test_period_continuation_and_existing_python_cache
 
+    def test_poll_privacy_changes_and_channel_scope(self):
+        path = self.channel_path + "/board"
+        poll = dict(choices=["해안", "산", "기타"], multiple=True, anonymous=True, ends_at=None)
+        post = dict(title="사진 검토", body="선호하는 사진", key="photo", poll=poll)
+        status, record, _ = self.request(path, post, self.one)
+        self.assertEqual(status, 201)
+        self.assertEqual(self.request(path, post, self.one)[:2], (200, record))
+        self.assertEqual(self.request(path, dict(post, poll=dict(poll, anonymous=False)), self.one)[0], 409)
+        mid = record["id"]
+        vote = "/%s/vote" % mid
+        for picks in [[-1], [0, 0], [3], [True], ["1"]]:
+            self.assertEqual(self.request(path+vote, dict(picks=picks), self.two)[0], 422)
+        for who, picks in [(self.one, [0]), (self.two, [0, 1]), (self.two, [0, 1])]:
+            self.assertEqual(self.request(path+vote, dict(picks=picks), who)[0], 200)
+        update = self.request(path+"?after={0}&from={0}".format(mid), session=self.one)[1]["counts"][0]["poll"]
+        self.assertEqual(update["participants"], 2)
+        self.assertEqual(update["mine"], [0])
+        self.assertEqual(update["choices"], [{"label": label, "count": n}
+                                             for label, n in zip(poll["choices"], (2, 1, 0))])
+        changed = self.request(path+vote, dict(picks=[2]), self.two)[1]
+        self.assertEqual([c["count"] for c in changed["choices"]], [1, 0, 1])
+        self.assertEqual(self.request(path+vote, dict(picks=[]), self.two)[1]["participants"], 1)
+        private = self.request(self.root+"/channels", dict(name="비공개 투표"), self.one)[1]["id"]
+        other = self.root+"/conversations/%s/board" % private
+        self.assertEqual(self.request(other+vote, dict(picks=[0]), self.one)[0], 404)
+        private_mid = self.request(other, post, self.one)[1]["id"]
+        self.assertEqual(self.request(other+"/%s/vote" % private_mid, dict(picks=[1]), self.two)[0], 404)
+        self.assertEqual(self.request(self.room+"/board", post, self.two)[0], 404)
+        close = path+"/%s/close-poll" % mid
+        self.assertEqual(self.request(close, {}, self.two)[0], 403)
+        self.assertTrue(self.request(close, {}, self.one)[1]["closed"])
+        self.assertEqual(self.request(path+vote, dict(picks=[]), self.one)[0], 409)
+        self.halt()
+        self.start_server()
+        result = self.request(path, session=self.two)[1]["items"][0]["poll"]
+        self.assertTrue(result["closed"])
+        self.assertEqual(result["participants"], 1)
+        self.assertEqual(result["mine"], [])
+
+    def test_named_single_poll_deadline(self):
+        path = self.channel_path+"/board"
+        poll = dict(choices=["A", "B"], multiple=False, anonymous=False, ends_at=int(time.time()*1000)+60000)
+        post = dict(title="회의", body="요일", key="day", poll=poll)
+        for patch in [dict(choices=["A"]), dict(choices=["A", " a "]), dict(ends_at=1), dict(anonymous=1)]:
+            self.assertEqual(self.request(path, dict(post, poll=dict(poll, **patch)), self.one)[0], 422)
+        self.assertEqual(self.request(path, session=self.one)[1]["items"], [])
+        mid = self.request(path, post, self.one)[1]["id"]
+        vote = path+"/%s/vote" % mid
+        self.assertEqual(self.request(vote, dict(picks=[0, 1]), self.two)[0], 422)
+        self.assertEqual(self.request(vote, dict(picks=[1]), self.two)[1]["choices"][1]["voters"], ["An"])
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("UPDATE board_polls SET ends_at=1 WHERE post_id=?", (mid,))
+            db.commit()
+        self.assertEqual(self.request(vote, dict(picks=[0]), self.two)[0], 409)
+        result = self.request(path, session=self.one)[1]["items"][0]["poll"]
+        self.assertTrue(result["closed"])
+        self.assertEqual(result["choices"][1]["count"], 1)
+
     def test_channel_board_files_comments_and_permissions(self):
         data = dict(title="시안", body="검토 요청", key="board")
         path = self.channel_path + "/board"

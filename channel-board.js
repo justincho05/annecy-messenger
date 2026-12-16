@@ -11,6 +11,7 @@
     b.onclick=action;
     return b;
   };
+  const polls=boardPolls(el,button);
   const key=()=>Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   const tabs=el('div','channelTabs');
   const chat=button('채팅',()=>toggle(false));
@@ -58,7 +59,9 @@
     const status=el('span','boardStatus',uiText('불러오는 중…'));
     status.setAttribute('role','status');
     const write=button('＋ 글쓰기',()=>edit(true),'boardPrimary');
-    toolbar.append(status,write);
+    const vote=button('투표 만들기',()=>edit(true,true),'boardSecondary');
+    const poll=polls.editor(()=>{requestKey=key()});
+    toolbar.append(status,vote,write);
     const form=el('form','boardEditor');
     form.hidden=true;
     const title=el('input'), body=el('textarea');
@@ -79,7 +82,7 @@
     const error=el('p','boardError');
     error.setAttribute('role','alert');
     actions.append(pick,el('small','',uiText('파일당 30MB · 합계 100MB')),cancel,submit);
-    form.append(title,body,picker,files,error,actions);
+    form.append(title,body,poll.box,picker,files,error,actions);
     const list=el('div','boardList');
     const more=button('이전 게시글 더 보기',()=>load(true),'boardSecondary boardMore');
     more.hidden=true;
@@ -88,11 +91,18 @@
     let attachments=[],requestKey=key(),last=null,newest=null,busy=false,again=false;
     const cards=new Map();
     const view={refresh:()=>load(false),attach};
-    function edit(open) {
+    function edit(open,isPoll=false) {
       if (!open) {
         form.reset();attachments=[];files.replaceChildren();error.textContent='';requestKey=key();
       }
-      write.hidden=open;
+      poll.open(isPoll);
+      form.classList.toggle('writingPoll',isPoll);
+      title.placeholder=uiText(isPoll?'투표 제목':'제목');
+      body.placeholder=uiText(isPoll?'설명 (선택)':'내용을 입력하세요');
+      for(const input of [title,body]) input.setAttribute('aria-label',input.placeholder);
+      body.required=!isPoll;
+      submit.textContent=uiText(isPoll?'투표 게시':'게시하기');
+      vote.hidden=write.hidden=open;
       form.hidden=!open;
       pane.scrollTop=0;
       if(open) title.focus();
@@ -125,6 +135,10 @@
       event.preventDefault();
       if(submit.disabled) return;
       const post={title:title.value.trim(),body:body.value.trim(),key:requestKey};
+      if(!poll.box.hidden) {
+        try {post.poll=poll.value()} catch(e){error.textContent=e.message;return}
+        if(!post.body) post.body=post.title;
+      }
       if(!post.title || !post.body){error.textContent=uiText('제목과 내용을 입력하세요.');return}
       for(const control of form.elements) control.disabled=true;
       submit.textContent=uiText('게시 중…');
@@ -144,7 +158,7 @@
       } catch(e){error.textContent=e.message}
       finally {
         for(const control of form.elements) control.disabled=false;
-        submit.textContent=uiText('게시하기');
+        submit.textContent=uiText(poll.box.hidden?'게시하기':'투표 게시');
       }
     };
     function byline(item) {
@@ -160,12 +174,14 @@
       content.dir='auto';
       const heading=el('h3','',post.title);
       heading.dir='auto';
-      box.append(heading,byline(post),content);
+      box.append(heading,byline(post));
+      if(!post.poll || post.body!==post.title) box.append(content);
       if(post.files.length) {
         const row=el('div','boardFiles');
         for(const f of post.files) row.append(filePreview(cid,f.id,f,path+'/board-files/'+f.id));
         box.append(row);
       }
+      const updatePoll=post.poll && polls.mount(box,url+'/'+post.id,post.poll);
       const comments=el('div','boardComments');
       comments.hidden=true;
       const thread=el('div');
@@ -185,7 +201,8 @@
         update(count);
         if(!comments.hidden) read();
       },'boardExpand');
-      function update(n) {
+      function update(n,pollState) {
+        if(pollState) updatePoll?.(pollState);
         count=Math.max(n,thread.childElementCount);
         expand.textContent=uiText('댓글 {0}개',count)+(comments.hidden?'  ▾':'  ▴');
         expand.setAttribute('aria-expanded',String(!comments.hidden));
@@ -239,7 +256,7 @@
         const query=older?'?before='+last:incremental?'?after='+newest+'&from='+last:'';
         const page=await api(url+query);
         if(state!==view)return;
-        for(const row of page.counts) cards.get(row.id)?.update(row.comments);
+        for(const row of page.counts) cards.get(row.id)?.update(row.comments,row.poll);
         if(incremental) {
           page.items.reverse();
           again ||= page.more;
@@ -247,7 +264,7 @@
         if(!older && page.items.length) newest=page.items[0].id;
         const batch=document.createDocumentFragment();
         for(const post of page.items) {
-          if(cards.has(post.id)) cards.get(post.id).update(post.comments);
+          if(cards.has(post.id)) cards.get(post.id).update(post.comments,post.poll);
           else {
             const entry=card(post);
             cards.set(post.id,entry);
