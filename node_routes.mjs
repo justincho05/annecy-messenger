@@ -1,3 +1,4 @@
+import {boardRoute} from './node_board.mjs';
 import {dispatch} from './node_dm.mjs';
 import {fields,id,invalid,length,maxId,noteData,numberParam,options} from './node_inputs.mjs';
 import {notFound,requireAccess,requireMember,transaction} from './node_store.mjs';
@@ -65,6 +66,7 @@ function writeChat(route,ctx) {
 export async function api(method,route,ctx) {
   requireMember(ctx.wid,ctx.uid);
   if(route.startsWith('conversations/#/')) requireAccess(ctx);
+  if(route.startsWith('conversations/#/board')) return boardRoute(method,route,ctx);
   if(route.includes('/ai/')||route.startsWith('ai/')) {
     const result=await aiRoute(method,route,ctx);
     if(result) return result;
