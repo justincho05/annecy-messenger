@@ -6,14 +6,24 @@ const emojis = new Set(['👍','❤️','🎉','👀']);
 export function syncMentions(cid, uid, parent, reply, body) {
   const next = new Set();
   if (body?.includes('@')) {
-    const rows = sql(`SELECT u.display_name,u.id FROM users u JOIN conversation_access a
+    const rows = sql(`SELECT u.display_name,u.id,p.department FROM users u LEFT JOIN employee_profiles p ON p.user_id=u.id JOIN conversation_access a
       ON u.id=a.user_id WHERE a.conversation_id=? ORDER BY length(u.display_name) DESC`).all(cid);
     const people = new Map(rows.map(row => [row.display_name, row.id]));
-    const names = [...people.keys()].map(name => RegExp.escape(name)).join('|');
+    const teams = new Map();
+    for (const row of rows) {
+      const department = row.department?.trim();
+      if (!department) continue;
+      const tag = '[' + department + ']';
+      if (!teams.has(tag)) teams.set(tag, []);
+      teams.get(tag).push(row.id);
+    }
+    const names = [...people.keys(), ...teams.keys()].sort((a,b) => b.length-a.length).map(name => RegExp.escape(name)).join('|');
     const pattern = new RegExp('(?<![\\p{L}\\p{N}_@])@(' + names + ')(?![\\p{L}\\p{N}_])', 'gu');
     for (const match of body.matchAll(pattern)) {
-      const recipient = people.get(match[1]);
-      if (recipient !== BigInt(uid)) next.add(recipient);
+      const recipients = teams.get(match[1]) ?? [people.get(match[1])];
+      for (const recipient of recipients) {
+        if (recipient != null && recipient !== BigInt(uid)) next.add(recipient);
+      }
     }
   }
   const old = sql('SELECT recipient FROM mentions WHERE parent_id=? AND reply_id=?').all(parent,reply);
