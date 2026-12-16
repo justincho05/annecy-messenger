@@ -226,6 +226,14 @@ async function api(path,method='GET',data){
  if(!res.ok){const err=new Error(uiText(value?.error?.message||value||"요청 실패"));err.status=res.status;throw err}return value
 }
 let jumpTarget=null,mentionJump=null,jumpReply=null;
+document.addEventListener('click',event=>{
+ for(const target of document.querySelectorAll('.searchTarget')){
+   if(target.contains(event.target))continue;
+   if(target.closest('#replyList') && activeThread)activeThread.targetReply=null;
+   if(target.closest('#messages')){jumpTarget=null;jumpReply=null}
+   target.classList.remove('searchTarget');
+ }
+},true);
 function draftPrefix(){return 'sai:draft:'+encodeURIComponent(base)+':'+encodeURIComponent(loginName)+':'}
 function restoreDrafts(){
  drafts={};
@@ -266,7 +274,16 @@ function renderChannelPins(items){
  });
  channelPins.replaceChildren(...rows);channelPins.hidden=!rows.length
 }
+function roomStorageKey(){
+ return 'sai:active-room:'+sessionUserId
+}
 function clearRoom(id){
+ if(sessionUserId!=null){
+   try{
+     if(id==null)sessionStorage.removeItem(roomStorageKey());
+     else sessionStorage.setItem(roomStorageKey(),String(id));
+   }catch{}
+ }
  window.messengerAI?.leaveRoom();
  roomPortraits.clear();
  renderChannelPins([]);
@@ -1019,7 +1036,7 @@ async function start(){const s=await api('/session');csrf=s.csrf;user=s.me;sessi
  const alertControl=$('#enableMentionAlerts');
  alertControl.hidden=!(window.isSecureContext && 'Notification' in window && Notification.permission==='default');
  alertControl.onclick=async()=>{try{await Notification.requestPermission()}finally{alertControl.hidden=Notification.permission!=='default'}};
- restoreSidebar();restoreDrafts();try{const key='sai:language-room:'+loginName;const room=Number(sessionStorage.getItem(key));sessionStorage.removeItem(key);if(Number.isSafeInteger(room)&&room>0)clearRoom(room)}catch{}$('#me').textContent=user;$('#gate').hidden=true;$('main').hidden=false;await reloadLists()}
+ restoreSidebar();restoreDrafts();try{const key='sai:language-room:'+loginName;const room=Number(sessionStorage.getItem(key) || sessionStorage.getItem(roomStorageKey()));sessionStorage.removeItem(key);if(Number.isSafeInteger(room)&&room>0)clearRoom(room)}catch{}$('#me').textContent=user;$('#gate').hidden=true;$('main').hidden=false;await reloadLists()}
 auth.onsubmit=async e=>{e.preventDefault();const b=auth.querySelector('button');b.disabled=true;try{await api(joining?'/join':'/login','POST',Object.fromEntries(new FormData(auth)));auth.reset();$('#error').textContent='';location.reload()}catch(e){$('#error').textContent=e.message}finally{b.disabled=false}};
 $('#logout').onclick=async()=>{try{await api('/logout','POST',{});location.reload()}catch(e){$('#status').textContent=e.message}};
 const form=$('#action');let targetRoom=null;
