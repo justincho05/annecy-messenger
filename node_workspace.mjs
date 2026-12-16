@@ -1,3 +1,4 @@
+import directoryModel from './directory-model.js';
 import { db,sql,notFound,requireAccess,ApiError } from './node_store.mjs';
 import { invalid,fields,length,id,maxId,options,numberParam } from './node_inputs.mjs';
 import { taskStatus, listTasks, claimReminder, writeTask } from './node_tasks.mjs';
@@ -60,8 +61,7 @@ function prefs(uid) {
   const row=sql(`SELECT mode,quiet_until,sound FROM notification_preferences WHERE user_id=?`).get(uid) || {mode:'all',quiet_until:0,sound:0};
   return {...row,sound:!!row.sound,channels:Object.fromEntries(sql(`SELECT conversation_id,mode FROM channel_notifications WHERE user_id=?`).all(uid).map(r=>[r.conversation_id,r.mode]))};
 }
-const positions=[['대표이사'],['대표이사','실장']];
-const departments=[...positions,...['경영지원팀','구매팀','브랜드운영팀','물류팀','해외영업1팀','해외영업2팀','해외영업3팀','폴란드지사','베트남지사','러시아지사'].map(n=>[...positions[1],n]),['관리계정']];
+const {positions, departments} = directoryModel;
 const profile=uid=>sql(`SELECT u.id,u.display_name,p.phone,p.email,p.job,p.department,p.portrait
                     FROM users u LEFT JOIN employee_profiles p ON p.user_id=u.id WHERE u.id=?`).get(uid);
 const mentions=`SELECT n.id,n.parent_id,n.reply_id,m.conversation_id,u.display_name AS author

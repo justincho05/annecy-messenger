@@ -108,22 +108,12 @@ let sessionUserId=null;
 let joining=false,user='',csrf='',current=null,cursor=0,lastDay='',rooms=[],drafts={},peers=[],sending=false,version=0,loading=false,signature='',action='';
 $('#switch').onclick=()=>{joining=!joining;$('#inviteLabel').hidden=!joining;auth.elements.invite.required=joining;auth.elements.password.minLength=joining?8:1;auth.elements.password.autocomplete=joining?'new-password':'current-password';auth.querySelector('button').textContent=joining?uiText("가입하기"):uiText("로그인");$('#intro').textContent=joining?uiText("초대 코드로 팀에 참여하세요."):uiText("팀 워크스페이스에 로그인하세요.");$('#switch').textContent=joining?uiText("기존 계정으로 로그인"):uiText("초대 코드로 가입");$('#error').textContent=''};
 let tagPattern=null,tagRoomKey='';
-function groupByDepartment(people){
- const teams=new Map();
- for(const person of people){
-   const team=person.department?.trim();
-   if(!team)continue;
-   if(!teams.has(team))teams.set(team,[]);
-   teams.get(team).push(person);
- }
- return teams;
-}
 async function loadTagNames(room){
  const key=room.id+'/'+room.member_count;
  if(tagRoomKey===key)return;
  const result=await api(base+'/conversations/'+room.id+'/members');
  if(current!==room.id)return;
- const teamTags=[...groupByDepartment(result.items).keys()].map(team=>'['+team+']');
+ const teamTags=[...directoryModel.targets(result.items).teams.keys()].map(team=>'['+team+']');
  const names=result.items.map(p=>p.display_name).concat(teamTags).sort((a,b)=>b.length-a.length).map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
  tagPattern=names.length?new RegExp('(?<![\\p{L}\\p{N}_@])@(?:'+names.join('|')+')(?![\\p{L}\\p{N}_])','gu'):null;
  tagRoomKey=key
@@ -1144,13 +1134,14 @@ function attachMentions(input){
      if(token!==suggestionGeneration||current!==room||!input.isConnected||document.activeElement!==input)return;
      const list=make('div');list.className='mentionOptions';list.setAttribute('aria-label',uiText("멘션할 참여자"));
      const others=items.filter(p=>!p.is_self);
-     const options=others.map(p=>({name:p.display_name,label:'@'+p.display_name,tag:'@'+p.display_name}));
-     for(const [team,members] of groupByDepartment(others)){
-       options.push({name:team,label:'@'+team+' · '+uiText('{0}명',members.length),tag:'@['+team+']'});
+     const options=[];
+     for(const [team,members] of directoryModel.targets(others).teams){
+       options.push({name:team,disabled:!members.length,label:'@'+team+' · '+uiText('{0}명',members.length),tag:'@['+team+']'});
      }
+     for(const p of others)options.push({name:p.display_name,label:'@'+p.display_name,tag:'@'+p.display_name});
      const term=query.replace(/^\[/,'').toLocaleLowerCase();
      for(const option of options.filter(o=>o.name.toLocaleLowerCase().startsWith(term))){
-       const b=make('button');b.type='button';b.textContent=option.label;
+       const b=make('button');b.type='button';b.textContent=option.label;b.disabled=Boolean(option.disabled);
        b.onmousedown=e=>e.preventDefault();
        b.onclick=()=>{
          const mention=option.tag+' ';
@@ -1168,11 +1159,14 @@ function attachMentions(input){
  input.addEventListener('keydown',e=>{
    const list=input.nextElementSibling;
    if(!list?.classList.contains('mentionOptions')||e.isComposing||e.keyCode===229)return;
+   const first=list.querySelector('button:enabled');
    if(e.key==='Enter'&&!e.shiftKey){
-     e.preventDefault();e.stopImmediatePropagation();list.firstElementChild.click();return
+     e.preventDefault();e.stopImmediatePropagation();
+     if(list.childElementCount===1 || input.value[input.selectionStart-1]!=='@')first?.click();
+     return
    }
    if(e.key==='Escape'){closeMentionSuggestions();e.preventDefault()}
-   if(e.key==='ArrowDown'){e.preventDefault();list.firstElementChild.focus()}
+   if(e.key==='ArrowDown'){e.preventDefault();first?.focus()}
  });
 }
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.mentionOptions')&&e.target.tagName!=='TEXTAREA')closeMentionSuggestions()});
@@ -1296,7 +1290,7 @@ function setNoteBadge(count){const badge=$('#noteBadge');badge.hidden=!count;bad
 let noteBox='',noteVersion=0,noteCursor=null,noteRetry=null,noteOwner='';
 function clearNoteSession(){
  latestReceived=null;incomingQueue.length=0;incoming.close();noteReadVersion++;setNoteBadge(0);noteVersion++;noteBox='';noteCursor=null;noteRetry=null;noteOwner='';
- noteSelection.clear();noteStaff=[];noteForm.reset();$('#notePeople').replaceChildren();$('#notesList').replaceChildren();noteStatus.textContent='';
+ noteSelection.clear();noteStaff=[];bulkStaff=[];noteForm.reset();$('#notePeople').replaceChildren();$('#notesList').replaceChildren();noteStatus.textContent='';
 }
 const incoming=$('#incomingNote'),incomingQueue=[];
 let latestReceived=null;
@@ -1367,7 +1361,7 @@ function noteCard(note){
  };
  return card
 }
-let noteStaff=[];
+let noteStaff=[],bulkStaff=[];
 const noteSelection=new Set();
 async function prepareRecipients(target){
  const container=$('#notePeople');
@@ -1377,6 +1371,8 @@ async function prepareRecipients(target){
  const {items}=await api(base+'/directory');
  if(version!==noteVersion||account!==sessionUserId)return;
  noteStaff=items.filter(person=>person.id!==account);
+ const {teams,eligible}=directoryModel.targets(noteStaff);
+ bulkStaff=eligible;
  if(target)noteSelection.clear();
  for(const id of noteSelection)if(!noteStaff.some(p=>p.id===id))noteSelection.delete(id);
  if(target && noteStaff.some(p=>p.id===target))noteSelection.add(target);
@@ -1412,8 +1408,11 @@ async function prepareRecipients(target){
    const term=search.value.trim().toLocaleLowerCase();
    const matches=value=>value.toLocaleLowerCase().includes(term);
    const available=noteStaff.filter(p=>!noteSelection.has(p.id));
-   for(const [team,members] of groupByDepartment(available)){
-     if(matches(team))results.append(action(team+' · '+uiText('{0}명',members.length),()=>select(members)));
+   for(const [team,members] of teams){
+     if(!matches(team))continue;
+     const choice=action(team+' · '+uiText('{0}명',members.length),()=>select(members));
+     choice.disabled=members.every(person=>noteSelection.has(person.id));
+     results.append(choice);
    }
    if(term){
      const people=available.filter(p=>[p.display_name,p.department,p.job].some(matches));
@@ -1431,7 +1430,12 @@ async function prepareRecipients(target){
      if(!e.isComposing && search.value.trim() && results.childElementCount===1)results.querySelector('button')?.click();
    }
  };
- bar.append(search,action(uiText('전체 직원'),()=>select(noteStaff)),count,
+ const all=action(uiText('전체 직원')+' · '+uiText('{0}명',bulkStaff.length),()=>{
+   noteSelection.clear();
+   select(bulkStaff);
+ });
+ all.disabled=!bulkStaff.length;
+ bar.append(search,all,count,
    action(uiText('선택 해제'),()=>{noteSelection.clear();render()}));
  if(replyTarget)container.append(chips);
  else container.append(bar,chips,results);
@@ -1480,7 +1484,7 @@ noteForm.onsubmit=async e=>{
  const files=Array.from(noteFiles.files);
  if(files.length>100||files.some(f=>f.size>30*1024**2)||files.reduce((sum,f)=>sum+f.size,0)>100*1024**2){noteStatus.textContent=uiText("첨부 한도를 확인하세요. 파일당 30MB, 합계 100MB, 최대 100개입니다.");return}
  if(!recipients.length||(!body.trim()&&!files.length)){noteStatus.textContent=uiText("받는 직원과 쪽지 내용을 확인하세요.");return}
- if(recipients.length>1 && recipients.length===noteStaff.length &&
+ if(recipients.length>1 && bulkStaff.length && bulkStaff.every(p=>noteSelection.has(p.id)) &&
     !confirm(uiText('나를 제외한 전체 직원 {0}명에게 쪽지를 보낼까요?',recipients.length)))return;
  const signature=JSON.stringify([recipients,body,files.map(f=>[f.name,f.size,f.lastModified])]);
  if(noteRetry?.signature!==signature)noteRetry={signature,key:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')};
@@ -1556,4 +1560,4 @@ compose.onsubmit=e=>{e.preventDefault();submitMessage(field.value)};
 field.oninput=()=>{saveDraft(current,field.value);updateSend()};field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();compose.requestSubmit()}};
 $('.menu').onclick=()=>$('main').classList.add('open');$('.shade').onclick=()=>$('main').classList.remove('open');
 if(location.protocol==='file:')location.replace('http://localhost:8766/');else document.addEventListener('DOMContentLoaded',()=>{start().catch(e=>{if(e.status!==401)$('#error').textContent=e.message});if(!isMailWindow&&!composeWindow)setInterval(refresh,1000)},{once:true});
-</script><script src="/features.js"></script><script src="/ai-features.js"></script><script src="/workspace-ui.js"></script><script src="/team-directory.js"></script><script src="/ai-search.js"></script><script src="/ui-surfaces.js"></script></html>
+</script><script src="/features.js"></script><script src="/ai-features.js"></script><script src="/workspace-ui.js"></script><script src="/directory-model.js"></script><script src="/team-directory.js"></script><script src="/ai-search.js"></script><script src="/ui-surfaces.js"></script></html>
