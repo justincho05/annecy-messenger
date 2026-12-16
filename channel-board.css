@@ -36,3 +36,32 @@
 .boardError:empty{display:none}
 .boardMore{display:block}
 @media(max-width:540px){.boardActions small{order:4;width:100%}.boardActions button:first-child{margin-inline-end:auto}.channelTabs{padding-inline:12px}}
+
+.boardBar .boardStatus{margin-inline-end:auto}
+.boardBar .boardSecondary{border:1px solid #cddff9}
+.boardEditor.writingPoll>textarea{min-height:52px}
+.pollEditor{min-width:0;margin:0 0 16px;padding:14px;border:1px solid #dce6f3;border-radius:12px}
+.pollEditor legend{color:#38577d;font-weight:650;padding:0 6px}
+.pollEditor .pollOptions{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px}
+.pollOptions input,.pollSettings input[type=datetime-local]{min-width:0;width:100%;padding:8px 10px;font:inherit;color:inherit;border:1px solid #d3deed;border-radius:8px;background:#fcfdff}
+.pollOptions .pollRemove{color:#526987;background:#edf3fc;padding:4px 10px;font-size:17px}
+.pollEditor .pollSettings{justify-content:start;gap:16px;flex-wrap:wrap;margin:16px 0 6px}
+.pollSettings label{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.pollSettings label:last-child{flex-wrap:wrap}
+.pollSettings input[type=datetime-local]{width:auto;max-width:100%}
+.pollEditor small,.pollMeta span,.pollNames{color:#60738c;font-size:12px}
+.boardPoll{margin:16px 0;border-block:1px solid #e4ebf5;padding:14px 0}
+.pollMeta,.pollActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pollMeta{justify-content:space-between;margin-bottom:12px;color:#2159ab}
+.pollRow{display:flex;position:relative;isolation:isolate;align-items:center;gap:10px;overflow:hidden;background:#f6f9fd;border:1px solid #e2eaf5;border-radius:10px;padding:11px 12px;cursor:pointer;margin-top:8px}
+.pollRow:has(input:checked){border-color:#6396de}
+.pollRow:has(:disabled){cursor:default}
+.pollRow input,.pollSettings input{margin:0;accent-color:#205db7}
+.pollBar{position:absolute;inset:0 auto 0 0;background:#dceaff;z-index:-1}
+.pollLabel{flex:1;min-width:0;font-weight:550}
+.pollRow strong{font-size:13px;color:#274e84}
+.pollNames:not(:empty){display:block;margin:4px 0 0 12px}
+.pollActions{margin-top:14px}
+.pollActions button:disabled{opacity:.5;cursor:default}
+.pollActions button:last-child{margin-inline-start:auto}
+@media(max-width:540px){.boardBar{flex-wrap:wrap;gap:6px}.boardBar button,.pollActions button{padding:7px 9px}.boardBar .boardStatus{font-size:12px}.pollEditor{padding:10px}}

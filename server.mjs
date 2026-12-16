@@ -19,7 +19,7 @@ installViewer();
 const version=versionStatus(), derive=promisify(pbkdf2);
 const invite=process.env.CHAT_INVITE_CODE||randomBytes(12).toString('base64url');
 const publicFiles=new Map([
-  ...['channel-board','features','ui-icons','ai-features','ui-language','workspace-ui','ui-surfaces','directory-model','team-directory','ai-search','ui-links'].map(s=>['/'+s+'.js','text/javascript; charset=utf-8']),
+  ...['board-polls','channel-board','features','ui-icons','ai-features','ui-language','workspace-ui','ui-surfaces','directory-model','team-directory','ai-search','ui-links'].map(s=>['/'+s+'.js','text/javascript; charset=utf-8']),
   ...['channel-board','workspace-ui','ui-surfaces'].map(s=>['/'+s+'.css','text/css; charset=utf-8']),
   ['/assets/icons/lucide.svg','image/svg+xml'],['/assets/fonts/PretendardVariable.woff2','font/woff2']
 ]);
@@ -102,7 +102,7 @@ async function handle(req,res) {
     if(pathname==='/app-version') return send(res,200,version());
     if(pathname==='/') {
       const html=readFileSync(path.join(root,'index.html'),'utf8').replaceAll('TRACE_PAGE_ID',randomBytes(4).toString('hex')).replaceAll('APP_VERSION',version().available);
-      return send(res,200,html.replace('<!-- channel-board -->','<link rel="stylesheet" href="/channel-board.css"><script src="/channel-board.js"></script>'),'text/html; charset=utf-8');
+      return send(res,200,html.replace('<!-- channel-board -->','<link rel="stylesheet" href="/channel-board.css"><script src="/board-polls.js"></script><script src="/channel-board.js"></script>'),'text/html; charset=utf-8');
     }
     if(publicFiles.has(pathname)) return send(res,200,readFileSync(path.join(root,pathname)),publicFiles.get(pathname));
   }
