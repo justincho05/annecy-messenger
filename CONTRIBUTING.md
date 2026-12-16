@@ -22,16 +22,17 @@ GitHub 병합만으로 다른 PC의 코드·대화 DB가 자동으로 합쳐지�
 
 ## 검사
 
-Python 표준 라이브러리 앱이므로 pip/npm 설치 단계는 없다. Python 3.9 이상, 화면 코드 검사에 Node.js 24가 필요하다.
+개인 실험 서버는 Node.js 24.10 이상에서 `npm ci` 후 `npm start`로 실행한다. 호환성 검사에는 Python 3.9 이상과 `python -m pip install -r requirements-ai.txt`가 필요하다. 테스트는 실제 외부 API를 호출하지 않는다.
 
 | 명령 | 검사 내용 |
 | --- | --- |
 | `python -X utf8 scripts/check_pr_guards.py` | 기존 DB SQL 변경·삭제, 새 SQL 번호, 비밀 파일, 알려진 인증키 형태 |
 | `python -X utf8 -m unittest discover -s tests -v` | 메시지·권한·백업·DB 변경 등 |
 | `node scripts/check-javascript.mjs` | HTML 내부 및 features.js·ui-icons.js의 JavaScript 문법 |
+| `node scripts/test-ui-language.mjs` | 메뉴 번역의 자리표시·사용자 이름 보존·미등록 문구 처리 |
 | `git diff --check` | 공백 오류 |
 
-CI는 PR과 main push에서 실행한다. 테스트 서버와 같은 Python 3.9와 Docker용 3.12에서 검사한다. 안전 검사는 보조 장치이며 모든 종류의 비밀정보를 탐지하지는 못한다.
+CI는 PR과 main push에서 실행한다. Python 3.9 및 3.12 테스트가 기존 서버와 독립 Node.js 서버의 호환성을 검사한다. 안전 검사는 보조 장치이며 모든 종류의 비밀정보를 탐지하지는 못한다.
 
 ## GitHub 강제 제한
 

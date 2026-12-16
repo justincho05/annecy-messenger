@@ -1,10 +1,13 @@
-FROM python:3.12-slim
-ENV PYTHONUNBUFFERED=1 PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
+FROM node:24-bookworm-slim
 WORKDIR /app
-RUN useradd --uid 10001 --create-home messenger && mkdir /data && chown messenger:messenger /data
-COPY server.py messenger_api.py messenger_features.py maintenance.py migration_runner.py schema.sql feature_schema.sql index.html features.js ui-icons.js ./
+RUN groupadd --gid 10001 messenger && useradd --uid 10001 --gid messenger messenger && mkdir /data && chown messenger:messenger /data
+COPY package*.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+COPY *.mjs *.js *.css *.html *.sql ./
 COPY migrations ./migrations
+COPY locales ./locales
+COPY assets ./assets
 USER messenger
 ENV HOST=0.0.0.0 PORT=8766 CHAT_DB=/data/workspace.sqlite3 CHAT_BACKUP_DIR=/data/backups
 EXPOSE 8766
-CMD ["python", "server.py"]
+CMD ["node", "server.mjs"]

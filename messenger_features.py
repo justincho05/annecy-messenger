@@ -6,6 +6,35 @@ from urllib.parse import parse_qsl
 import messenger_api as api
 
 
+COMPANY_NAME = '주식회사 아네시'
+COMPANY_POSITIONS = [('대표이사',), ('대표이사', '실장')]
+COMPANY_DEPARTMENTS = COMPANY_POSITIONS + [
+    ('대표이사', '실장', name) for name in (
+        '경영지원팀', '구매팀', '브랜드운영팀', '물류팀', '해외영업1팀', '해외영업2팀', '해외영업3팀',
+        '폴란드지사', '베트남지사', '러시아지사')
+] + [('관리계정',)]
+
+
+def employee_directory(db, wid, uid, query):
+    if query:
+        raise api.invalid('조회 조건을 확인하세요.')
+    now = int(time.time())
+    with api.transaction(db, writing=False) as conn:
+        api.require_active_member(conn, wid, uid)
+        rows = conn.execute('''SELECT u.id,u.display_name,coalesce(e.department,'') AS department,
+            coalesce(e.job,'') AS job,
+            CASE WHEN EXISTS(SELECT 1 FROM member_presence p WHERE p.workspace_id=:wid AND p.user_id=u.id
+                             AND p.last_seen>:online AND p.active=1) THEN 'online'
+                 WHEN EXISTS(SELECT 1 FROM member_presence p WHERE p.workspace_id=:wid AND p.user_id=u.id
+                             AND p.last_seen>:away) THEN 'away' ELSE 'offline' END AS presence
+            FROM workspace_members m JOIN users u ON u.id=m.user_id
+            LEFT JOIN employee_profiles e ON e.user_id=u.id
+            WHERE m.workspace_id=:wid AND m.status='active' ORDER BY u.display_name,u.id''',
+            {'wid': wid, 'online': now - 40, 'away': now - 90})
+        return {'company': COMPANY_NAME, 'departments': COMPANY_DEPARTMENTS, 'positions': COMPANY_POSITIONS,
+                'me': uid, 'items': [dict(row) for row in rows]}
+
+
 def preferences(conn, uid):
     row = conn.execute("SELECT mode,quiet_until,sound FROM notification_preferences WHERE user_id=?", (uid,)).fetchone()
     result = dict(row) if row else {"mode": "all", "quiet_until": 0, "sound": 0}
@@ -67,7 +96,7 @@ def live_conversation(db, wid, cid, uid):
         return {"me": uid, "members": [dict(r) for r in members]}
 
 
-def media_page(db, wid, cid, uid, query):
+def media_page(db, wid, cid, uid, query, node_backend=None):
     pairs = parse_qsl(query, keep_blank_values=True)
     options = dict(pairs)
     if len(options) != len(pairs) or options.keys() - {"type", "before"}:
@@ -79,6 +108,11 @@ def media_page(db, wid, cid, uid, query):
     if before and not re.fullmatch(r"[1-9]\d{0,17}:(?:-1|\d{1,6})", before):
         raise api.invalid("파일 조회 위치를 확인하세요.")
     mid, position = map(int, before.split(":")) if before else (api.MAX_ID, 1000000)
+    if node_backend:
+        status, result = node_backend.call("media", wid=wid, cid=cid, uid=uid, kind=kind, mid=mid, position=position)
+        if status != 200:
+            raise api.ApiError(status, result["error"]["code"], result["error"]["message"])
+        return result
     with api.transaction(db, writing=False) as conn:
         api.require_access(conn, wid, cid, uid)
         api.visible_content(conn, uid)
@@ -103,7 +137,13 @@ def media_page(db, wid, cid, uid, query):
         return {"items": items, "next": f"{items[-1]['message_id']}:{items[-1]['position']}" if len(rows)>30 else None}
 
 
-def handle_get(db, path, query, uid):
+def handle_get(db, path, query, uid, node_backend=None):
+    from messenger_ai import handle_get as ai_get
+    result = ai_get(db, path, query, uid, node_backend=node_backend)
+    if result is not None:
+        return result
+    if ids := api.resource_ids("directory", path):
+        return 200, employee_directory(db, ids[0], uid, query)
     if ids := api.resource_ids("notification-preferences", path):
         with api.transaction(db, writing=False) as conn:
             api.require_active_member(conn, ids[0], uid)
@@ -113,11 +153,15 @@ def handle_get(db, path, query, uid):
     if ids := api.resource_ids("conversations/"+api.ID+"/live", path):
         return 200, live_conversation(db, *ids, uid)
     if ids := api.resource_ids("conversations/"+api.ID+"/media", path):
-        return 200, media_page(db, *ids, uid, query)
+        return 200, media_page(db, *ids, uid, query, node_backend=node_backend)
     return None
 
 
-def handle_post(db, path, uid, raw):
+def handle_post(db, path, uid, raw, node_backend=None):
+    from messenger_ai import handle_post as ai_post
+    result = ai_post(db, path, uid, raw, node_backend=node_backend)
+    if result is not None:
+        return result
     if ids := api.resource_ids("notification-preferences", path):
         data = api.fields(raw, "mode", "quiet_until", "sound")
         if (data["mode"] not in ("all", "mentions", "off") or type(data["quiet_until"]) is not int or

@@ -34,18 +34,27 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.9'
+      - name: Install Node.js dependencies for the experimental backend
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: PR safety checks
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python -X utf8 scripts/check_pr_guards.py --base "$BASE_SHA"
       - name: Python 3.9 tests (test server)
-        run: python -X utf8 -m unittest discover -s tests -v
+        run: |
+          python -m pip install -r requirements-ai.txt
+          python -X utf8 -m unittest discover -s tests -v
       - name: JavaScript syntax
-        run: node scripts/check-javascript.mjs
+        run: |
+          node scripts/check-javascript.mjs
+          node scripts/test-ui-language.mjs
+          node scripts/test-ui-links.mjs
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Python 3.12 tests (Docker)
-        run: python -X utf8 -m unittest discover -s tests -v
+        run: |
+          python -m pip install -r requirements-ai.txt
+          python -X utf8 -m unittest discover -s tests -v
       - name: Whitespace check
         run: git diff --check HEAD^ HEAD
