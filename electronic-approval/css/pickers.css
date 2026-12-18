@@ -1,0 +1,24 @@
+#signs{cursor:pointer}
+#signs:hover,#signs:focus{outline:2px solid #198cf5;outline-offset:2px}
+#signs:after{content:"결재선 편집  ›";color:#177bce;font-size:12px;display:block;text-align:right;padding:4px}
+.chipBox,.codeWrap{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.codeWrap{flex:1;min-width:105px;flex-wrap:nowrap;width:100%}
+.codeWrap :is(input,select){flex:1;min-width:0!important;width:0!important}
+.codeWrap button,.chipBox button,.wide td button,#plans button{font-size:12px;padding:3px 7px;min-height:26px;white-space:nowrap}
+.chipBox .tagPick{background:#edf5ff;border-color:#daebfe;color:#195986;white-space:normal;overflow-wrap:anywhere}
+.pickGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.pickGrid section{height:320px;border:1px solid #d4dce6;padding:12px;overflow:auto;min-width:0;overflow-wrap:anywhere}
+.pickGrid label{display:flex;gap:8px;align-items:center;cursor:pointer;border-bottom:1px solid #ebeff3;padding:10px 5px}
+.pickGrid label:hover,.pickGrid label:has(:checked){background:#edf6ff}
+.pickGrid small{margin-left:auto;color:#627993}
+.pickGrid .entry{flex-wrap:wrap}
+.pickGrid button,.pickGrid select{width:auto;padding:4px 8px}
+.pick footer{justify-content:center}
+.pick footer button{min-width:80px}
+#costRows input[type=checkbox],#plans input[type=checkbox],.pick input[type=checkbox],.pick input[type=radio]{width:16px!important;min-width:16px!important;height:16px;accent-color:#168af4}
+#costRows td:has(.codeWrap){min-width:158px}
+#formFind{width:calc(100% - 16px);margin:8px}
+#special .xhead>div{display:flex;flex-wrap:wrap;gap:4px}
+#special .xhead{flex-wrap:wrap;gap:6px;height:auto}
+@media(max-width:680px){.pickGrid{grid-template-columns:1fr}
+.pickGrid section{height:190px}}

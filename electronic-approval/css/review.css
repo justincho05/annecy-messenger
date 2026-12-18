@@ -1,0 +1,20 @@
+.clockBtn{margin-left:8px;color:#146ec4}
+.clockForm{max-width:440px;margin:10px auto}
+.clockForm section,.clockForm footer{display:flex;gap:10px;align-items:center;justify-content:center;margin:18px 0}
+.clockForm select{width:78px}
+.clockForm p{text-align:center}
+.clockForm footer button{min-width:82px}
+#special .xrow input[type=time]{max-width:130px;min-width:114px}
+#reviewPanel{background:white;margin:14px 0;overflow-wrap:anywhere}
+#reviewPanel h2,.sendCheck h2{font-size:17px;text-align:left;letter-spacing:0;margin:15px 0 10px}
+#reviewPanel table,.sendCheck table{border-top:2px solid #666}
+#reviewPanel td,#reviewPanel th,.sendCheck td,.sendCheck th{padding:9px;border:1px solid #ddd}
+#reviewPanel th,.sendCheck th{background:#f5f6f8;white-space:nowrap}
+#reviewPanel summary{margin:12px 0;color:#1575ba;cursor:pointer}
+#reviewTitle input{width:100%}
+.sendCheck{max-width:590px;margin:auto;overflow-wrap:anywhere}
+.sendCheck footer{display:flex;gap:8px;justify-content:center;margin-top:24px}
+.sendCheck button{min-width:85px}
+dialog:has(.sendCheck){width:min(640px,96vw)}
+#moduleContent[data-stage="2"] .approvalMore{padding:0;border:0}
+#moduleContent[data-stage="2"] .sheet{border:1px solid #ddd;padding:20px}
