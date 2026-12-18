@@ -14,7 +14,7 @@ if(i===2){d.from='13:00';d.to='16:00'}
 let log=(who,action,note='')=>d.logs.push({at,who,action,note,round:d.round})
 log(owner,i===5?'임시저장':'상신');line.slice(0,step).forEach(p=>log(p,'승인'));if(i===3)log(1,'반려','업무 인계 일정을 추가해 주세요.');if(i===9)log(0,'회수')
 return d})
-return {docs,stars:{},favorites:{},lines:{},seq:10}}
+return {docs,calendarRows:{},stars:{},favorites:{},lines:{},seq:10}}
 
 function initial(){
 let old=JSON.parse(localStorage.getItem('annecy.approval.local.v1')||'null'),s=seed()

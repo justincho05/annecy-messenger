@@ -12,6 +12,7 @@ else if(a==='회람'){if(d.owner!==me||d.state!=='종결')return;let updated=sel
 else if(a==='열람 확인'){if(!match(d,7)||d.read?.includes(me))return;(d.read??=[]).push(me)}
 else {
 if(current(d)!==me)return
+if(d.cancellation&&a===action(d)){let error=attendance.check(d,true);if(error)return alert(error)}
 if(a==='반려'){if(!note)return alert('반려 사유를 입력하세요.');d.state='반려'}
 else if(a===action(d)){if(++d.step===d.line.length)d.state='종결'}else return}
 d.at=now();d.logs.push({at:d.at,who:me,action:a,note,round:d.round})

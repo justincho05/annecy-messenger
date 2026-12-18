@@ -3,6 +3,7 @@ let f=forms[d.kind]
 if(!d.title)return '제목을 입력하세요.'
 if(!d.line.length)return '결재자를 지정하세요.'
 if(d.due&&d.exec===null)return '시행자를 선택하세요.'
+if(d.cancellation)return attendance.check(d)
 if(d.erp)return validateX(d)
 if(!$('#body').textContent.trim())return '본문을 작성하세요.'
 if(f.date&&(!d.start||!d.end||d.end<d.start))return '시작일과 종료일을 확인하세요.'
@@ -68,6 +69,7 @@ if(busy)return
 if(editingPlan>=0)return alert('수정 적용 또는 수정 취소를 먼저 선택하세요.')
 let d=structuredClone(collect()),error=!draft&&validate(d);if(error)return alert(error)
 if(!draft){
+if(d.cancellation)return confirmRequest(d)
 let stage=Number($('#moduleContent')?.dataset.stage||0)
 if(HR[d.kind]&&stage===0)return stageForm(1)
 if((HR[d.kind]||finance.includes(d.kind))&&stage!==2)return stageForm(2)
@@ -76,6 +78,7 @@ return confirmRequest(d)
 saveRequest(d,true)}
 
 function saveRequest(d,draft){
+if(!draft&&d.cancellation){let error=attendance.check(d);if(error)return alert(error)}
 d.title||='제목 없음';d.step=0;d.at=now();d.state=draft?'임시저장':'진행'
 if(!draft){d.round++;d.created=d.at}
 d.logs.push({who:me,at:d.at,action:draft?'임시저장':d.round>1?'재상신':'상신',round:d.round})
