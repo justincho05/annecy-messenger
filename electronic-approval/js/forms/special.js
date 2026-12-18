@@ -1,5 +1,7 @@
 function updateX(e){
-let k=workDoc.kind,v=dataX()
+let k=workDoc.kind
+if(k===WORKDAY)return workday.update()
+let v=dataX()
 if(k===4){let out=v['구분']==='외근';for(let x of ['외근일자','시작시간','종료시간'])showX(x,out);for(let x of ['출장시작','출장종료'])showX(x,!out)}
 if(k===10){let yes=v['사전보고 유무']==='보고';showX('사전 보고 수령자',yes);showX('사전보고 시각',yes);showX('미보고 사유',!yes);showX('발생시간',['지각','조퇴'].includes(v['내용']))}
 if(!HR[k])return
@@ -23,7 +25,7 @@ let isNew=!d.erp
 d.erp??={data:{},plans:[],costs:[]}
 if(isNew){
 let v=d.erp.data
-if(hr){v['시작일']=d.start||today();v['종료일']=d.end||today();v['시작']=d.from||'09:00';v['종료']=d.to||'18:00';if(trip(k))v['방문처']=d.fields[0]||'';if(k===2&&d.fields[0])v['휴가구분']=d.fields[0].replace(' 반차','반차');v[trip(k)?'업무내용':'비고(사유)']=$('#body').textContent.trim()}
+if(hr&&k!==WORKDAY){v['시작일']=d.start||today();v['종료일']=d.end||today();v['시작']=d.from||'09:00';v['종료']=d.to||'18:00';if(trip(k))v['방문처']=d.fields[0]||'';if(k===2&&d.fields[0])v['휴가구분']=d.fields[0].replace(' 반차','반차');v[trip(k)?'업무내용':'비고(사유)']=$('#body').textContent.trim()}
 if(cost){d.erp.costs=d.items.filter(a=>a[0]||a[2]).map(a=>({'지출항목':a[0],'내용':a[0],'공급가액':a[1]*a[2],'부가세':0,'증빙일자':today(),'사원':users[me],'사용부서':dept[me]}))}
 if(k===4){v['방문업체']=d.fields[0]||'';v['업무결과']=d.fields[1]||'';v['출장시작']=d.start||today();v['출장종료']=d.end||today()}
 if(k===9){v['과정명']=d.fields[0]||'';v['교육기관']=d.fields[1]||''}
@@ -33,14 +35,15 @@ if(requiresCC.includes(k)&&!d.id&&!d.cc.length){let el=$('#ccbox input');if(el)e
 let s=$('#app .sheet'),block=document.createElement('div');block.id='special'
 if(hr||cost){
 document.body.classList.remove('writing');document.body.classList.add('moduleWrite')
-let title=hr?k===24||k===25?'근무변경신청서':'근태신청서':k===7?'품의서작성':'지출결의서작성'
+let title=hr?k===24||k===25||k===WORKDAY?'근무변경신청서':'근태신청서':k===7?'품의서작성':'지출결의서작성'
 $('.blue strong').textContent='임직원업무관리';$('.module').textContent='◩　'+title
-let links=hr?[2,1,18,19,20,21,22,23,30,24,25]:[7,6,14,15]
+let links=k===WORKDAY?[24,25,WORKDAY]:hr?[2,1,18,19,20,21,22,23,30,24,25,WORKDAY]:[7,6,14,15]
 let top=$('#app .fixed');top.innerHTML=`<h1>${title}</h1><div class="row">${btn('문서목록','go(12)')}${btn('미리보기','preview()')}${btn('보관','submitDoc(true)')}${btn(hr?'신청완료':'결재상신','submitDoc(false)','primary')}</div>`
 let wrap=document.createElement('div');wrap.className='workarea'
 wrap.innerHTML=`<div class="moduleNav"><h3>· ${hr?'근태신청서 양식 선택':'양식목록'}</h3><div>${links.map(i=>btn(`${fi(i)}　${formTitle(i)}`,`edit(${i})`,k===i?'on':'')).join('')}</div></div><div id="moduleContent"><header class="xhead"><b>· ${hr?'신청정보':k===7?'품의정보':'지출정보'}　${formTitle(k)}</b><small>${users[me]} / ${dept[me]} · 체험판</small></header></div>`
 top.after(wrap)
 if(hr){let own=db.docs.filter(x=>x.owner===me&&x.kind===k);wrap.insertAdjacentHTML('beforebegin',`<div class="hrHero"><div><b>${today().slice(0,4)}년　${dept[me]}</b><h2>${users[me]} 근태신청현황</h2></div>${['진행','종결','반려'].map(n=>`<div>${n} 문서<strong>${own.filter(x=>x.state===n).length}건</strong></div>`).join('')}<div class="grow"></div>${fi(k)}</div>`)}
+if(k===WORKDAY)workday.setup(wrap,top)
 $('#moduleContent').append(block)
 block.innerHTML=hr?hrX(k):financeX(k)
 if(cost){$('#xTitle').append($('#subject'));activeCost=0;if(!d.erp.costs.length&&isNew){addCost();dirty=false}else costView()}
@@ -69,7 +72,7 @@ d.erp.data=dataX()
 if(d.kind===4&&d.erp.data['구분']==='외근'){let a=d.erp.data['시작시간'],b=d.erp.data['종료시간'];if(a&&b&&b>a)d.erp.data['소요시간']=hoursLabel((Date.parse('2000-01-01T'+b+'Z')-Date.parse('2000-01-01T'+a+'Z'))/60000)}
 if(HR[d.kind]){
 if(!d.id||!d.body||d.erp.data['업무내용']||d.erp.data['비고(사유)'])d.body='';let v=d.erp.plans[0]||d.erp.data
-d.start=v['시작일'];d.end=v['종료일'];d.from=v['시작'];d.to=v['종료']
+d.start=v['휴일근무일']||v['시작일'];d.end=v['휴일근무일']||v['종료일'];d.from=v['시작'];d.to=v['종료']
 d.title||=formTitle(d.kind)+' · '+users[me]
 }
 if(finance.includes(d.kind))d.items=[]
@@ -95,6 +98,7 @@ function printX(d){
 let k=d.kind,{data,plans,costs}=d.erp
 let pairs=v=>`<table class="printX">${Object.entries(v).filter(([,value])=>value!==''&&value!=null).map(([a,b])=>`<tr><th>${E(a)}</th><td class="wrap">${E(b)}</td></tr>`).join('')}</table>`
 if(HR[k]&&d.erp.removed)return '<p>등록된 일정이 없습니다.</p>'
+if(k===WORKDAY)return (plans.length?plans:[data]).map((v,i)=>workday.print(v,i,pairs)).join('')
 if(HR[k])return (plans.length?plans:[data]).map((v,i)=>`<h3>${i+1}. ${E(v[HR[k][0]])}　${metrics(v,k).days}일 ${k===22?'':hoursLabel(metrics(v,k).minutes)}</h3>`+pairs(v)).join('')
 if(finance.includes(k))return pairs(data)+costs.map((r,i)=>`<h3>${i+1}. ${money(financeSum(r))} 원</h3>`+pairs(Object.fromEntries([...financeCols(k),...(k===7?[]:lineInfo(k))].map(n=>[n,r[n]])))+(r.attachments?.length?pairs({'첨부파일':r.attachments.map(j=>d.files[j]?.name).join(', ')}):'')).join('')+`<h3>전체합계　${money(costs.reduce((n,r)=>n+financeSum(r),0))} 원</h3>`
 return pairs(data)}
