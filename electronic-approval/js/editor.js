@@ -80,6 +80,7 @@ if(HR[d.kind])$('#special').addEventListener('input',e=>{if(e.target.dataset.x&&
 if($('.moduleNav')){
 let nav=$('.moduleNav>div')
 nav.insertAdjacentHTML('beforebegin','<input id="formFind" placeholder="양식명 검색" type="search">')
+if(d.kind===WORKDAY)$('#formFind').placeholder='양식명을 입력하세요.'
 $('#formFind').oninput=e=>nav.querySelectorAll('button').forEach(b=>b.hidden=!b.textContent.includes(e.target.value.trim()))
 }
 }

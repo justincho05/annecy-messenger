@@ -39,7 +39,8 @@ let panel=document.createElement('section')
 panel.id='reviewPanel'
 if(review){
 let v=d.erp.plans.length?d.erp.plans:[d.erp.data]
-panel.innerHTML=`<h2>신청내역</h2><div class="scroll"><table><thead><tr>${['구분','대상자','신청기간','시작','종료','일수','신청시간'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${v.map(item=>`<tr>${[item[HR[d.kind][0]],item.대상자||item.야근자,item.시작일+(item.시작일===item.종료일?'':' ~ '+item.종료일),item.시작,item.종료,metrics(item,d.kind).days+'일',d.kind===22?'—':hoursLabel(metrics(item,d.kind).minutes)].map(x=>`<td>${E(x||'—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+let summary=d.kind===WORKDAY?workday.summary(v):`<div class="scroll"><table><thead><tr>${['구분','대상자','신청기간','시작','종료','일수','신청시간'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${v.map(item=>`<tr>${[item[HR[d.kind][0]],item.대상자||item.야근자,item.시작일+(item.시작일===item.종료일?'':' ~ '+item.종료일),item.시작,item.종료,metrics(item,d.kind).days+'일',d.kind===22?'—':hoursLabel(metrics(item,d.kind).minutes)].map(x=>`<td>${E(x||'—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+panel.innerHTML=`<h2>신청내역</h2>${summary}
 <details><summary>세부 신청정보 보기</summary>${printX(d)}</details><h2>상신정보</h2><table><tr><th>기안자</th><td>${users[me]} · ${dept[me]}</td></tr><tr><th>제목</th><td id="reviewTitle"></td></tr><tr><th>결재라인</th><td>${d.line.map(p=>users[p]).join(' → ')} ${btn('변경','editLine()')}</td></tr></table><p class="sub">결재상신을 누르면 결재문서 작성창이 열립니다.</p>`
 root.insertBefore(panel,$('#special'))
 panel.querySelector('#reviewTitle').append($('#subject'))
