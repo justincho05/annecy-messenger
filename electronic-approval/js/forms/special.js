@@ -42,8 +42,12 @@ let top=$('#app .fixed');top.innerHTML=`<h1>${title}</h1><div class="row">${btn(
 let wrap=document.createElement('div');wrap.className='workarea'
 wrap.innerHTML=`<div class="moduleNav"><h3>· ${hr?'근태신청서 양식 선택':'양식목록'}</h3><div>${links.map(i=>btn(`${fi(i)}　${formTitle(i)}`,`edit(${i})`,k===i?'on':'')).join('')}</div></div><div id="moduleContent"><header class="xhead"><b>· ${hr?'신청정보':k===7?'품의정보':'지출정보'}　${formTitle(k)}</b><small>${users[me]} / ${dept[me]} · 체험판</small></header></div>`
 top.after(wrap)
-if(hr){let own=db.docs.filter(x=>x.owner===me&&x.kind===k);wrap.insertAdjacentHTML('beforebegin',`<div class="hrHero"><div><b>${today().slice(0,4)}년　${dept[me]}</b><h2>${users[me]} 근태신청현황</h2></div>${['진행','종결','반려'].map(n=>`<div>${n} 문서<strong>${own.filter(x=>x.state===n).length}건</strong></div>`).join('')}<div class="grow"></div>${fi(k)}</div>`)}
+if(hr){let own=db.docs.filter(x=>x.owner===me&&x.kind===k&&!x.cancellation);wrap.insertAdjacentHTML('beforebegin',`<div class="hrHero"><div><b>${today().slice(0,4)}년　${dept[me]}</b><h2>${users[me]} 근태신청현황</h2></div>${['진행','종결','반려'].map(n=>`<div>${n} 문서<strong>${own.filter(x=>x.state===n).length}건</strong></div>`).join('')}<div class="grow"></div>${fi(k)}</div>`)}
 if(k===WORKDAY)workday.setup(wrap,top)
+else if(hr){
+$('.moduleNav>div').insertAdjacentHTML('afterbegin',btn(ic('date',27)+'　근태일정','attendanceCalendar.open()'))
+top.querySelector('.row').insertAdjacentHTML('afterbegin',btn('부서 근태일정',"attendanceCalendar.open('부서')"))
+}
 $('#moduleContent').append(block)
 block.innerHTML=hr?hrX(k):financeX(k)
 if(cost){$('#xTitle').append($('#subject'));activeCost=0;if(!d.erp.costs.length&&isNew){addCost();dirty=false}else costView()}

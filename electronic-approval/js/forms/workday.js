@@ -188,23 +188,8 @@ const workday = (() => {
       [v.대체방식===credit?'대체휴가':'대체휴무일']:result(v), 사유:v.사유}
     return `<h3>${i+1}. 근무일대체</h3>${pairs(values)}`
   }
-  // 열람 가능한 로컬 신청만 표시한다. 회사의 실제 근태내역과 연결되지 않는다.
   function schedule(group) {
-    const rows = []
-    for (const d of db.docs) {
-      if (!HR[d.kind] || !match(d,0) || !['진행','종결'].includes(d.state)) continue
-      for (const v of d.erp?.plans?.length ? d.erp.plans : [d.erp?.data || {}]) {
-        const person = v.대상자 || v.야근자 || users[d.owner]
-        if (group ? dept[users.indexOf(person)] !== dept[me] : person!==users[me]) continue
-        const date = v.휴일근무일 || v.시작일 || d.start
-        if (date) rows.push([date,person,forms[d.kind].name,d.state])
-        if (v.대체휴무일) rows.push([v.대체휴무일,person,'대체휴무',d.state])
-      }
-    }
-    rows.sort(([a],[b])=>a.localeCompare(b))
-    popup(`<h2>${group?'부서 ':''}근태일정</h2><p class="sub">체험판에서 열람 가능한 진행·종결 문서 기준입니다.</p>
-      <div class="scroll"><table><tr><th>일자</th><th>대상자</th><th>구분</th><th>상태</th></tr>
-      ${rows.map(row=>'<tr><td>'+row.map(E).join('</td><td>')+'</td></tr>').join('') || '<tr><td colspan="4">등록된 일정이 없습니다.</td></tr>'}</table></div>`)
+    attendanceCalendar.open(group?'부서':'기본')
   }
   return {dayOff,credit,form,setup,reload,expand,chooseHours,update,hours,error,duplicate,summary,plans,print,schedule}
 })()

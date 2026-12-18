@@ -19,13 +19,19 @@ function clean(s){let box=document.createElement('template');box.innerHTML=s
 function safe(n){if(n.nodeType===3)return E(n.textContent);if(n.nodeType!==1)return '';let t=n.tagName.toLowerCase(),inside=[...n.childNodes].map(safe).join('');return t==='br'?'<br>':['strong','b','u','i','em','ol','ul','li','div','p','table','tbody','tr','td','h3','strike'].includes(t)?`<${t}>${inside}</${t}>`:inside}
 return [...box.content.childNodes].map(safe).join('')}
 
-function edit(kind,id,copy=false){
-if(!leave())return
-let old=get(id),d=old?structuredClone(old):blank(kind)
+function edit(kind,id,copy=false,request=null){
+let old=get(id)
 if(old&&!copy&&(old.owner!==me||!['반려','임시저장','회수'].includes(old.state)))return
+if(!request&&old?.cancellation){
+if(copy)return
+return attendanceCancel.select(old.cancellation.source,()=>detail(id),0,old)
+}
+if(!request&&attendance.sources[kind]!=null&&(!old||copy))return attendanceCalendar.open('기본',attendance.sources[kind])
+if(!leave())return
+let d=request||(old?structuredClone(old):blank(kind))
 if(copy)d={...blank(kind),erp:d.erp,title:'[복사] '+d.title,fields:d.fields,items:d.items,body:d.body,memo:d.memo,start:d.start,end:d.end,from:d.from,to:d.to}
 if(copy)for(let row of d.erp?.costs||[])delete row.attachments
-if(!old&&db.lines[me])Object.assign(d,structuredClone(db.lines[me]))
+if(!request&&!old&&db.lines[me])Object.assign(d,structuredClone(db.lines[me]))
 workDoc=d;dirty=false;view=-1;modal.close();chrome()
 let f=forms[kind]
 app.innerHTML=`<header class="fixed"><h1>결재작성</h1><div class="row">${btn('취소','go()')}${btn('미리보기','preview()')}${btn('임시보관','submitDoc(true)')}${btn(d.round?'재상신':'상신','submitDoc(false)','primary')}</div></header>
@@ -50,7 +56,9 @@ $('#body').onpaste=e=>{e.preventDefault();document.execCommand('insertText',fals
 $('#body').ondrop=e=>e.preventDefault()
 $('#drop').ondragover=e=>e.preventDefault();$('#drop').ondrop=e=>{e.preventDefault();attach(e.dataTransfer.files)}
 if(f.date)duration()
-editingPlan=-1;specialStart(d);startUI(d)
+editingPlan=-1
+if(d.cancellation)attendanceCancel.start(d);else specialStart(d)
+startUI(d)
 window.scrollTo(0,0)}
 
 function duration(){if(!$('#end'))return;let days=($('#end').valueAsNumber-$('#start').valueAsNumber)/86400000+1
@@ -76,7 +84,7 @@ function startUI(d){
 enablePicks(d)
 if(d.kind===4)companions()
 $('.sheet .tool').insertAdjacentHTML('beforeend',['행 추가','행 삭제','열 추가','열 삭제'].map((s,i)=>`<button onmousedown="event.preventDefault()" onclick="tableEdit(${i})">${s}</button>`).join(''))
-if(HR[d.kind])$('#special').addEventListener('input',e=>{if(e.target.dataset.x&&d.erp.plans.length){d.erp.pending=true;planControls()}})
+if(!d.cancellation&&HR[d.kind])$('#special').addEventListener('input',e=>{if(e.target.dataset.x&&d.erp.plans.length){d.erp.pending=true;planControls()}})
 if($('.moduleNav')){
 let nav=$('.moduleNav>div')
 nav.insertAdjacentHTML('beforebegin','<input id="formFind" placeholder="양식명 검색" type="search">')

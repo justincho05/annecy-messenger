@@ -1,0 +1,68 @@
+/* 근태일정과 취소 신청 대화상자 */
+dialog:has(.attCalendar){width:min(1180px,96vw)}
+dialog:has(.attCalendar.full){width:98vw;max-width:98vw;max-height:98vh}
+dialog:has(.attSelect){width:min(750px,96vw)}
+dialog:has(.attDetail){width:min(560px,96vw)}
+dialog:has(.attPanel){padding:18px;border-radius:8px}
+dialog:has(.attPanel)>header{margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+dialog:has(.attPanel)>br{display:none}
+.attPanel button,dialog:has(.attPanel)>header button{padding:5px 12px;font-size:13px;border-radius:4px}
+.attPanel .row{gap:4px}
+.attPanel .attBar{margin:12px 0}
+.attBar strong{font-size:19px;margin-right:8px}
+.attBar button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:white}
+.attGuide{padding:12px 16px;color:#27476c;background:#eff6ff;margin:12px 0;line-height:1.65}
+.attPanel .sub{margin:10px 0 0}
+.attPanel .scroll,.attScroll{overflow:auto;max-height:58vh}
+.full .attScroll{max-height:72vh}
+.calGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-right:1px solid #d9e0e8;border-bottom:1px solid #d9e0e8}
+.calGrid>*{border-left:1px solid #d9e0e8;border-top:1px solid #d9e0e8}
+.calGrid>b{text-align:center;padding:5px;background:#f3f6f9;font-size:13px;position:sticky;top:0}
+.calGrid .w0{color:#cc3441}
+.calGrid .w6{color:#245dcc}
+.calDay{min-height:clamp(68px,9vh,135px);padding:4px}
+.full .calDay{min-height:11vh}
+.calDay.faint{background:#f8fafb}
+.calDay.faint time{color:#9da9b9}
+.calDay.today{background:#fff8d8;box-shadow:inset 0 0 0 1px #f3cd53}
+.calDay time{display:block;font-size:12px;margin:0 3px 3px}
+.attCalendar .calChip,.calHoliday,.attCalendar .calMore{display:block;border:0;text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:500;line-height:19px;margin:2px 0;padding:1px 5px;border-radius:3px}
+.attCalendar .calChip:hover{box-shadow:inset 0 0 0 1px currentColor}
+.calHoliday{color:#fff;background:#d14853}
+.calChip.vacation{color:#fff;background:#2965ce}
+.calChip.outside{background:#ffe498;color:#634307}
+.calChip.extra{background:#c8f1e0;color:#115f50}
+.calChip.change{color:#fff;background:#7661b9}
+.calChip.pending{color:#903d05;background:#ffd8bd}
+.calChip.cancelled{background:#e8eaef;color:#545f70;text-decoration:line-through}
+.attCalendar .calMore{color:#215cde;background:transparent}
+.attPanel :is(td,th),.sheet .attSummary :is(td,th){font-size:13px;text-align:center;border:1px solid #dce2e9;padding:7px 8px}
+.attPanel th{background:#f3f6fa}
+.attPanel .attSource,.attDetail table,.attSelect .scroll,.attSelect details{margin-top:14px}
+.attPanel .attSource td,.attDetail td{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.attDetail th{width:90px}
+.attDetail .plain{padding:0;color:var(--blue);text-align:left;overflow-wrap:anywhere}
+.attSelect .scroll{max-height:24vh}
+.attSelect details{border:1px solid var(--line)}
+.attSelect summary{padding:9px;background:#f5f8fb;font-weight:600;color:#23446a}
+.attSelect details .scroll{margin:0}
+.attSelect input[type=checkbox]{height:15px;width:15px;vertical-align:middle;accent-color:var(--blue)}
+.attSelect .plain{padding:0;font-weight:500}
+.attSelect tr[data-group]{cursor:pointer}
+.attSelect tr.active,.attSelect tr[data-group]:hover{background:#e9f4ff}
+.attSelect .attApplied{padding:2px 9px;background:#dcf5ec;color:#13634c;border-radius:12px;font-size:12px}
+.attSelect footer{margin:18px -18px -18px;background:#f5f7fa;padding:12px 18px}
+.attSummary{margin:16px 0 10px;border:0;border-radius:0}
+.attSummary table{margin:6px 0}
+@media(max-width:760px){
+  dialog:has(.attPanel){padding:12px}
+  .attSelect footer{margin:14px -12px -12px}
+  .attPanel button{padding:5px 8px}
+  .attPanel .attBar{gap:7px}
+  .attBar strong{font-size:16px}
+  .calDay{min-height:68px;padding:2px}
+  .attCalendar .calChip,.calHoliday{font-size:11px;padding:1px 3px}
+  .attPanel :is(td,th){padding:6px 4px;font-size:12px}
+}
+@media(max-width:480px){.calGrid{min-width:490px}}
+@media print{.attSummary .scroll{overflow:visible}}

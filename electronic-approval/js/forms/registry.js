@@ -30,7 +30,9 @@ const forms=`1|기안품의서(업무)|추진 목적,기대 효과
 8|인사발령(인사관리)|대상자,발령 부서,발령일@
 7|확정자금이체|대상 계획,이체 예정일@
 3|생일휴가신청서|생일휴가
-3|근무일대체신청서|휴일근무일,대체휴무일,대체휴가,사유`.split('\n').map((line,id)=>{let [g,name,fields]=line.split('|');return {id,g:+g,name,cost:[4,7].includes(+g),date:+g===3||id===4,clock:[1,19].includes(id),fields:fields.split(',')}})
+3|근무일대체신청서|휴일근무일,대체휴무일,대체휴가,사유
+3|생일휴가신청서(상신취소)|원문서 번호,취소 사유
+3|근무일대체신청서(상신취소)|원문서 번호,취소 사유`.split('\n').map((line,id)=>{let [g,name,fields]=line.split('|');return {id,g:+g,name,cost:[4,7].includes(+g),date:+g===3||id===4,clock:[1,19].includes(id),fields:fields.split(',')}})
 
 const WORKDAY=31
-const finance=[6,7,14,15],trip=k=>[1,18].includes(k),requiresCC=[4,5,8,9,10,12],unverified=[16,17,26,27,28,29]
+const finance=[6,7,14,15],trip=k=>[1,18].includes(k),requiresCC=[4,5,8,9,10,12],unverified=[16,17,27,28,29]
