@@ -1,6 +1,6 @@
 # 전자결재 체험판
 
-메신저와 별도로 실행하는 전자결재 화면입니다. 이 폴더의 [index.html](./index.html)에 HTML, CSS, JavaScript가 함께 들어 있습니다.
+메신저와 별도로 실행하는 전자결재 화면입니다. [index.html](./index.html)이 같은 폴더의 `css/`와 `js/` 파일을 불러옵니다. 폴더를 옮기거나 복사할 때는 세 항목을 함께 옮기세요.
 
 ## 실행
 
@@ -20,3 +20,23 @@
 - 문서와 첨부파일은 브라우저의 localStorage에 저장합니다. 파일 경로나 브라우저 프로필이 달라지면 이전 기록이 보이지 않을 수 있습니다. GitHub로 다른 사람과 공유되는 것은 소스 코드뿐입니다.
 - 사용자 전환은 가상 계정으로 결재 흐름을 시험하는 기능입니다. 실제 인증, 조직도, 연차 잔액, 회계, 메신저 알림 및 ERP 서버 연동은 구현되지 않았습니다. 예시 데이터로만 테스트하세요.
 - 메신저와 독립적으로 개발할 때는 이 폴더 안에서만 수정하세요. 저장소 루트의 index.html은 메신저 화면입니다.
+
+## 함께 작업할 때
+
+[저장소 협업 규칙](../CONTRIBUTING.md)과 [브랜치 작업 안내](../docs/workflow-branch.md)를 따릅니다. 작업 시작 전 최신 `origin/main`과 진행 중인 PR의 변경 파일을 확인하세요. 한 작업에 한 브랜치를 사용하고, 공통 파일을 함께 수정해야 한다면 먼저 수정할 함수와 병합 순서를 나눕니다. 예를 들어 한 사람은 `forms/attendance.js`에서 근태를, 다른 사람은 `forms/finance.js`에서 지출을 작업할 수 있습니다.
+
+| 작업 범위 | 담당 파일 (`js/` 기준) |
+| --- | --- |
+| 공통 도우미, 가상 사용자·문서·저장, 시작 | `common.js`, `store.js`, `main.js` |
+| 메뉴와 사용자 전환, 홈, 문서함·검색·CSV | `navigation.js`, `dashboard.js`, `inbox.js` |
+| 양식 목록과 분류, 양식 선택 화면 | `forms/registry.js`, `catalog.js` |
+| 근태·휴가·출장, 지출·증빙, 보고서 등 | `forms/attendance.js`, `forms/finance.js`, `forms/reports.js` |
+| 공통 입력 필드, 양식 초기화·검증·출력 | `forms/fields.js`, `forms/special.js` |
+| 본문·표 편집, 첨부파일 | `editor.js`, `attachments.js` |
+| 결재선, 사람·코드 선택 | `approval-line.js`, `pickers.js` |
+| 상신·임시저장, 승인·반려·회수, 상세·이력 | `submission.js`, `workflow.js`, `detail.js` |
+
+- 스타일은 `css/`에서 화면별로 수정합니다. 예를 들어 홈은 `dashboard.css`, 목록은 `inbox.css`, 입력 양식은 `forms.css`, 상신 확인은 `review.css`에서 찾을 수 있습니다. 공통 레이아웃과 반응형 규칙은 여러 화면에 영향을 줍니다.
+- 기존 기능 수정은 담당 파일에 한정합니다. 신규 파일을 추가할 때는 `index.html`에서 CSS 적용 순서와 스크립트 의존성을 확인합니다. 직접 열기와 기존 HTML 이벤트를 지원하도록 일반 스크립트가 전역 이름을 공유하며 `main.js`가 마지막에 화면을 시작합니다. 새 함수나 상수는 이름이 겹치지 않게 정합니다.
+- 기존 문서는 양식 배열의 위치를 ID로 저장합니다. 기존 순서를 유지하고 신규 양식은 뒤에 추가하세요. 저장 키와 문서 구조를 바꿀 때는 기존 데이터 호환성을 확인합니다.
+- 저장소 루트에서 `node --test electronic-approval/tests/smoke.test.mjs`로 파일 로드와 주요 동작을 확인합니다. 실제 브라우저에서 위 동작 확인도 진행한 후 저장소 공통 검사를 실행합니다.

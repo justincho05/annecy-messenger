@@ -1,0 +1,23 @@
+.catalog{display:grid;grid-template-columns:292px minmax(0,1fr);gap:20px;margin:20px 12px 20px 20px;height:calc(100vh - 184px)}
+.catleft,#forms{border:1px solid #e6e6e6;border-top:2px solid #666;background:#fafafa;overflow:auto;scrollbar-width:thin}
+.catleft .row{padding:7px 10px;gap:5px;position:sticky;top:0;background:#fafafa;border-bottom:1px solid #ddd}
+.catleft .ib{border:1px solid #ccc;width:27px;height:27px}
+.catleft input{padding:4px}
+#cats{padding:13px}
+#cats button{text-align:left;padding:16px 14px;border:1px solid #dedede;border-left:5px solid #04c1b2;border-radius:3px;margin-bottom:5px;width:100%;font-size:13px}
+#cats .on{background:#f2f6ff;border-color:#8796ae;color:black;box-shadow:0 2px 5px #0002}
+#cats small{display:block;color:#555;margin-top:5px}
+.catright{display:flex;flex-direction:column;min-width:0;min-height:0}
+.catright h3{padding:4px 0 7px}
+.catright small{color:#555}
+.quick{margin-bottom:29px}
+.quick button{height:94px;border:1px solid #ddd;border-right:0;padding:0 2px}
+.quick button:last-child{border-right:1px solid #ddd}
+.quick svg{color:#777}
+.quick span{display:block;line-height:14px;margin-top:6px;height:28px}
+.quick button:hover,#forms button:hover{background:#edf8ff}
+#forms{padding:15px}
+#forms>div{display:grid;grid-template-columns:35% 1fr 46px;border:1px solid #ddd;background:white;border-radius:3px;margin-bottom:5px;align-items:center}
+#forms button:not(.star){border:0;height:64px;text-align:left;padding:0 16px;overflow:hidden;text-overflow:ellipsis}
+#forms button:first-child{background:#f0f2f5;font-weight:bold;white-space:nowrap;font-size:13px}
+#forms .star{padding:0;width:37px;background:linear-gradient(white,#eee);height:28px;line-height:24px}
